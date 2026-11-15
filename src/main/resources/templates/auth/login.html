@@ -13,6 +13,16 @@
 
 <body class="store-auth">
     <div class="app-toast-container" id="appToastContainer">
+        <div class="app-toast app-toast-warning" role="alert" th:if="${param.admin_only}">
+            <i class="bi bi-shield-lock-fill"></i>
+            <div class="app-toast-content"><span class="app-toast-message">Tài khoản Quản trị (Owner / Admin / Staff) bắt buộc đăng nhập tại cổng quản trị (Port <span th:text="${adminPort ?: 8080}">8080</span>).</span></div>
+            <button type="button" class="app-toast-close" data-dismiss-toast aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="app-toast app-toast-warning" role="alert" th:if="${param.customer_only}">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div class="app-toast-content"><span class="app-toast-message">Tài khoản Khách hàng phải đăng nhập tại cổng mua hàng (Port <span th:text="${storefrontPort ?: 8081}">8081</span>).</span></div>
+            <button type="button" class="app-toast-close" data-dismiss-toast aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+        </div>
         <div class="app-toast app-toast-error" role="alert" th:if="${param.error}">
             <i class="bi bi-x-circle-fill"></i>
             <div class="app-toast-content"><span class="app-toast-message">Không thể đăng nhập. Kiểm tra tài khoản và mật khẩu.</span></div>
@@ -44,11 +54,34 @@
             <button type="button" class="app-toast-close" data-dismiss-toast aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
         </div>
     </div>
-    <a class="store-auth-brand" th:href="@{/shop}">LAURIEL</a>
+    <a class="store-auth-brand" th:href="${isAdminPort} ? @{/admin} : @{/shop}">LAURIEL</a>
     <main class="store-auth-card">
-        <span>CHÀO MỪNG TRỞ LẠI</span>
-        <h1>Đăng nhập</h1>
-        <p>Dùng tài khoản khách hàng, quản trị viên hoặc nhân viên của bạn.</p>
+        <span th:if="${isAdminPort}" class="badge bg-danger-subtle text-danger border border-danger-subtle mb-2 px-2 py-1 align-self-start font-monospace">QUẢN TRỊ VIÊN · PORT <span th:text="${adminPort ?: 8080}">8080</span></span>
+        <span th:unless="${isAdminPort}">CHÀO MỪNG TRỞ LẠI</span>
+        <h1 th:text="${isAdminPort ? 'Đăng nhập Quản trị' : 'Đăng nhập'}">Đăng nhập</h1>
+        <p th:if="${isAdminPort}">Dành riêng cho Quản trị viên (Owner, Admin) và Nhân viên.</p>
+        <p th:unless="${isAdminPort}">Dùng tài khoản khách hàng để mua sắm và theo dõi đơn hàng.</p>
+
+        <!-- Thông báo điều hướng cổng -->
+        <div class="alert alert-warning border-warning-subtle text-start small d-flex gap-2 align-items-center mb-3" th:if="${param.admin_only}">
+            <i class="bi bi-shield-lock-fill text-warning fs-4 flex-shrink-0"></i>
+            <div>
+                <strong>Tài khoản Quản trị:</strong> Bạn không thể đăng nhập tại cổng Cửa hàng.<br>
+                <a th:href="|http://${serverName ?: 'localhost'}:${adminPort ?: 8080}/login|" class="fw-bold text-dark text-decoration-underline">
+                    Bấm vào đây để đăng nhập tại Cổng Quản trị (Port <span th:text="${adminPort ?: 8080}">8080</span>) &rarr;
+                </a>
+            </div>
+        </div>
+        <div class="alert alert-info border-info-subtle text-start small d-flex gap-2 align-items-center mb-3" th:if="${param.customer_only}">
+            <i class="bi bi-info-circle-fill text-primary fs-4 flex-shrink-0"></i>
+            <div>
+                <strong>Tài khoản Khách hàng:</strong> Cổng 8080 chỉ dành cho ban quản trị.<br>
+                <a th:href="|http://${serverName ?: 'localhost'}:${storefrontPort ?: 8081}/login|" class="fw-bold text-dark text-decoration-underline">
+                    Bấm vào đây để đăng nhập tại Cổng Cửa hàng (Port <span th:text="${storefrontPort ?: 8081}">8081</span>) &rarr;
+                </a>
+            </div>
+        </div>
+
         <form method="post" th:action="@{/login}">
             <label>Tên đăng nhập
                 <input class="form-control" name="username" required maxlength="100" autocomplete="username" autofocus>
@@ -56,10 +89,22 @@
             <label>Mật khẩu
                 <input class="form-control" type="password" name="password" required autocomplete="current-password">
             </label>
-            <button class="store-btn store-btn-dark w-100">Đăng nhập</button>
+            <button class="store-btn store-btn-dark w-100" th:text="${isAdminPort ? 'Đăng nhập hệ thống' : 'Đăng nhập'}">Đăng nhập</button>
         </form>
-        <p class="store-auth-switch">Chưa có tài khoản? <a th:href="@{/register}">Đăng ký ngay</a></p>
-        <a class="store-continue" th:href="@{/shop}"><i class="bi bi-arrow-left"></i> Tiếp tục xem cửa hàng</a>
+
+        <p class="store-auth-switch" th:unless="${isAdminPort}">Chưa có tài khoản? <a th:href="@{/register}">Đăng ký ngay</a></p>
+
+        <div class="mt-3 pt-3 border-top small text-center" th:if="${isAdminPort}">
+            <a th:href="|http://${serverName ?: 'localhost'}:${storefrontPort ?: 8081}/shop|" class="text-secondary text-decoration-none">
+                <i class="bi bi-shop me-1"></i>Xem trang cửa hàng (Port <span th:text="${storefrontPort ?: 8081}">8081</span>) &rarr;
+            </a>
+        </div>
+        <div class="mt-3 pt-3 border-top small text-center" th:unless="${isAdminPort}">
+            <a th:href="|http://${serverName ?: 'localhost'}:${adminPort ?: 8080}/login|" class="text-secondary text-decoration-none">
+                <i class="bi bi-shield-lock me-1"></i>Bạn là Quản trị viên / Nhân viên? Đăng nhập Port <span th:text="${adminPort ?: 8080}">8080</span> &rarr;
+            </a>
+        </div>
+        <a class="store-continue mt-2" th:unless="${isAdminPort}" th:href="@{/shop}"><i class="bi bi-arrow-left"></i> Tiếp tục xem cửa hàng</a>
     </main>
     <script th:src="@{/assets/js/toast.js}"></script>
 </body>

@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 
@@ -35,6 +36,9 @@ public class RoleAwareAuthenticationSuccessHandler
         HttpServletResponse response,
         Authentication authentication
     ) throws IOException, ServletException {
+        int localPort = request.getLocalPort();
+        boolean isMultiPort = (adminPort != storefrontPort);
+
         boolean staff = authentication
             .getAuthorities()
             .stream()
@@ -44,11 +48,34 @@ public class RoleAwareAuthenticationSuccessHandler
                     authority.getAuthority().equals("ROLE_ADMIN") ||
                     authority.getAuthority().equals("ROLE_STAFF")
             );
+
         if (staff) {
+            if (isMultiPort && localPort == storefrontPort) {
+                // Tài khoản quản trị không được phép đăng nhập ở cổng khách hàng (8081)
+                SecurityContextHolder.clearContext();
+                var session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+                response.sendRedirect(request.getContextPath() + "/login?admin_only");
+                return;
+            }
             requestCache.removeRequest(request, response);
             response.sendRedirect(target(request, adminPort, "/admin"));
             return;
         }
+
+        if (isMultiPort && localPort == adminPort) {
+            // Khách hàng không được phép đăng nhập ở cổng quản trị (8080)
+            SecurityContextHolder.clearContext();
+            var session = request.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
+            response.sendRedirect(request.getContextPath() + "/login?customer_only");
+            return;
+        }
+
         if (
             carts != null &&
             authentication.getPrincipal() instanceof StoreUserDetails customer

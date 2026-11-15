@@ -1,73 +1,149 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div class="promotion-preview-content">
-    <!-- Discount and Time Summary -->
-    <div class="card mb-3 border shadow-sm">
+<div class="voucher-preview-edit-content">
+    <!-- Header Summary Card: Xem nhanh thông tin cốt lõi -->
+    <div class="card mb-3 border shadow-sm bg-light-subtle">
         <div class="card-body p-3">
-            <div class="row g-2 text-center">
-                <div class="col-6 border-end">
-                    <span class="text-muted small d-block mb-1">Mức giảm</span>
-                    <span class="h4 mb-0 fw-bold text-danger" th:if="${voucher.discountType.name() == 'PERCENT'}" th:text="|-${@view.number(voucher.discountValue)}%|">-20%</span>
-                    <span class="h4 mb-0 fw-bold text-danger" th:if="${voucher.discountType.name() == 'FIXED_AMOUNT'}" th:text="|-${@view.money(voucher.discountValue)}|">-50.000 ₫</span>
-                </div>
-                <div class="col-6">
-                    <span class="text-muted small d-block mb-1">Số lượng còn lại</span>
-                    <span class="h4 mb-0 fw-bold" th:classappend="${voucher.quantity <= 10} ? 'text-warning' : 'text-success'" th:text="${voucher.quantity}">100</span>
-                </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge font-monospace fs-6 px-3 py-1.5 rounded-pill bg-primary-subtle text-primary border border-primary-subtle"
+                      th:text="${voucher.code}">CODE</span>
+                <span class="badge rounded-pill"
+                      th:classappend="${voucher.status.name() == 'ACTIVE'} ? 'bg-success text-white' : 'bg-secondary text-white'"
+                      th:text="${@view.label(voucher.status)}">Đang hoạt động</span>
             </div>
-            <hr class="my-2">
-            <div class="small">
-                <div class="d-flex justify-content-between mb-1" th:if="${voucher.maxDiscountAmount != null}">
-                    <span class="text-muted"><i class="bi bi-shield-check me-1"></i>Mức giảm tối đa:</span>
-                    <span class="fw-semibold text-danger" th:text="${@view.money(voucher.maxDiscountAmount)}">100.000 ₫</span>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <span class="text-muted"><i class="bi bi-cart-check me-1"></i>Đơn hàng tối thiểu:</span>
-                    <span class="fw-semibold" th:text="${@view.money(voucher.minOrderAmount)}">200.000 ₫</span>
-                </div>
-            </div>
-
-            <div class="d-flex flex-column gap-2 mt-3 pt-2 border-top">
-                <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light border">
-                    <span class="text-secondary fw-semibold fs-6">
-                        <i class="bi bi-calendar-event text-primary me-2 fs-5 align-middle"></i>Thời gian bắt đầu:
-                    </span>
-                    <span class="fw-bold text-dark fs-6" th:text="${@view.date(voucher.startDate)}">01/01/2026 00:00</span>
-                </div>
-                <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light border">
-                    <span class="text-secondary fw-semibold fs-6">
-                        <i class="bi bi-calendar-check text-danger me-2 fs-5 align-middle"></i>Thời gian kết thúc:
-                    </span>
-                    <span class="fw-bold text-danger fs-6" th:text="${@view.date(voucher.endDate)}">31/12/2026 23:59</span>
-                </div>
+            <h6 class="fw-bold mb-1 text-dark" th:text="${voucher.voucherName}">Tên voucher</h6>
+            <div class="d-flex flex-wrap gap-2 align-items-center mt-2 small text-muted">
+                <span class="badge bg-white border text-dark fw-semibold"
+                      th:if="${voucher.discountType.name() == 'PERCENT'}"
+                      th:text="|Giảm ${@view.plainNumber(voucher.discountValue)}%|">Giảm 20%</span>
+                <span class="badge bg-white border text-dark fw-semibold"
+                      th:if="${voucher.discountType.name() == 'FIXED_AMOUNT'}"
+                      th:text="|Giảm ${@view.money(voucher.discountValue)}|">Giảm 50.000 ₫</span>
+                <span>· Lượt còn: <strong class="text-dark" th:text="${voucher.quantity}">100</strong></span>
             </div>
         </div>
     </div>
 
-    <!-- Action buttons -->
-    <div class="d-flex flex-column gap-2 mb-2 promotion-preview-actions">
-        <a class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-1"
-           th:href="@{/admin/vouchers/{id}/edit(id=${voucher.voucherId})}">
-            <i class="bi bi-pencil"></i>
-            <span>Chỉnh sửa mã giảm giá</span>
-        </a>
+    <!-- Form Chỉnh Sửa Trực Tiếp Trong Form Xem Trước -->
+    <form method="post" th:action="@{/admin/vouchers/{id}(id=${voucher.voucherId})}">
+        <!-- Nhóm 1: Thông tin định danh -->
+        <div class="card mb-3 border shadow-sm">
+            <div class="card-header bg-white py-2 px-3">
+                <strong class="small text-uppercase text-secondary">
+                    <i class="bi bi-tag me-1 text-primary"></i>Thông tin mã giảm giá
+                </strong>
+            </div>
+            <div class="card-body p-3">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Mã Code <span class="text-danger">*</span></label>
+                    <input type="text" name="code" class="form-control form-control-sm text-uppercase fw-bold font-monospace"
+                           th:value="${voucher.code}" required maxlength="50" placeholder="VD: SINHNHAT2026">
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Tên Voucher <span class="text-danger">*</span></label>
+                    <input type="text" name="voucherName" class="form-control form-control-sm"
+                           th:value="${voucher.voucherName}" required maxlength="200" placeholder="VD: Giảm giá sinh nhật">
+                </div>
+            </div>
+        </div>
 
-        <form method="post" th:action="@{/admin/vouchers/{id}/status(id=${voucher.voucherId})}"
-              data-confirm="Xác nhận thay đổi trạng thái mã giảm giá này?">
-            <input type="hidden" name="status" th:value="${voucher.status.name() == 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
-            <button class="btn w-100 d-flex align-items-center justify-content-center gap-1"
-                    th:classappend="${voucher.status.name() == 'ACTIVE'} ? 'btn-outline-danger' : 'btn-outline-success'">
-                <i class="bi" th:classappend="${voucher.status.name() == 'ACTIVE'} ? 'bi-stop-circle' : 'bi-play-circle'"></i>
-                <span th:text="${voucher.status.name() == 'ACTIVE' ? 'Ngừng kích hoạt' : 'Kích hoạt mã giảm giá'}"></span>
+        <!-- Nhóm 2: Mức giảm & Điều kiện áp dụng -->
+        <div class="card mb-3 border shadow-sm">
+            <div class="card-header bg-white py-2 px-3">
+                <strong class="small text-uppercase text-secondary">
+                    <i class="bi bi-cash-coin me-1 text-success"></i>Mức giảm &amp; Điều kiện
+                </strong>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Loại giảm giá <span class="text-danger">*</span></label>
+                        <select name="discountType" class="form-select form-select-sm">
+                            <option th:each="dt : ${discountTypes}" th:value="${dt}" th:text="${@view.label(dt)}"
+                                    th:selected="${dt == voucher.discountType}"></option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Giá trị giảm <span class="text-danger">*</span></label>
+                        <input type="text" inputmode="decimal" data-number-scale="0" name="discountValue"
+                               class="form-control form-control-sm text-end fw-semibold text-danger number-input"
+                               th:value="${@view.formatNumberInput(voucher.discountValue)}" required>
+                    </div>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Đơn tối thiểu <span class="text-danger">*</span></label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" inputmode="decimal" data-number-scale="0" name="minOrderAmount"
+                                   class="form-control form-control-sm text-end number-input"
+                                   th:value="${@view.formatNumberInput(voucher.minOrderAmount)}" required>
+                            <span class="input-group-text bg-light text-muted">₫</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Giảm tối đa</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" inputmode="decimal" data-number-scale="0" name="maxDiscountAmount"
+                                   class="form-control form-control-sm text-end number-input"
+                                   th:value="${@view.formatNumberInput(voucher.maxDiscountAmount)}" placeholder="Không giới hạn">
+                            <span class="input-group-text bg-light text-muted">₫</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nhóm 3: Thời gian, Số lượng & Trạng thái -->
+        <div class="card mb-3 border shadow-sm">
+            <div class="card-header bg-white py-2 px-3">
+                <strong class="small text-uppercase text-secondary">
+                    <i class="bi bi-calendar-range me-1 text-warning"></i>Thời gian &amp; Lượt dùng
+                </strong>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Số lượt còn lại <span class="text-danger">*</span></label>
+                        <input type="number" min="0" name="quantity" class="form-control form-control-sm text-end fw-bold"
+                               th:value="${voucher.quantity}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Trạng thái <span class="text-danger">*</span></label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option th:each="st : ${statuses}" th:value="${st}" th:text="${@view.label(st)}"
+                                    th:selected="${st == voucher.status}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Bắt đầu <span class="text-danger">*</span></label>
+                        <input type="datetime-local" name="startDate" class="form-control form-control-sm"
+                               th:value="${voucher.startDate}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Kết thúc <span class="text-danger">*</span></label>
+                        <input type="datetime-local" name="endDate" class="form-control form-control-sm"
+                               th:value="${voucher.endDate}" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="d-flex flex-column gap-2 mb-2 promotion-preview-actions">
+            <button type="submit" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                <i class="bi bi-check2-circle fs-5"></i>
+                <span class="fw-semibold">Lưu thay đổi</span>
             </button>
-        </form>
-
-        <button type="button" class="btn btn-outline-secondary btn-promotion-quickview-close btn-quickview-close">
-            <i class="bi bi-x-lg me-1"></i>Đóng
-        </button>
-    </div>
+            <button type="button" class="btn btn-outline-secondary w-100 btn-quickview-close">
+                <i class="bi bi-x-lg me-1"></i>Đóng
+            </button>
+        </div>
+    </form>
 </div>
 </body>
 </html>
-

@@ -152,6 +152,17 @@
 }
 .selected-variant-item button:hover { background: rgba(var(--bs-primary-rgb), .14); }
 .selected-variant-empty { color: var(--bs-secondary-color); font-size: .875rem; }
+.product-choice-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+}
+.product-choice-row:hover {
+  background-color: rgba(var(--bs-primary-rgb), 0.05);
+}
+.product-choice-row.table-primary {
+  --bs-table-bg: rgba(var(--bs-primary-rgb), 0.1);
+  --bs-table-color: var(--bs-body-color);
+}
 @media (max-width: 767.98px) {
   .variant-picker-toolbar { align-items: flex-start; flex-direction: column; }
   .variant-picker-toolbar > :last-child { width: 100%; justify-content: space-between; }
@@ -469,15 +480,42 @@ tr.promotion-row-active td {
 /* ==========================================================================
    Marketing Hub & Promotions Overview
    ========================================================================== */
+.marketing-overview-page .nav-pills {
+  gap: 0.85rem;
+}
+
 .marketing-overview-page .nav-pills .nav-link {
-  padding: 0.65rem 1.15rem;
-  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1.45rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
   transition: all 0.2s ease;
+}
+
+.marketing-overview-page .nav-pills .nav-link i {
+  font-size: 1.25rem;
+}
+
+.marketing-overview-page .nav-pills .nav-link .badge {
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
 }
 
 .marketing-overview-page .nav-pills .nav-link:not(.active):hover {
   background-color: #f1f5f3 !important;
   color: var(--bs-primary) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.marketing-overview-page .nav-pills .nav-link.active {
+  box-shadow: 0 4px 14px rgba(6, 78, 59, 0.25);
 }
 
 .marketing-overview-page .card {

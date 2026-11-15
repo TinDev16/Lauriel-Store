@@ -174,6 +174,39 @@ public class PromotionService {
     }
 
     @Transactional(readOnly = true)
+    public java.util.List<ProductSummaryResponse> allProducts(Long id) {
+        if (!promotions.existsById(id)) throw new ResourceNotFoundException(
+            "Không tìm thấy Promotion"
+        );
+        var linkedProducts = associations.findAllByPromotionId(id);
+        var basePrices = linkedProducts
+            .stream()
+            .collect(
+                java.util.stream.Collectors.toMap(
+                    association -> association.getProduct().getProductId(),
+                    association -> association.getProduct().getPrice(),
+                    (first, ignored) -> first,
+                    java.util.LinkedHashMap::new
+                )
+            );
+        var effectivePrices = pricing.priceProducts(basePrices, pricing.now());
+        return linkedProducts.stream().map(association -> {
+            var product = association.getProduct();
+            var price = effectivePrices.get(product.getProductId());
+            return new ProductSummaryResponse(
+                product.getProductId(),
+                product.getProductName(),
+                CatalogMapper.category(product.getCategory()),
+                product.getPrice(),
+                product.getImgUrl(),
+                product.getStatus(),
+                price != null ? price.effectivePrice() : product.getPrice(),
+                price != null ? price.promotion() : null
+            );
+        }).toList();
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<ProductSummaryResponse> products(
         Long id,
         int page,

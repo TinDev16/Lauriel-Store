@@ -128,6 +128,8 @@ public class WebVoucherController {
     public String preview(@PathVariable Long id, Model m) {
         var voucher = vouchers.detail(id);
         m.addAttribute("voucher", voucher);
+        m.addAttribute("discountTypes", DiscountType.values());
+        m.addAttribute("statuses", ActiveStatus.values());
         return "admin/vouchers/preview";
     }
 

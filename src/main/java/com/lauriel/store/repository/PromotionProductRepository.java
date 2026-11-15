@@ -45,6 +45,12 @@ public interface PromotionProductRepository
         Pageable pageable
     );
 
+    @EntityGraph(attributePaths = { "product", "product.category" })
+    @Query(
+        "select pp from PromotionProduct pp where pp.id.promotionId = :promotionId order by pp.id.productId"
+    )
+    List<PromotionProduct> findAllByPromotionId(Long promotionId);
+
     @Query(
         "select pp.id.productId from PromotionProduct pp where pp.id.promotionId = :promotionId " +
             "and pp.id.productId in :productIds"

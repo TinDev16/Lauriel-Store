@@ -92,7 +92,8 @@ public interface ProductRepository
     @Query(
         """
         select p from Product p
-        where (:keyword is null or lower(p.productName) like lower(concat('%', :keyword, '%')))
+        where p.status = com.lauriel.store.entity.enums.ActiveStatus.ACTIVE
+          and (:keyword is null or lower(p.productName) like lower(concat('%', :keyword, '%')))
           and (:categoryId is null or p.category.categoryId = :categoryId)
           and not exists (
               select pp.id.productId from PromotionProduct pp

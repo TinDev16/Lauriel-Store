@@ -14,6 +14,43 @@ public class WebViewSupport {
         return amount == null ? "—" : number(amount) + " ₫";
     }
 
+    public String plainNumber(Object value) {
+        if (value == null) return "";
+        if (value instanceof BigDecimal bd) {
+            if (bd.compareTo(BigDecimal.ZERO) == 0) return "0";
+            return bd.stripTrailingZeros().toPlainString();
+        }
+        if (value instanceof Number num) {
+            double d = num.doubleValue();
+            if (d == (long) d) {
+                return String.valueOf((long) d);
+            }
+            return String.valueOf(d);
+        }
+        return value.toString();
+    }
+
+    public String formatNumberInput(Object value) {
+        if (value == null) return "";
+        if (value instanceof BigDecimal bd) {
+            if (bd.compareTo(BigDecimal.ZERO) == 0) return "0";
+            bd = bd.stripTrailingZeros();
+            NumberFormat format = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+            format.setMinimumFractionDigits(0);
+            format.setMaximumFractionDigits(2);
+            format.setGroupingUsed(true);
+            return format.format(bd);
+        }
+        if (value instanceof Number num) {
+            NumberFormat format = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+            format.setMinimumFractionDigits(0);
+            format.setMaximumFractionDigits(2);
+            format.setGroupingUsed(true);
+            return format.format(num);
+        }
+        return value.toString();
+    }
+
     public String number(Number value) {
         if (value == null) return "—";
         NumberFormat format = NumberFormat.getNumberInstance(

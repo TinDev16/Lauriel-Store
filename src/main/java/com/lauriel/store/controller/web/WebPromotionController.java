@@ -84,10 +84,10 @@ public class WebPromotionController {
     @GetMapping("/{id}/preview")
     public String preview(@PathVariable Long id, Model m) {
         var promo = promotions.detail(id);
-        var productsPage = promotions.products(id, 0, 10);
+        var productList = promotions.allProducts(id);
         m.addAttribute("promotion", promo);
-        m.addAttribute("products", productsPage.content());
-        m.addAttribute("totalProducts", productsPage.totalElements());
+        m.addAttribute("products", productList);
+        m.addAttribute("totalProducts", productList.size());
         return "admin/promotions/preview";
     }
 

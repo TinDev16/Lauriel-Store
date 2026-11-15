@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  const numberInputs = document.querySelectorAll('.number-input');
   const formatNumber = (input, initial = false) => {
     const scale = Number(input.dataset.numberScale || 0);
     let raw = input.value.trim().replace(/\s+/g, '');
@@ -37,17 +36,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     input.value = `${negative ? '-' : ''}${grouped}${fraction ? ',' + fraction : ''}`;
   };
-  numberInputs.forEach(input => {
-    formatNumber(input, true);
-    input.addEventListener('input', () => formatNumber(input));
-  });
-  document.querySelectorAll('form').forEach(form => {
-    form.addEventListener('submit', event => {
-      if (event.defaultPrevented) return;
+
+  const initNumberInputs = (root = document) => {
+    root.querySelectorAll('.number-input').forEach(input => {
+      if (input.dataset.numberBound) return;
+      input.dataset.numberBound = 'true';
+      formatNumber(input, true);
+      input.addEventListener('input', () => formatNumber(input));
+    });
+  };
+
+  initNumberInputs(document);
+
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('form');
+    if (form && !event.defaultPrevented) {
       form.querySelectorAll('.number-input').forEach(input => {
         input.value = input.value.replace(/[.]/g, '').replace(',', '.');
       });
-    });
+    }
   });
   const liveSearchStorageKey = 'admin-live-search';
   const liveSearchInputs = document.querySelectorAll(
@@ -107,45 +114,198 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  document.querySelectorAll('[data-candidate-filter]').forEach(container => {
+    const kwInput = container.querySelector('[name="candidateKeyword"]');
+    const catSelect = container.querySelector('[name="categoryId"]');
+    const doFilter = () => {
+      const url = new URL(window.location.href);
+      const kw = kwInput?.value?.trim() || '';
+      const cat = catSelect?.value || '';
+      if (kw) url.searchParams.set('candidateKeyword', kw);
+      else url.searchParams.delete('candidateKeyword');
+      if (cat) url.searchParams.set('categoryId', cat);
+      else url.searchParams.delete('categoryId');
+      const scrollKey = `admin-filter-scroll:${location.pathname}`;
+      sessionStorage.setItem(scrollKey, JSON.stringify({ x: window.scrollX, y: window.scrollY }));
+      window.location.href = url.toString();
+    };
+    container.querySelector('[data-filter-submit]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      doFilter();
+    });
+    kwInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        doFilter();
+      }
+    });
+    catSelect?.addEventListener('change', () => {
+      doFilter();
+    });
+  });
+
   document.querySelectorAll('form[data-product-selection]').forEach(form => {
     const choices = Array.from(form.querySelectorAll('[data-product-choice]'));
-    const count = form.querySelector('[data-selected-count]');
+    const countElements = form.querySelectorAll('[data-selected-count], [data-selected-count-btn]');
+    const submitBtn = form.querySelector('[data-submit-btn]');
+    const headerCheckbox = form.querySelector('[data-select-all-checkbox]');
+    const selectedList = form.querySelector('[data-selected-product-list]');
+    const emptyState = form.querySelector('[data-selected-product-empty]');
+
     const update = () => {
       let selected = 0;
       choices.forEach(choice => {
         const checkbox = choice.querySelector('input[type="checkbox"]');
         const checked = Boolean(checkbox?.checked);
-        choice.classList.toggle('border-primary', checked);
-        choice.classList.toggle('bg-light', checked);
+        if (choice.tagName === 'TR') {
+          choice.classList.toggle('table-primary', checked);
+        } else {
+          choice.classList.toggle('border-primary', checked);
+          choice.classList.toggle('bg-light', checked);
+        }
         choice.classList.toggle('is-selected', checked);
         choice.setAttribute('aria-selected', String(checked));
         if (checked) selected++;
       });
-      if (count) count.textContent = String(selected);
+
+      countElements.forEach(el => { el.textContent = String(selected); });
+      if (submitBtn) {
+        submitBtn.disabled = (selected === 0);
+      }
+
+      if (headerCheckbox) {
+        headerCheckbox.checked = choices.length > 0 && selected === choices.length;
+        headerCheckbox.indeterminate = selected > 0 && selected < choices.length;
+      }
+
+      if (selectedList) {
+        selectedList.innerHTML = '';
+        if (selected === 0) {
+          if (emptyState) emptyState.classList.remove('d-none');
+        } else {
+          if (emptyState) emptyState.classList.add('d-none');
+          choices.forEach(choice => {
+            const checkbox = choice.querySelector('input[type="checkbox"]');
+            if (!checkbox || !checkbox.checked) return;
+
+            const name = choice.querySelector('.product-name')?.textContent?.trim() || choice.dataset.productName || '';
+            const cat = choice.querySelector('.product-category')?.textContent?.trim() || choice.dataset.productCategory || '';
+            const price = choice.querySelector('.product-price')?.textContent?.trim() || choice.dataset.productPrice || '';
+            const existingImg = choice.querySelector('img');
+
+            const item = document.createElement('div');
+            item.className = 'd-flex align-items-center justify-content-between p-2 rounded border bg-light-subtle gap-2';
+
+            const left = document.createElement('div');
+            left.className = 'd-flex align-items-center gap-2 overflow-hidden';
+
+            if (existingImg && existingImg.src) {
+              const imgEl = document.createElement('img');
+              imgEl.src = existingImg.src;
+              imgEl.alt = name;
+              imgEl.className = 'rounded border flex-shrink-0';
+              imgEl.style.width = '36px';
+              imgEl.style.height = '36px';
+              imgEl.style.objectFit = 'cover';
+              left.appendChild(imgEl);
+            } else {
+              const placeholder = document.createElement('div');
+              placeholder.className = 'rounded border bg-light d-flex align-items-center justify-content-center text-muted flex-shrink-0';
+              placeholder.style.width = '36px';
+              placeholder.style.height = '36px';
+              placeholder.innerHTML = '<i class="bi bi-box" style="font-size: 0.85rem;"></i>';
+              left.appendChild(placeholder);
+            }
+
+            const info = document.createElement('div');
+            info.className = 'overflow-hidden';
+            info.innerHTML = `
+              <div class="fw-semibold text-truncate small" title="${name}">${name}</div>
+              <div class="text-muted text-truncate" style="font-size: 0.75rem;">${cat ? cat + ' · ' : ''}<strong class="text-danger">${price}</strong></div>
+            `;
+            left.appendChild(info);
+            item.appendChild(left);
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-sm btn-outline-danger border-0 rounded-circle p-0 d-flex align-items-center justify-content-center flex-shrink-0';
+            removeBtn.style.width = '24px';
+            removeBtn.style.height = '24px';
+            removeBtn.title = 'Bỏ chọn';
+            removeBtn.innerHTML = '<i class="bi bi-x-lg" style="font-size: 0.7rem;"></i>';
+            removeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              checkbox.checked = false;
+              update();
+            });
+            item.appendChild(removeBtn);
+
+            selectedList.appendChild(item);
+          });
+        }
+      }
     };
-    choices.forEach(choice => choice.querySelector('input[type="checkbox"]')?.addEventListener('change', () => {
-      if (form.matches('[data-variant-scope]')) {
-        const selectedScope = form.querySelector('input[name="scope"][value="SELECTED"]');
-        if (selectedScope) selectedScope.checked = true;
+
+    choices.forEach(choice => {
+      const checkbox = choice.querySelector('input[type="checkbox"]');
+      checkbox?.addEventListener('change', () => {
+        if (form.matches('[data-variant-scope]')) {
+          const selectedScope = form.querySelector('input[name="scope"][value="SELECTED"]');
+          if (selectedScope) selectedScope.checked = true;
+        }
+        update();
+      });
+
+      if (choice.tagName === 'TR') {
+        choice.addEventListener('click', (e) => {
+          if (e.target.closest('input, button, a, label')) return;
+          if (checkbox) {
+            checkbox.checked = !checkbox.checked;
+            update();
+          }
+        });
       }
-      update();
-    }));
-    form.querySelector('[data-select-all]')?.addEventListener('click', () => {
-      choices.forEach(choice => { choice.querySelector('input[type="checkbox"]').checked = true; });
-      if (form.matches('[data-variant-scope]')) {
-        const selectedScope = form.querySelector('input[name="scope"][value="SELECTED"]');
-        if (selectedScope) selectedScope.checked = true;
-      }
-      update();
     });
-    form.querySelector('[data-clear-all]')?.addEventListener('click', () => {
-      choices.forEach(choice => { choice.querySelector('input[type="checkbox"]').checked = false; });
-      if (form.matches('[data-variant-scope]')) {
-        const allScope = form.querySelector('input[name="scope"][value="ALL"]');
-        if (allScope) allScope.checked = true;
-      }
-      update();
+
+    if (headerCheckbox) {
+      headerCheckbox.addEventListener('change', () => {
+        const isChecked = headerCheckbox.checked;
+        choices.forEach(choice => {
+          const checkbox = choice.querySelector('input[type="checkbox"]');
+          if (checkbox) checkbox.checked = isChecked;
+        });
+        update();
+      });
+    }
+
+    form.querySelectorAll('[data-select-all]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        choices.forEach(choice => {
+          const cb = choice.querySelector('input[type="checkbox"]');
+          if (cb) cb.checked = true;
+        });
+        if (form.matches('[data-variant-scope]')) {
+          const selectedScope = form.querySelector('input[name="scope"][value="SELECTED"]');
+          if (selectedScope) selectedScope.checked = true;
+        }
+        update();
+      });
     });
+
+    form.querySelectorAll('[data-clear-all]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        choices.forEach(choice => {
+          const cb = choice.querySelector('input[type="checkbox"]');
+          if (cb) cb.checked = false;
+        });
+        if (form.matches('[data-variant-scope]')) {
+          const allScope = form.querySelector('input[name="scope"][value="ALL"]');
+          if (allScope) allScope.checked = true;
+        }
+        update();
+      });
+    });
+
     form.addEventListener('submit', event => {
       const requiredProductChoices = form.querySelectorAll('input[name="productIds"]');
       if (requiredProductChoices.length > 0 && !form.querySelector('input[name="productIds"]:checked')) {
@@ -153,6 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.showToast('Vui lòng chọn ít nhất một sản phẩm.', 'warning');
       }
     });
+
     update();
   });
 
@@ -437,6 +598,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. Bind close buttons inside the loaded content
     container.querySelectorAll('.btn-quickview-close, .btn-order-quickview-close, .btn-receipt-quickview-close, .btn-promotion-quickview-close')
       .forEach(btn => btn.addEventListener('click', closeQuickview));
+
+    // 3. Bind number inputs inside loaded content
+    initNumberInputs(container);
   };
 
   const loadQuickview = async ({ url, title, subtitle, icon, fullLink, targetRow }) => {

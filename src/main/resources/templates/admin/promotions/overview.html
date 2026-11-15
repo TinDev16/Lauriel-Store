@@ -12,34 +12,40 @@
     </div>
 
     <!-- Navigation Pills / Tabs -->
-    <ul class="nav nav-pills mb-4 gap-2">
+    <ul class="nav nav-pills mb-4">
         <li class="nav-item">
-            <a class="nav-link fw-semibold"
+            <a class="nav-link fw-bold"
                th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'active' : 'bg-white border text-dark'"
                th:href="@{/admin/promotions/overview(tab='promotions')}">
-                <i class="bi bi-megaphone"></i> Khuyến mãi sản phẩm
+                <i class="bi bi-megaphone"
+                   th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'text-white' : 'text-success'"></i>
+                <span>Khuyến mãi sản phẩm</span>
                 <span class="badge ms-1"
-                      th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'text-bg-light text-dark' : 'text-bg-success'"
+                      th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'bg-white text-dark' : 'bg-success text-white'"
                       th:text="${overview.activeProductPromotionsCount}">0</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link fw-semibold"
+            <a class="nav-link fw-bold"
                th:classappend="${currentTab == 'vouchers'} ? 'active' : 'bg-white border text-dark'"
                th:href="@{/admin/promotions/overview(tab='vouchers')}">
-                <i class="bi bi-ticket-perforated"></i> Mã giảm giá
+                <i class="bi bi-ticket-perforated"
+                   th:classappend="${currentTab == 'vouchers'} ? 'text-white' : 'text-primary'"></i>
+                <span>Mã giảm giá</span>
                 <span class="badge ms-1"
-                      th:classappend="${currentTab == 'vouchers'} ? 'text-bg-light text-dark' : 'text-bg-primary'"
+                      th:classappend="${currentTab == 'vouchers'} ? 'bg-white text-dark' : 'bg-primary text-white'"
                       th:text="${overview.activeVouchersCount}">0</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link fw-semibold"
+            <a class="nav-link fw-bold"
                th:classappend="${currentTab == 'order-promotions'} ? 'active' : 'bg-white border text-dark'"
                th:href="@{/admin/promotions/overview(tab='order-promotions')}">
-                <i class="bi bi-cash-coin"></i> Khuyến mãi đơn hàng
+                <i class="bi bi-cash-coin"
+                   th:classappend="${currentTab == 'order-promotions'} ? 'text-white' : 'text-warning'"></i>
+                <span>Khuyến mãi đơn hàng</span>
                 <span class="badge ms-1"
-                      th:classappend="${currentTab == 'order-promotions'} ? 'text-bg-light text-dark' : 'text-bg-warning text-dark'"
+                      th:classappend="${currentTab == 'order-promotions'} ? 'bg-white text-dark' : 'bg-warning text-dark'"
                       th:text="${overview.activeOrderPromotionsCount}">0</span>
             </a>
         </li>

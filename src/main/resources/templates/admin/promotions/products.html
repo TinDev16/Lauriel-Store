@@ -19,86 +19,183 @@
 <div class="alert alert-warning" th:if="${promotion.status.name() == 'INACTIVE'}">Chương trình đang ngừng hoạt động; hãy bật trạng thái để áp dụng giá giảm.</div>
 <div class="alert alert-success" th:if="${promotionActive}">Khuyến mãi đang áp dụng. App sẽ dùng giá ở cột <strong>Giá đang bán</strong>.</div>
 
-<div class="card mb-4">
-  <div class="card-header bg-white">
-    <h3 class="h6 mb-1">Thêm sản phẩm vào khuyến mãi</h3>
-    <div class="small text-muted">Danh sách chỉ hiển thị những sản phẩm chưa thuộc khuyến mãi này.</div>
+<div class="card mb-4 shadow-sm border overflow-hidden">
+  <div class="card-header bg-white py-3 border-bottom">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h3 class="h6 mb-1 fw-bold text-dark">
+          <i class="bi bi-plus-circle text-primary me-2"></i>Thêm sản phẩm vào khuyến mãi
+        </h3>
+        <div class="small text-muted">Danh sách hiển thị các sản phẩm đang hoạt động chưa thuộc chương trình này.</div>
+      </div>
+      <span class="badge bg-primary-subtle text-primary fs-7 px-3 py-2 rounded-pill">
+        <strong th:text="${#lists.size(selectableProducts)}">0</strong> sản phẩm khả dụng
+      </span>
+    </div>
   </div>
-  <div class="card-body">
-    <form class="row g-3 align-items-end mb-3" method="get" data-live-filter data-preserve-scroll
-          th:action="@{/admin/promotions/{id}/products(id=${promotion.promotionId})}">
-      <div class="col-lg-6">
-        <label class="form-label" for="candidateKeyword">Tìm sản phẩm</label>
-        <input id="candidateKeyword" class="form-control" type="search" name="candidateKeyword"
-               placeholder="Nhập tên sản phẩm..." th:value="${candidateKeyword}">
-      </div>
-      <div class="col-lg-4">
-        <label class="form-label" for="categoryId">Phân loại</label>
-        <select id="categoryId" class="form-select" name="categoryId">
-          <option value="">Tất cả phân loại</option>
-          <option th:each="category:${categories}" th:value="${category.categoryId}"
-                  th:text="${category.categoryName}"
-                  th:selected="${category.categoryId == categoryId}"></option>
-        </select>
-      </div>
-      <div class="col-lg-2">
-        <a class="btn btn-outline-secondary w-100"
-           th:href="@{/admin/promotions/{id}/products(id=${promotion.promotionId})}">Đặt lại</a>
-      </div>
-    </form>
 
-    <form method="post" th:action="@{/admin/promotions/{id}/products(id=${promotion.promotionId})}"
-          data-product-selection>
-      <input type="hidden" name="categoryId" th:value="${categoryId}">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div class="small text-muted">
-          Có <strong th:text="${#lists.size(selectableProducts)}">0</strong> sản phẩm phù hợp
-          <span>· Đã chọn <strong data-selected-count>0</strong></span>
+  <form method="post" th:action="@{/admin/promotions/{id}/products(id=${promotion.promotionId})}"
+        data-product-selection class="m-0">
+    <input type="hidden" name="categoryId" th:value="${categoryId}">
+
+    <div class="row g-0">
+      <!-- CỘT BÊN TRÁI: LIST SẢN PHẨM KHẢ DỤNG (ACTIVE) (50%) -->
+      <div class="col-lg-6 col-xl-6 border-end d-flex flex-column">
+        <!-- Bộ lọc tìm kiếm & phân loại -->
+        <div class="p-3 bg-light border-bottom" data-candidate-filter>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold text-secondary mb-1">Tìm kiếm sản phẩm</label>
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input class="form-control" type="search" name="candidateKeyword"
+                       placeholder="Nhập tên sản phẩm..." th:value="${candidateKeyword}">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary mb-1">Phân loại</label>
+              <select class="form-select form-select-sm" name="categoryId">
+                <option value="">Tất cả phân loại</option>
+                <option th:each="category:${categories}" th:value="${category.categoryId}"
+                        th:text="${category.categoryName}"
+                        th:selected="${category.categoryId == categoryId}"></option>
+              </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button class="btn btn-primary btn-sm flex-grow-1" type="button" data-filter-submit>
+                <i class="bi bi-funnel me-1"></i>Lọc
+              </button>
+              <a class="btn btn-outline-secondary btn-sm"
+                 th:href="@{/admin/promotions/{id}/products(id=${promotion.promotionId})}" title="Đặt lại bộ lọc">
+                <i class="bi bi-arrow-counterclockwise"></i>
+              </a>
+            </div>
+          </div>
         </div>
-        <div class="btn-group">
-          <button class="btn btn-outline-primary btn-sm" type="button" data-select-all>Chọn tất cả</button>
-          <button class="btn btn-outline-secondary btn-sm" type="button" data-clear-all>Bỏ tất cả</button>
+
+        <!-- Toolbar chọn nhanh -->
+        <div class="px-3 py-2 bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="small text-muted">
+            Danh sách (<strong class="text-dark" th:text="${#lists.size(selectableProducts)}">0</strong>)
+          </span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-primary" type="button" data-select-all>
+              <i class="bi bi-check-all me-1"></i>Chọn tất cả
+            </button>
+            <button class="btn btn-outline-secondary" type="button" data-clear-all>
+              <i class="bi bi-dash-circle me-1"></i>Bỏ tất cả
+            </button>
+          </div>
+        </div>
+
+        <!-- Bảng danh sách sản phẩm -->
+        <div class="table-responsive flex-grow-1" style="max-height: 480px; overflow-y: auto;">
+          <table class="table table-hover align-middle mb-0" style="font-size: 0.88rem;">
+            <thead class="table-light sticky-top" style="z-index: 1;">
+              <tr>
+                <th style="width: 44px;" class="text-center">
+                  <input class="form-check-input mt-0" type="checkbox" data-select-all-checkbox title="Chọn / Bỏ chọn tất cả">
+                </th>
+                <th style="width: 52px;">Ảnh</th>
+                <th>Sản phẩm</th>
+                <th>Phân loại</th>
+                <th class="text-end pe-3">Giá bán</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="product:${selectableProducts}" data-product-choice
+                  class="product-choice-row" style="cursor: pointer;">
+                <td class="text-center" style="width: 44px;">
+                  <input class="form-check-input mt-0" type="checkbox" name="productIds"
+                         th:value="${product.productId}">
+                </td>
+                <td style="width: 52px;">
+                  <img th:if="${product.imgUrl != null and !#strings.isEmpty(product.imgUrl)}"
+                       th:src="@{${product.imgUrl}}" alt="Ảnh"
+                       class="rounded border" style="width: 40px; height: 40px; object-fit: cover;">
+                  <div th:unless="${product.imgUrl != null and !#strings.isEmpty(product.imgUrl)}"
+                       class="rounded border bg-light d-flex align-items-center justify-content-center text-muted"
+                       style="width: 40px; height: 40px;">
+                    <i class="bi bi-box"></i>
+                  </div>
+                </td>
+                <td>
+                  <span class="product-name fw-semibold text-dark d-block text-truncate" style="max-width: 250px;" th:text="${product.productName}"></span>
+                  <small class="text-muted" th:text="|Mã SP: #${product.productId}|"></small>
+                </td>
+                <td>
+                  <span class="product-category badge bg-light text-secondary border fw-normal"
+                        th:text="${product.category != null ? product.category.categoryName : 'Khác'}"></span>
+                </td>
+                <td class="text-end pe-3">
+                  <strong class="product-price text-dark" th:text="${@view.money(product.price)}"></strong>
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(selectableProducts)}">
+                <td colspan="5" class="text-center text-muted py-5">
+                  <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                  <span>Không còn sản phẩm nào phù hợp để thêm.</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
-      <div class="row g-3" th:if="${!#lists.isEmpty(selectableProducts)}">
-        <div class="col-md-6 col-xl-4" th:each="product:${selectableProducts}">
-          <label class="card h-100 p-3 product-choice" data-product-choice>
-            <span class="d-flex gap-3 align-items-start">
-              <input class="form-check-input mt-1" type="checkbox" name="productIds"
-                     th:value="${product.productId}">
-              <span class="flex-grow-1">
-                <span class="fw-semibold d-block" th:text="${product.productName}"></span>
-                <span class="small text-muted d-block" th:text="${product.category.categoryName}"></span>
-                <span class="small d-flex justify-content-between gap-2 mt-2">
-                  <span th:text="|Mã SP: ${product.productId}|"></span>
-                  <strong th:text="${@view.money(product.price)}"></strong>
-                </span>
-              </span>
-            </span>
-          </label>
+
+      <!-- CỘT BÊN PHẢI: CÁC SẢN PHẨM ĐÃ ĐƯỢC CHỌN (50%) -->
+      <div class="col-lg-6 col-xl-6 bg-light-subtle d-flex flex-column">
+        <!-- Header bên phải -->
+        <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+          <div>
+            <strong class="text-uppercase small text-secondary">
+              <i class="bi bi-check2-circle text-primary me-1"></i>Sản phẩm đã chọn
+            </strong>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary rounded-pill"><span data-selected-count>0</span> SP</span>
+            <button class="btn btn-link btn-sm text-danger text-decoration-none p-0" type="button" data-clear-all title="Bỏ tất cả đã chọn">
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+
+        <!-- Danh sách các sản phẩm đã chọn (cuộn) -->
+        <div class="p-3 flex-grow-1 overflow-y-auto" style="min-height: 250px; max-height: 440px;">
+          <!-- Empty state khi chưa chọn sản phẩm nào -->
+          <div class="text-center text-muted py-5 small" data-selected-product-empty>
+            <i class="bi bi-hand-index-thumb fs-2 d-block mb-2 text-secondary opacity-50"></i>
+            <span>Tích chọn sản phẩm từ danh sách bên trái để thêm vào khuyến mãi.</span>
+          </div>
+          <!-- Danh sách sản phẩm được chọn (render động bởi JS) -->
+          <div class="d-flex flex-column gap-2" data-selected-product-list>
+          </div>
+        </div>
+
+        <!-- Footer bên phải: Nút Submit -->
+        <div class="p-3 bg-white border-top mt-auto">
+          <button class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 py-2"
+                  type="submit" data-submit-btn disabled>
+            <i class="bi bi-plus-circle"></i>
+            <span>Thêm vào khuyến mãi (<strong data-selected-count-btn>0</strong>)</span>
+          </button>
         </div>
       </div>
-      <div class="border rounded text-muted text-center p-4" th:if="${#lists.isEmpty(selectableProducts)}">
-        Không còn sản phẩm phù hợp để thêm.
-      </div>
-      <button class="btn btn-primary mt-3" type="submit"
-              th:disabled="${#lists.isEmpty(selectableProducts)}">Thêm các sản phẩm đã chọn</button>
-    </form>
-  </div>
+    </div>
+  </form>
 </div>
 
-<form class="card card-body mb-3" method="get"
+<form class="card card-body mb-3 shadow-sm" method="get"
       th:action="@{/admin/promotions/{id}/products(id=${promotion.promotionId})}" data-live-filter>
   <div class="row g-3 align-items-end">
     <div class="col-lg-7">
-      <label class="form-label">Tìm sản phẩm đã thêm</label>
+      <label class="form-label small fw-semibold text-secondary">Tìm sản phẩm đã thêm</label>
       <input class="form-control" type="search" name="keyword"
              placeholder="Nhập tên sản phẩm..." th:value="${keyword}">
     </div>
     <div class="col-lg-3">
-      <label class="form-label">Trạng thái sản phẩm</label>
+      <label class="form-label small fw-semibold text-secondary">Trạng thái sản phẩm</label>
       <select class="form-select" name="status">
-        <option value="">Tất cả</option>
+        <option value="">Tất cả trạng thái</option>
         <option th:each="item:${statuses}" th:value="${item}" th:text="${@view.label(item)}"
                 th:selected="${item == status}"></option>
       </select>
@@ -110,10 +207,15 @@
   </div>
 </form>
 
-<div class="card">
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-white py-3">
+    <h3 class="h6 mb-0 fw-bold text-dark">
+      <i class="bi bi-box-seam text-primary me-2"></i>Sản phẩm đang áp dụng khuyến mãi
+    </h3>
+  </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Mã</th><th>Sản phẩm</th><th>Phân loại</th><th>Giá gốc</th><th>Giá đang bán</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <thead class="table-light"><tr><th>Mã</th><th>Sản phẩm</th><th>Phân loại</th><th>Giá gốc</th><th>Giá đang bán</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
       <tbody>
       <tr th:each="r:${page.content}">
         <td th:text="${r.productId}"></td>
@@ -128,13 +230,14 @@
         <td th:text="${@view.label(r.status)}"></td>
         <td>
           <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-outline-primary btn-sm"
-             th:href="@{/admin/promotions/{id}/products/{p}/variants(id=${promotion.promotionId},p=${r.productId})}">Ch&#7885;n size/m&#224;u</a>
-          <form method="post"
-                th:action="@{/admin/promotions/{id}/products/{p}/remove(id=${promotion.promotionId},p=${r.productId})}"
-                data-confirm="Gỡ sản phẩm khỏi khuyến mãi?">
-            <button class="btn btn-outline-danger btn-sm">Gỡ sản phẩm</button>
-          </form>
+            <a class="btn btn-outline-primary btn-sm"
+               th:href="@{/admin/promotions/{id}/products/{p}/variants(id=${promotion.promotionId},p=${r.productId})}">Chọn size/màu</a>
+            <form method="post"
+                  th:action="@{/admin/promotions/{id}/products/{p}/remove(id=${promotion.promotionId},p=${r.productId})}"
+                  data-confirm="Gỡ sản phẩm khỏi khuyến mãi?">
+              <button class="btn btn-outline-danger btn-sm">Gỡ sản phẩm</button>
+            </form>
+          </div>
         </td>
       </tr>
       <tr th:if="${#lists.isEmpty(page.content)}">

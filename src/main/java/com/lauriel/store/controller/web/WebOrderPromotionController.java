@@ -117,6 +117,7 @@ public class WebOrderPromotionController {
     public String preview(@PathVariable Long id, Model m) {
         var orderPromotion = service.detail(id);
         m.addAttribute("orderPromotion", orderPromotion);
+        m.addAttribute("statuses", ActiveStatus.values());
         return "admin/order-promotions/preview";
     }
 

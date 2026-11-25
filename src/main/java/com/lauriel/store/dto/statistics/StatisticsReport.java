@@ -37,7 +37,18 @@ public record StatisticsReport(
     Engagement engagement,
     List<OnlineCustomer> onlineCustomers,
     List<CartInterest> cartInterest,
-    List<CustomerSpendingSummary> customerSpending
+    List<CustomerSpendingSummary> customerSpending,
+    List<DailyInvoiceSummary> dailyInvoices,
+    List<InvoiceRecord> invoiceList,
+    List<PeriodFinancialSummary> periodFinancials,
+    List<ProductQuarterMatrix> productQuarterMatrix,
+    ProductQuarterTotals productQuarterTotals,
+    List<CustomerQuarterMatrix> customerQuarterMatrix,
+    CustomerQuarterTotals customerQuarterTotals,
+    Integer selectedYear,
+    String periodType,
+    String customerPeriod,
+    List<Integer> availableYears
 ) {
     public StatisticsReport(
         Range range,
@@ -69,7 +80,8 @@ public record StatisticsReport(
         List<ChannelPerformance> channelPerformance,
         Engagement engagement,
         List<OnlineCustomer> onlineCustomers,
-        List<CartInterest> cartInterest
+        List<CartInterest> cartInterest,
+        List<CustomerSpendingSummary> customerSpending
     ) {
         this(
             range,
@@ -102,7 +114,18 @@ public record StatisticsReport(
             engagement,
             onlineCustomers,
             cartInterest,
-            List.of()
+            customerSpending,
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            new ProductQuarterTotals(BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0),
+            List.of(),
+            new CustomerQuarterTotals(BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0),
+            LocalDate.now().getYear(),
+            "QUARTER",
+            "ALL",
+            List.of(LocalDate.now().getYear())
         );
     }
     public record Range(
@@ -288,5 +311,114 @@ public record StatisticsReport(
         String productName,
         long customerCount,
         long quantity
+    ) {}
+
+    public record InvoiceRecord(
+        Long orderId,
+        java.time.LocalDateTime createdAt,
+        Long customerId,
+        String customerName,
+        String phone,
+        OrderStatus status,
+        SalesChannel salesChannel,
+        BigDecimal totalAmount,
+        BigDecimal discountAmount,
+        BigDecimal orderPromotionDiscount,
+        BigDecimal shippingFee,
+        BigDecimal finalAmount
+    ) {}
+
+    public record DailyInvoiceSummary(
+        LocalDate date,
+        long totalOrders,
+        long deliveredOrders,
+        long cancelledOrders,
+        BigDecimal totalAmount,
+        BigDecimal discountAmount,
+        BigDecimal finalAmount,
+        BigDecimal expense,
+        BigDecimal profit
+    ) {
+        public DailyInvoiceSummary(
+            LocalDate date,
+            long totalOrders,
+            long deliveredOrders,
+            long cancelledOrders,
+            BigDecimal totalAmount,
+            BigDecimal discountAmount,
+            BigDecimal finalAmount
+        ) {
+            this(date, totalOrders, deliveredOrders, cancelledOrders, totalAmount, discountAmount, finalAmount, BigDecimal.ZERO, finalAmount);
+        }
+    }
+
+    public record PeriodFinancialSummary(
+        String periodKey,
+        String periodLabel,
+        long orderCount,
+        BigDecimal revenue,
+        long receiptCount,
+        BigDecimal expense,
+        BigDecimal profit,
+        BigDecimal profitMargin
+    ) {}
+
+    public record ProductQuarterMatrix(
+        Long productId,
+        String productName,
+        String categoryName,
+        BigDecimal q1Revenue,
+        long q1Quantity,
+        BigDecimal q2Revenue,
+        long q2Quantity,
+        BigDecimal q3Revenue,
+        long q3Quantity,
+        BigDecimal q4Revenue,
+        long q4Quantity,
+        BigDecimal totalRevenue,
+        long totalQuantity
+    ) {}
+
+    public record ProductQuarterTotals(
+        BigDecimal q1Revenue,
+        long q1Quantity,
+        BigDecimal q2Revenue,
+        long q2Quantity,
+        BigDecimal q3Revenue,
+        long q3Quantity,
+        BigDecimal q4Revenue,
+        long q4Quantity,
+        BigDecimal totalRevenue,
+        long totalQuantity
+    ) {}
+
+    public record CustomerQuarterMatrix(
+        Long customerId,
+        String customerName,
+        String phone,
+        String email,
+        BigDecimal q1Revenue,
+        long q1Orders,
+        BigDecimal q2Revenue,
+        long q2Orders,
+        BigDecimal q3Revenue,
+        long q3Orders,
+        BigDecimal q4Revenue,
+        long q4Orders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record CustomerQuarterTotals(
+        BigDecimal q1Revenue,
+        long q1Orders,
+        BigDecimal q2Revenue,
+        long q2Orders,
+        BigDecimal q3Revenue,
+        long q3Orders,
+        BigDecimal q4Revenue,
+        long q4Orders,
+        BigDecimal totalRevenue,
+        long totalOrders
     ) {}
 }

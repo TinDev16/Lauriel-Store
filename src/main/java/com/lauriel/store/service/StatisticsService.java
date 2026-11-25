@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,6 +41,35 @@ public class StatisticsService {
         LocalDate fromDate,
         LocalDate toDate,
         String groupBy,
+        int threshold,
+        int top
+    ) {
+        return report(
+            "overview",
+            preset,
+            fromDate,
+            toDate,
+            groupBy,
+            null,
+            "QUARTER",
+            "ALL",
+            null,
+            threshold,
+            top
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public StatisticsReport report(
+        String tab,
+        String preset,
+        LocalDate fromDate,
+        LocalDate toDate,
+        String groupBy,
+        Integer year,
+        String periodType,
+        String customerPeriod,
+        Long categoryId,
         int threshold,
         int top
     ) {
@@ -150,6 +180,62 @@ public class StatisticsService {
             today.plusDays(1).atStartOfDay()
         );
 
+        int targetYear = (year != null && year >= 2000 && year <= 2100) ? year : today.getYear();
+        String normPeriodType = (periodType != null && List.of("QUARTER", "MONTH", "YEAR").contains(periodType.toUpperCase(Locale.ROOT)))
+            ? periodType.toUpperCase(Locale.ROOT)
+            : "QUARTER";
+        String normCustomerPeriod = (customerPeriod != null && !customerPeriod.isBlank())
+            ? customerPeriod.toUpperCase(Locale.ROOT)
+            : "ALL";
+
+        LocalDateTime custFrom = from;
+        LocalDateTime custUntil = until;
+        if ("ALL".equals(normCustomerPeriod)) {
+            custFrom = LocalDate.of(targetYear, 1, 1).atStartOfDay();
+            custUntil = LocalDate.of(targetYear + 1, 1, 1).atStartOfDay();
+        } else if ("Q1".equals(normCustomerPeriod)) {
+            custFrom = LocalDate.of(targetYear, 1, 1).atStartOfDay();
+            custUntil = LocalDate.of(targetYear, 4, 1).atStartOfDay();
+        } else if ("Q2".equals(normCustomerPeriod)) {
+            custFrom = LocalDate.of(targetYear, 4, 1).atStartOfDay();
+            custUntil = LocalDate.of(targetYear, 7, 1).atStartOfDay();
+        } else if ("Q3".equals(normCustomerPeriod)) {
+            custFrom = LocalDate.of(targetYear, 7, 1).atStartOfDay();
+            custUntil = LocalDate.of(targetYear, 10, 1).atStartOfDay();
+        } else if ("Q4".equals(normCustomerPeriod)) {
+            custFrom = LocalDate.of(targetYear, 10, 1).atStartOfDay();
+            custUntil = LocalDate.of(targetYear + 1, 1, 1).atStartOfDay();
+        } else if (normCustomerPeriod.matches("^M([1-9]|1[0-2])$")) {
+            int m = Integer.parseInt(normCustomerPeriod.substring(1));
+            custFrom = LocalDate.of(targetYear, m, 1).atStartOfDay();
+            custUntil = custFrom.plusMonths(1);
+        }
+
+        var customerSpending = repository.customerSpendings(custFrom, custUntil, 200);
+
+        List<StatisticsReport.PeriodFinancialSummary> periodFinancials;
+        if ("MONTH".equals(normPeriodType)) {
+            periodFinancials = repository.financialByMonth(targetYear);
+        } else if ("YEAR".equals(normPeriodType)) {
+            periodFinancials = repository.financialByYear();
+        } else {
+            periodFinancials = repository.financialByQuarter(targetYear);
+        }
+
+        var productMatrix = repository.productQuarterMatrix(targetYear, categoryId);
+        var productTotals = repository.calculateProductQuarterTotals(productMatrix);
+        var customerMatrix = repository.customerQuarterMatrix(targetYear);
+        var customerTotals = repository.calculateCustomerQuarterTotals(customerMatrix);
+        var dailyInvoices = repository.dailyInvoices(from, until);
+        var invoiceList = repository.invoiceList(from, until, 200);
+
+        List<Integer> availableYears = repository.availableYears();
+        if (!availableYears.contains(targetYear)) {
+            availableYears = new ArrayList<>(availableYears);
+            availableYears.add(targetYear);
+            availableYears.sort(Collections.reverseOrder());
+        }
+
         return new StatisticsReport(
             range,
             kpis,
@@ -181,7 +267,18 @@ public class StatisticsService {
             repository.engagement(onlineSince),
             repository.onlineCustomers(onlineSince, top),
             repository.cartInterest(top),
-            repository.customerSpendings(from, until, top)
+            customerSpending,
+            dailyInvoices,
+            invoiceList,
+            periodFinancials,
+            productMatrix,
+            productTotals,
+            customerMatrix,
+            customerTotals,
+            targetYear,
+            normPeriodType,
+            normCustomerPeriod,
+            availableYears
         );
     }
 
@@ -330,9 +427,9 @@ public class StatisticsService {
         if (from.isAfter(to)) throw new BadRequestException(
             "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc."
         );
-        if (to.isAfter(today)) throw new BadRequestException(
-            "Ngày kết thúc không được ở tương lai."
-        );
+        if (to.isAfter(today)) {
+            to = today;
+        }
         if (ChronoUnit.DAYS.between(from, to) > 365) {
             throw new BadRequestException("Khoảng thống kê tối đa 366 ngày.");
         }

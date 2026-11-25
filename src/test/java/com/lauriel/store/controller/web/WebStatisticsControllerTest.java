@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.lauriel.store.dto.statistics.StatisticsReport;
+import com.lauriel.store.repository.CategoryRepository;
 import com.lauriel.store.service.StatisticsExcelExportService;
 import com.lauriel.store.service.StatisticsPdfExportService;
 import com.lauriel.store.service.StatisticsService;
@@ -39,11 +40,14 @@ class WebStatisticsControllerTest {
         pdfExportService = mock(StatisticsPdfExportService.class);
         viewSupport = new WebViewSupport();
 
+        CategoryRepository categoryRepository = mock(CategoryRepository.class);
+
         WebStatisticsController controller = new WebStatisticsController(
             statisticsService,
             excelExportService,
             pdfExportService,
-            viewSupport
+            viewSupport,
+            categoryRepository
         );
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
@@ -82,8 +86,14 @@ class WebStatisticsControllerTest {
             List.of()
         );
 
+        // Mock both the 6-param (legacy) and 11-param (unified) report() methods
         when(statisticsService.report(any(), any(), any(), any(), anyInt(), anyInt()))
             .thenReturn(sampleReport);
+        when(statisticsService.report(
+            any(), any(), any(), any(), any(),
+            any(), any(), any(), any(),
+            anyInt(), anyInt()
+        )).thenReturn(sampleReport);
     }
 
     @Test
@@ -100,14 +110,19 @@ class WebStatisticsControllerTest {
             .andExpect(status().isOk())
             .andExpect(view().name("admin/statistics-print"))
             .andExpect(model().attributeExists("report"))
-            .andExpect(model().attribute("section", "sales"))
+            .andExpect(model().attribute("section", "profit-loss"))
             .andExpect(model().attribute("preset", "THIS_MONTH"))
             .andExpect(model().attribute("groupBy", "DAY"))
             .andExpect(model().attribute("threshold", 5))
             .andExpect(model().attribute("top", 5))
             .andExpect(model().attributeExists("view"));
 
-        verify(statisticsService).report(eq("THIS_MONTH"), eq(LocalDate.of(2026, 11, 1)), eq(LocalDate.of(2026, 11, 30)), eq("DAY"), eq(5), eq(5));
+        verify(statisticsService).report(
+            eq("profit-loss"), eq("THIS_MONTH"),
+            eq(LocalDate.of(2026, 11, 1)), eq(LocalDate.of(2026, 11, 30)),
+            eq("DAY"), any(), eq("QUARTER"), eq("ALL"), any(),
+            eq(5), eq(5)
+        );
     }
 
     @Test
@@ -152,7 +167,7 @@ class WebStatisticsControllerTest {
             OutputStream os = invocation.getArgument(2);
             os.write("test-xlsx-content".getBytes());
             return null;
-        }).when(excelExportService).exportReport(eq(sampleReport), eq("sales"), any(OutputStream.class));
+        }).when(excelExportService).exportReport(eq(sampleReport), eq("profit-loss"), any(OutputStream.class));
 
         var result = mockMvc.perform(get("/admin/statistics/export.xlsx")
                 .param("section", "sales"))

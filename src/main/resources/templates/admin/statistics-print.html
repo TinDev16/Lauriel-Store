@@ -414,13 +414,13 @@
         <button type="button" class="btn btn-primary" onclick="window.print()">
             In báo cáo
         </button>
-        <a class="btn btn-danger" th:href="|/admin/statistics/export.pdf?section=${section}&amp;preset=${preset}&amp;fromDate=${fromDate}&amp;toDate=${toDate}&amp;groupBy=${groupBy}&amp;threshold=${threshold}&amp;top=${top}|">
+        <a class="btn btn-danger" th:href="|/admin/statistics/export.pdf?section=${section}&amp;tab=${section}&amp;preset=${preset}&amp;fromDate=${fromDate}&amp;toDate=${toDate}&amp;groupBy=${groupBy}&amp;year=${year != null ? year : (report.selectedYear != null ? report.selectedYear : '')}&amp;periodType=${periodType != null ? periodType : (report.periodType != null ? report.periodType : '')}&amp;customerPeriod=${customerPeriod != null ? customerPeriod : (report.customerPeriod != null ? report.customerPeriod : '')}&amp;categoryId=${categoryId != null ? categoryId : ''}&amp;threshold=${threshold}&amp;top=${top}|">
             Tải PDF
         </a>
-        <a class="btn btn-success" th:href="|/admin/statistics/export.xlsx?section=${section}&amp;preset=${preset}&amp;fromDate=${fromDate}&amp;toDate=${toDate}&amp;groupBy=${groupBy}&amp;threshold=${threshold}&amp;top=${top}|">
+        <a class="btn btn-success" th:href="|/admin/statistics/export.xlsx?section=${section}&amp;tab=${section}&amp;preset=${preset}&amp;fromDate=${fromDate}&amp;toDate=${toDate}&amp;groupBy=${groupBy}&amp;year=${year != null ? year : (report.selectedYear != null ? report.selectedYear : '')}&amp;periodType=${periodType != null ? periodType : (report.periodType != null ? report.periodType : '')}&amp;customerPeriod=${customerPeriod != null ? customerPeriod : (report.customerPeriod != null ? report.customerPeriod : '')}&amp;categoryId=${categoryId != null ? categoryId : ''}&amp;threshold=${threshold}&amp;top=${top}|">
             Tải Excel
         </a>
-        <a class="btn btn-secondary" href="/admin/statistics">
+        <a class="btn btn-secondary" th:href="|/admin/statistics?tab=${section != null ? section : 'date-range'}|">
             Quay lại
         </a>
     </div>
@@ -449,22 +449,35 @@
     <!-- Title Box -->
     <div class="report-title-box">
         <h1 class="report-title" th:switch="${section}">
+            <span th:case="'date-range'">BÁO CÁO THỐNG KÊ TỔNG TIỀN HÓA ĐƠN THEO KHOẢNG NGÀY</span>
+            <span th:case="'profit-loss'">BÁO CÁO TỔNG THU - TỔNG CHI - LỢI NHUẬN <span th:if="${report.selectedYear != null}" th:text="|NĂM ${report.selectedYear}|">NĂM 2026</span></span>
+            <span th:case="'customers'">BÁO CÁO THỐNG KÊ TỔNG TIỀN HÓA ĐƠN THEO KHÁCH HÀNG</span>
+            <span th:case="'products-quarter'">BÁO CÁO DOANH THU SẢN PHẨM THEO 4 QUÝ <span th:if="${report.selectedYear != null}" th:text="|NĂM ${report.selectedYear}|">NĂM 2026</span></span>
             <span th:case="'sales'">BÁO CÁO THỐNG KÊ DOANH THU &amp; ĐƠN HÀNG</span>
             <span th:case="'products'">BÁO CÁO HIỆU QUẢ SẢN PHẨM &amp; TỒN KHO</span>
-            <span th:case="'customers'">BÁO CÁO PHÂN TÍCH KHÁCH HÀNG &amp; KÊNH BÁN</span>
             <span th:case="'promotions'">BÁO CÁO CHI PHÍ KHUYẾN MÃI &amp; VOUCHER</span>
             <span th:case="'inventory'">BÁO CÁO QUẢN TRỊ TỒN KHO &amp; NHẬP HÀNG</span>
             <span th:case="*">BÁO CÁO TỔNG QUAN TÌNH HÌNH KINH DOANH</span>
         </h1>
-        <div class="report-subtitle">
+        <div class="report-subtitle" th:if="${section == 'profit-loss'}">
+            Năm tài chính: <strong th:text="${report.selectedYear}">2026</strong> &#8226;
+            Chế độ thống kê: <strong th:text="${report.periodType == 'month' ? 'Theo 12 Tháng' : (report.periodType == 'year' ? 'Theo các Năm' : 'Theo 4 Quý')}">Theo 4 Quý</strong>
+        </div>
+        <div class="report-subtitle" th:if="${section == 'products-quarter'}">
+            Năm tài chính: <strong th:text="${report.selectedYear}">2026</strong> &#8226;
+            Phân bổ doanh thu &amp; số lượng bán qua 4 Quý (Q1, Q2, Q3, Q4)
+        </div>
+        <div class="report-subtitle" th:if="${section == 'customers'}">
+            Kỳ báo cáo khách hàng: <strong th:text="${report.customerPeriod != null ? report.customerPeriod : 'Khoảng ngày đã chọn'}">Năm 2026</strong> (Từ ngày <span th:text="${#temporals.format(report.range.fromDate, 'dd/MM/yyyy')}">01/01/2026</span> đến <span th:text="${#temporals.format(report.range.toDate, 'dd/MM/yyyy')}">31/12/2026</span>)
+        </div>
+        <div class="report-subtitle" th:if="${section != 'profit-loss' and section != 'products-quarter' and section != 'customers'}">
             Kỳ báo cáo: Từ ngày <strong th:text="${#temporals.format(report.range.fromDate, 'dd/MM/yyyy')}">01/01/2026</strong>
             đến ngày <strong th:text="${#temporals.format(report.range.toDate, 'dd/MM/yyyy')}">31/01/2026</strong>
             <span th:if="${report.range.preset != null}" th:text="| (Kỳ chọn: ${report.range.preset})|"></span>
         </div>
         <div class="report-meta">
-            Phân nhóm theo: <strong th:text="${report.range.groupBy}">DAY</strong> &#8226;
-            Ngưỡng cảnh báo tồn: <strong th:text="${report.range.threshold}">5</strong> &#8226;
-            Số lượng Top xếp hạng: <strong th:text="${report.range.top}">5</strong>
+            Trạng thái đơn tính doanh thu: <strong>ĐÃ GIAO (DELIVERED)</strong> &#8226;
+            Trạng thái phiếu nhập tính chi phí: <strong>HOÀN TẤT (COMPLETED)</strong>
         </div>
     </div>
 
@@ -517,18 +530,204 @@
     <div class="section-header">
         <span>II. Số liệu thống kê chi tiết</span>
         <small th:switch="${section}">
+            <span th:case="'date-range'">Bảng tổng hợp theo ngày &amp; danh sách hóa đơn bán hàng</span>
+            <span th:case="'profit-loss'">Bảng tổng thu, tổng chi và lợi nhuận kinh doanh</span>
+            <span th:case="'customers'">Bảng tổng hợp hóa đơn và chi tiêu theo khách hàng</span>
+            <span th:case="'products-quarter'">Bảng ma trận doanh thu sản phẩm theo 4 quý trong năm</span>
             <span th:case="'sales'">Chi tiết diễn biến doanh thu và trạng thái đơn hàng</span>
             <span th:case="'products'">Chi tiết phân loại bán chạy và tồn kho</span>
-            <span th:case="'customers'">Chi tiết phân tích khách hàng và kênh bán hàng</span>
             <span th:case="'promotions'">Chi tiết chi phí ưu đãi và hiệu quả chương trình</span>
             <span th:case="'inventory'">Chi tiết hàng hóa và nhà cung cấp</span>
             <span th:case="*">Chi tiết các nhóm dữ liệu tổng hợp</span>
         </small>
     </div>
 
-    <!-- Block 1: Revenue Table (shown in overview, sales, or all) -->
-    <div th:if="${section == null or section == 'overview' or section == 'sales'}">
-        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">1. Diễn biến doanh thu và đơn hàng theo thời gian</h3>
+    <!-- NEW Block A: Date-Range Tab (Bảng thống kê tổng tiền hóa đơn từ ngày a đến ngày b) -->
+    <div th:if="${section == null or section == '' or section == 'all' or section == 'date-range'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">1. Bảng tổng hợp theo ngày (Thu - Chi - Lợi nhuận)</h3>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 8%;" class="text-center">STT</th>
+                    <th style="width: 26%;">Ngày ghi nhận</th>
+                    <th style="width: 22%;" class="text-end">Tổng thu</th>
+                    <th style="width: 22%;" class="text-end">Tổng chi</th>
+                    <th style="width: 22%;" class="text-end">Lợi nhuận</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="d, iterStat : ${report.dailyInvoices}">
+                    <td class="text-center text-muted" th:text="${iterStat.count}">1</td>
+                    <td class="fw-semibold" th:text="${#temporals.format(d.date, 'dd/MM/yyyy')}">01/01/2026</td>
+                    <td class="text-end text-success fw-semibold" th:text="${view.money(d.finalAmount)}">0 ₫</td>
+                    <td class="text-end text-danger" th:text="${view.money(d.expense)}">0 ₫</td>
+                    <td class="text-end fw-bold text-primary" th:text="${view.money(d.profit)}">0 ₫</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.dailyInvoices)}">
+                    <td colspan="5" class="text-center text-muted">Không có dữ liệu trong khoảng thời gian đã chọn.</td>
+                </tr>
+            </tbody>
+            <tfoot th:if="${not #lists.isEmpty(report.dailyInvoices)}">
+                <tr style="background-color: #f1f5f9; font-weight: 700;">
+                    <td colspan="2" class="text-center">TỔNG CỘNG</td>
+                    <td class="text-end text-success" th:text="${view.money(#aggregates.sum(report.dailyInvoices.![finalAmount]))}">0 ₫</td>
+                    <td class="text-end text-danger" th:text="${view.money(#aggregates.sum(report.dailyInvoices.![expense]))}">0 ₫</td>
+                    <td class="text-end text-primary" th:text="${view.money(#aggregates.sum(report.dailyInvoices.![profit]))}">0 ₫</td>
+                </tr>
+            </tfoot>
+        </table>
+            </tfoot>
+        </table>
+
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 16px;">2. Danh sách chi tiết các hóa đơn trong kỳ (Tối đa 200 đơn gần nhất)</h3>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;" class="text-center">STT</th>
+                    <th style="width: 11%;">Mã HĐ</th>
+                    <th style="width: 14%;">Thời gian đặt</th>
+                    <th style="width: 18%;">Khách hàng</th>
+                    <th style="width: 10%;">Kênh</th>
+                    <th style="width: 10%;">Trạng thái</th>
+                    <th style="width: 10%;" class="text-end">Tiền hàng</th>
+                    <th style="width: 10%;" class="text-end">Giảm giá</th>
+                    <th style="width: 12%;" class="text-end">Tổng thanh toán</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="inv, iterStat : ${report.invoiceList}">
+                    <td class="text-center text-muted" th:text="${iterStat.count}">1</td>
+                    <td class="fw-bold" th:text="|#${inv.orderId}|">ORD-001</td>
+                    <td th:text="${inv.createdAt != null ? #temporals.format(inv.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">01/01/2026</td>
+                    <td>
+                        <span class="fw-semibold" th:text="${inv.customerName}">Khách vãng lai</span>
+                        <small class="text-muted" th:if="${inv.phone != null}" th:text="|(${inv.phone})|"></small>
+                    </td>
+                    <td th:text="${inv.salesChannel}">WEB</td>
+                    <td>
+                        <span class="badge" th:classappend="${inv.status.name() == 'DELIVERED' ? 'badge-success' : (inv.status.name() == 'CANCELLED' ? 'badge-danger' : 'badge-warning')}"
+                              th:text="${view.label(inv.status)}">Đã giao</span>
+                    </td>
+                    <td class="text-end" th:text="${view.money(inv.totalAmount)}">0 ₫</td>
+                    <td class="text-end text-danger" th:text="${view.money(inv.discountAmount)}">0 ₫</td>
+                    <td class="text-end fw-bold" th:classappend="${inv.status.name() == 'DELIVERED' ? 'text-primary' : ''}" th:text="${view.money(inv.finalAmount)}">0 ₫</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.invoiceList)}">
+                    <td colspan="9" class="text-center text-muted">Không có đơn hàng nào trong khoảng thời gian đã chọn.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- NEW Block B: Profit & Loss Tab (Bảng thống kê tổng tiền hóa đơn theo tháng/quý/năm: Tổng thu, tổng chi, lợi nhuận) -->
+    <div th:if="${section == null or section == '' or section == 'all' or section == 'profit-loss'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">2. Báo cáo kết quả hoạt động kinh doanh (Thu - Chi - Lợi nhuận)</h3>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 18%;">Kỳ báo cáo</th>
+                    <th style="width: 12%;" class="text-end">Số đơn bán</th>
+                    <th style="width: 18%;" class="text-end">Tổng thu (Doanh thu)</th>
+                    <th style="width: 12%;" class="text-end">Số phiếu nhập</th>
+                    <th style="width: 18%;" class="text-end">Tổng chi (Tiền nhập)</th>
+                    <th style="width: 18%;" class="text-end">Lợi nhuận (Thu - Chi)</th>
+                    <th style="width: 14%;" class="text-end">Tỷ suất LN</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="p : ${report.periodFinancials}" th:style="${p.periodKey == 'TOTAL' ? 'background-color: #f1f5f9; font-weight: 700;' : ''}">
+                    <td class="fw-bold" th:text="${p.periodLabel}">Quý 1</td>
+                    <td class="text-end" th:text="${p.orderCount}">0</td>
+                    <td class="text-end fw-bold text-primary" th:text="${view.money(p.revenue)}">0 ₫</td>
+                    <td class="text-end" th:text="${p.receiptCount}">0</td>
+                    <td class="text-end fw-bold text-danger" th:text="${view.money(p.expense)}">0 ₫</td>
+                    <td class="text-end fw-bold" th:classappend="${p.profit >= 0 ? 'text-success' : 'text-danger'}" th:text="${view.money(p.profit)}">0 ₫</td>
+                    <td class="text-end fw-bold" th:classappend="${p.profit >= 0 ? 'text-success' : 'text-danger'}" th:text="|${p.profitMargin}%|">0%</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.periodFinancials)}">
+                    <td colspan="7" class="text-center text-muted">Chưa có phát sinh thu hoặc chi trong kỳ này.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- NEW Block C: Products x Quarter Matrix Tab (Bảng thống kê tổng tiền hóa đơn theo sản phẩm và quý) -->
+    <div th:if="${section == null or section == '' or section == 'all' or section == 'products-quarter'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">4. Ma trận doanh thu &amp; sản lượng sản phẩm theo 4 Quý trong năm</h3>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;" class="text-center">STT</th>
+                    <th style="width: 25%;">Tên sản phẩm</th>
+                    <th style="width: 12%;">Danh mục</th>
+                    <th style="width: 14%;" class="text-end">Quý 1 (SL / Doanh thu)</th>
+                    <th style="width: 14%;" class="text-end">Quý 2 (SL / Doanh thu)</th>
+                    <th style="width: 14%;" class="text-end">Quý 3 (SL / Doanh thu)</th>
+                    <th style="width: 14%;" class="text-end">Quý 4 (SL / Doanh thu)</th>
+                    <th style="width: 16%;" class="text-end">Cả năm (Tổng cộng)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="p, iterStat : ${report.productQuarterMatrix}">
+                    <td class="text-center text-muted" th:text="${iterStat.count}">1</td>
+                    <td class="fw-semibold" th:text="${p.productName}">Tên SP</td>
+                    <td class="text-muted" th:text="${p.categoryName}">Danh mục</td>
+                    <td class="text-end">
+                        <div class="fw-bold" th:text="${view.money(p.q1Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${p.q1Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end">
+                        <div class="fw-bold" th:text="${view.money(p.q2Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${p.q2Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end">
+                        <div class="fw-bold" th:text="${view.money(p.q3Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${p.q3Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end">
+                        <div class="fw-bold" th:text="${view.money(p.q4Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${p.q4Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end text-primary fw-bold" style="background-color: #f8fafc;">
+                        <div th:text="${view.money(p.totalRevenue)}">0 ₫</div>
+                        <small class="text-success fw-semibold" th:text="|(${p.totalQuantity} cái)|">(0 cái)</small>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.productQuarterMatrix)}">
+                    <td colspan="8" class="text-center text-muted">Chưa có sản phẩm nào được giao hoàn tất trong năm này.</td>
+                </tr>
+            </tbody>
+            <tfoot th:if="${report.productQuarterTotals != null and not #lists.isEmpty(report.productQuarterMatrix)}">
+                <tr style="background-color: #f1f5f9; font-weight: 700;">
+                    <td colspan="3" class="text-center">TỔNG CỘNG TOÀN CỬA HÀNG</td>
+                    <td class="text-end">
+                        <div th:text="${view.money(report.productQuarterTotals.q1Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${report.productQuarterTotals.q1Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end">
+                        <div th:text="${view.money(report.productQuarterTotals.q2Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${report.productQuarterTotals.q2Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end">
+                        <div th:text="${view.money(report.productQuarterTotals.q3Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${report.productQuarterTotals.q3Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end">
+                        <div th:text="${view.money(report.productQuarterTotals.q4Revenue)}">0 ₫</div>
+                        <small class="text-muted" th:text="|(${report.productQuarterTotals.q4Quantity} cái)|">(0 cái)</small>
+                    </td>
+                    <td class="text-end text-primary" style="background-color: #e2e8f0;">
+                        <div th:text="${view.money(report.productQuarterTotals.totalRevenue)}">0 ₫</div>
+                        <small class="text-success" th:text="|(${report.productQuarterTotals.totalQuantity} cái)|">(0 cái)</small>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <!-- Block 1: Revenue Table (shown in overview) -->
+    <div th:if="${section == 'overview'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">5. Diễn biến doanh thu và đơn hàng theo thời gian</h3>
         <table class="report-table">
             <thead>
                 <tr>
@@ -553,8 +752,8 @@
     </div>
 
     <!-- Block 2: Order Status Breakdown -->
-    <div th:if="${section == null or section == 'overview' or section == 'sales'}">
-        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">2. Cơ cấu trạng thái đơn hàng</h3>
+    <div th:if="${section == 'overview'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">6. Cơ cấu trạng thái đơn hàng</h3>
         <table class="report-table">
             <thead>
                 <tr>
@@ -582,8 +781,8 @@
     </div>
 
     <!-- Block 3: Top Selling Products -->
-    <div th:if="${section == null or section == 'overview' or section == 'products'}">
-        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">3. Top sản phẩm bán chạy nhất trong kỳ</h3>
+    <div th:if="${section == 'overview'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">7. Top sản phẩm bán chạy nhất trong kỳ</h3>
         <table class="report-table">
             <thead>
                 <tr>
@@ -610,8 +809,8 @@
     </div>
 
     <!-- Block 4: Low Stock Alert -->
-    <div th:if="${section == null or section == 'overview' or section == 'products' or section == 'inventory'}">
-        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">4. Cảnh báo mặt hàng tồn kho thấp (Cần nhập bổ sung)</h3>
+    <div th:if="${section == 'overview' or section == 'inventory'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">8. Cảnh báo mặt hàng tồn kho thấp (Cần nhập bổ sung)</h3>
         <table class="report-table">
             <thead>
                 <tr>
@@ -640,8 +839,8 @@
     </div>
 
     <!-- Block 5: Channel Performance -->
-    <div th:if="${section == null or section == 'overview' or section == 'customers'}">
-        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">5. Hiệu quả kinh doanh theo kênh bán hàng (Web vs Mobile)</h3>
+    <div th:if="${section == 'overview'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">9. Hiệu quả kinh doanh theo kênh bán hàng (Web vs Mobile)</h3>
         <table class="report-table">
             <thead>
                 <tr>
@@ -669,33 +868,49 @@
         </table>
     </div>
 
-    <!-- Block 6: Customer Spending Summary (if customers section) -->
-    <div th:if="${section == 'customers'}">
-        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">6. Bảng tổng hợp hóa đơn và chi tiêu theo khách hàng</h3>
+    <!-- Block 6: Customer Spending Summary (if customers section or all) -->
+    <div th:if="${section == null or section == '' or section == 'all' or section == 'customers'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 12px;">3. Bảng tổng hợp hóa đơn và chi tiêu theo khách hàng</h3>
         <table class="report-table">
             <thead>
                 <tr>
+                    <th style="width: 5%;" class="text-center">STT</th>
                     <th style="width: 8%;" class="text-center">Mã KH</th>
-                    <th style="width: 28%;">Họ và tên khách hàng</th>
-                    <th style="width: 16%;">Số điện thoại</th>
-                    <th style="width: 12%;" class="text-end">Tổng đơn</th>
-                    <th style="width: 12%;" class="text-end">Đã giao</th>
-                    <th style="width: 24%;" class="text-end">Tổng tiền hóa đơn</th>
+                    <th style="width: 25%;">Họ và tên khách hàng</th>
+                    <th style="width: 14%;">Số điện thoại</th>
+                    <th style="width: 8%;" class="text-end">Tổng đơn</th>
+                    <th style="width: 8%;" class="text-end">Đã giao</th>
+                    <th style="width: 8%;" class="text-end">Đã hủy</th>
+                    <th style="width: 14%;" class="text-end">Tổng tiền hóa đơn</th>
+                    <th style="width: 10%;" class="text-end">TB / Đơn</th>
                 </tr>
             </thead>
             <tbody>
-                <tr th:each="c : ${report.customerSpending}">
+                <tr th:each="c, iterStat : ${report.customerSpending}">
+                    <td class="text-center text-muted" th:text="${iterStat.count}">1</td>
                     <td class="text-center text-muted" th:text="|#${c.customerId}|">#1</td>
                     <td class="fw-semibold" th:text="${c.customerName}">Nguyễn Văn A</td>
                     <td th:text="${c.phone != null ? c.phone : '—'}">0912345678</td>
                     <td class="text-end" th:text="${c.totalOrders}">0</td>
                     <td class="text-end text-success fw-bold" th:text="${c.deliveredOrders}">0</td>
+                    <td class="text-end text-danger" th:text="${c.cancelledOrders}">0</td>
                     <td class="text-end fw-bold text-primary" th:text="${view.money(c.totalSpent)}">0 ₫</td>
+                    <td class="text-end" th:text="${view.money(c.averageOrderValue)}">0 ₫</td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(report.customerSpending)}">
-                    <td colspan="6" class="text-center text-muted">Chưa có khách hàng phát sinh đơn đã giao trong kỳ.</td>
+                    <td colspan="9" class="text-center text-muted">Chưa có khách hàng phát sinh đơn đã giao trong kỳ.</td>
                 </tr>
             </tbody>
+            <tfoot th:if="${not #lists.isEmpty(report.customerSpending)}">
+                <tr style="background-color: #f1f5f9; font-weight: 700;">
+                    <td colspan="4" class="text-center">TỔNG CỘNG TOÀN BỘ KHÁCH HÀNG</td>
+                    <td class="text-end" th:text="${#aggregates.sum(report.customerSpending.![totalOrders])}">0</td>
+                    <td class="text-end text-success" th:text="${#aggregates.sum(report.customerSpending.![deliveredOrders])}">0</td>
+                    <td class="text-end text-danger" th:text="${#aggregates.sum(report.customerSpending.![cancelledOrders])}">0</td>
+                    <td class="text-end text-primary" th:text="${view.money(#aggregates.sum(report.customerSpending.![totalSpent]))}">0 ₫</td>
+                    <td class="text-end">—</td>
+                </tr>
+            </tfoot>
         </table>
     </div>
 

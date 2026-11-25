@@ -5,6 +5,7 @@ import com.lauriel.store.entity.enums.OrderStatus;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -23,17 +24,511 @@ public class StatisticsExcelExportService {
         try (Workbook workbook = new XSSFWorkbook()) {
             Styles styles = createStyles(workbook);
 
-            writeOverviewSheet(workbook, styles, report);
-            writeRevenueSheet(workbook, styles, report);
-            writeOrderStatisticsSheet(workbook, styles, report);
-            writeProductStatisticsSheet(workbook, styles, report);
-            writeInventorySheet(workbook, styles, report);
-            writePurchaseSheet(workbook, styles, report);
-            writeCustomerStatisticsSheet(workbook, styles, report);
-            writePromotionStatisticsSheet(workbook, styles, report);
+            String sec = section != null ? section.toLowerCase() : "overview";
+
+            if ("overview".equals(sec)) {
+                // Write 8 legacy sheets for backwards compatibility and overview export
+                writeOverviewSheet(workbook, styles, report);
+                writeRevenueSheet(workbook, styles, report);
+                writeOrderStatisticsSheet(workbook, styles, report);
+                writeProductStatisticsSheet(workbook, styles, report);
+                writeInventorySheet(workbook, styles, report);
+                writePurchaseSheet(workbook, styles, report);
+                writeCustomerStatisticsSheet(workbook, styles, report);
+                writePromotionStatisticsSheet(workbook, styles, report);
+            } else {
+                // Unified 4-sheet Executive Report
+                // If a specific section is chosen, write that sheet first
+                if ("date-range".equals(sec)) {
+                    writeDateRangeInvoiceSheet(workbook, styles, report);
+                } else if ("profit-loss".equals(sec) || "sales".equals(sec)) {
+                    writeProfitLossSheet(workbook, styles, report);
+                } else if ("customers".equals(sec)) {
+                    writeCustomerInvoiceSheet(workbook, styles, report);
+                } else if ("products-quarter".equals(sec) || "products".equals(sec)) {
+                    writeProductQuarterSheet(workbook, styles, report);
+                }
+
+                // Write remaining of the 4 requested sheets if not already written first
+                if (!"date-range".equals(sec)) {
+                    writeDateRangeInvoiceSheet(workbook, styles, report);
+                }
+                if (!"profit-loss".equals(sec) && !"sales".equals(sec)) {
+                    writeProfitLossSheet(workbook, styles, report);
+                }
+                if (!"customers".equals(sec)) {
+                    writeCustomerInvoiceSheet(workbook, styles, report);
+                }
+                if (!"products-quarter".equals(sec) && !"products".equals(sec)) {
+                    writeProductQuarterSheet(workbook, styles, report);
+                }
+            }
+
+            workbook.setSelectedTab(0);
+            workbook.setActiveSheet(0);
 
             workbook.write(outputStream);
         }
+    }
+
+    // -------------------------------------------------------------
+    // Sheet: Hóa đơn từ ngày A đến ngày B
+    // -------------------------------------------------------------
+    private void writeDateRangeInvoiceSheet(Workbook workbook, Styles styles, StatisticsReport report) {
+        Sheet sheet = workbook.createSheet("HoaDon_KhoangNgay");
+        sheet.setDisplayGridlines(true);
+
+        createSheetTitle(sheet, styles, "BẢNG THỐNG KÊ TỔNG TIỀN HÓA ĐƠN TỪ NGÀY A ĐẾN B", report);
+
+        // Section 1: Tổng hợp theo ngày (Thu - Chi - Lợi nhuận)
+        Row secRow1 = sheet.createRow(3);
+        Cell secCell1 = secRow1.createCell(0);
+        secCell1.setCellValue("1. TỔNG HỢP THEO NGÀY (THU - CHI - LỢI NHUẬN)");
+        secCell1.setCellStyle(styles.dataLeftBold);
+
+        String[] dailyHeaders = { "Ngày", "Tổng thu (Doanh thu)", "Tổng chi (Tiền nhập)", "Lợi nhuận" };
+        createHeaders(sheet, styles, dailyHeaders, 4);
+
+        int r = 5;
+        BigDecimal sumRevenue = BigDecimal.ZERO;
+        BigDecimal sumExpense = BigDecimal.ZERO;
+        BigDecimal sumProfit = BigDecimal.ZERO;
+
+        if (report.dailyInvoices() != null) {
+            for (StatisticsReport.DailyInvoiceSummary row : report.dailyInvoices()) {
+                Row excelRow = sheet.createRow(r++);
+                excelRow.setHeightInPoints(20);
+
+                Cell c0 = excelRow.createCell(0);
+                c0.setCellValue(row.date() != null ? row.date().format(DATE_FORMATTER) : "—");
+                c0.setCellStyle(styles.dataCenter);
+
+                Cell c1 = excelRow.createCell(1);
+                c1.setCellValue(row.finalAmount() != null ? row.finalAmount().doubleValue() : 0.0);
+                c1.setCellStyle(styles.currency);
+
+                Cell c2 = excelRow.createCell(2);
+                c2.setCellValue(row.expense() != null ? row.expense().doubleValue() : 0.0);
+                c2.setCellStyle(styles.currency);
+
+                Cell c3 = excelRow.createCell(3);
+                c3.setCellValue(row.profit() != null ? row.profit().doubleValue() : 0.0);
+                c3.setCellStyle(styles.currencyBold);
+
+                if (row.finalAmount() != null) sumRevenue = sumRevenue.add(row.finalAmount());
+                if (row.expense() != null) sumExpense = sumExpense.add(row.expense());
+                if (row.profit() != null) sumProfit = sumProfit.add(row.profit());
+            }
+        }
+
+        // Dòng tổng cộng
+        Row totRow = sheet.createRow(r++);
+        totRow.setHeightInPoints(22);
+        Cell tc0 = totRow.createCell(0);
+        tc0.setCellValue("TỔNG CỘNG");
+        tc0.setCellStyle(styles.dataLeftBold);
+
+        Cell tc1 = totRow.createCell(1);
+        tc1.setCellValue(sumRevenue.doubleValue());
+        tc1.setCellStyle(styles.currencyBold);
+
+        Cell tc2 = totRow.createCell(2);
+        tc2.setCellValue(sumExpense.doubleValue());
+        tc2.setCellStyle(styles.currencyBold);
+
+        Cell tc3 = totRow.createCell(3);
+        tc3.setCellValue(sumProfit.doubleValue());
+        tc3.setCellStyle(styles.currencyBold);
+
+        // Section 2: Danh sách chi tiết các hóa đơn
+        r += 2;
+        Row secRow2 = sheet.createRow(r++);
+        Cell secCell2 = secRow2.createCell(0);
+        secCell2.setCellValue("2. DANH SÁCH CHI TIẾT HÓA ĐƠN");
+        secCell2.setCellStyle(styles.dataLeftBold);
+
+        String[] detailHeaders = { "Mã HĐ", "Thời gian đặt", "Mã KH", "Khách hàng", "Số điện thoại", "Kênh bán", "Trạng thái", "Tiền hàng", "Giảm giá", "Phí ship", "Tổng thanh toán" };
+        createHeaders(sheet, styles, detailHeaders, r++);
+
+        if (report.invoiceList() != null) {
+            for (StatisticsReport.InvoiceRecord inv : report.invoiceList()) {
+                Row excelRow = sheet.createRow(r++);
+                excelRow.setHeightInPoints(20);
+
+                Cell c0 = excelRow.createCell(0);
+                c0.setCellValue("#" + inv.orderId());
+                c0.setCellStyle(styles.dataCenter);
+
+                Cell c1 = excelRow.createCell(1);
+                c1.setCellValue(inv.createdAt() != null ? inv.createdAt().format(DATE_TIME_FORMATTER) : "—");
+                c1.setCellStyle(styles.dataCenter);
+
+                Cell c2 = excelRow.createCell(2);
+                c2.setCellValue(inv.customerId() != null ? "#" + inv.customerId() : "—");
+                c2.setCellStyle(styles.dataCenter);
+
+                Cell c3 = excelRow.createCell(3);
+                c3.setCellValue(inv.customerName() != null ? inv.customerName() : "—");
+                c3.setCellStyle(styles.dataLeft);
+
+                Cell c4 = excelRow.createCell(4);
+                c4.setCellValue(inv.phone() != null ? inv.phone() : "—");
+                c4.setCellStyle(styles.dataCenter);
+
+                Cell c5 = excelRow.createCell(5);
+                c5.setCellValue(inv.salesChannel() != null ? inv.salesChannel().name() : "MOBILE");
+                c5.setCellStyle(styles.dataCenter);
+
+                Cell c6 = excelRow.createCell(6);
+                c6.setCellValue(formatOrderStatus(inv.status()));
+                c6.setCellStyle(styles.dataCenter);
+
+                Cell c7 = excelRow.createCell(7);
+                c7.setCellValue(inv.totalAmount() != null ? inv.totalAmount().doubleValue() : 0.0);
+                c7.setCellStyle(styles.currency);
+
+                BigDecimal totalDisc = (inv.discountAmount() != null ? inv.discountAmount() : BigDecimal.ZERO)
+                    .add(inv.orderPromotionDiscount() != null ? inv.orderPromotionDiscount() : BigDecimal.ZERO);
+                Cell c8 = excelRow.createCell(8);
+                c8.setCellValue(totalDisc.doubleValue());
+                c8.setCellStyle(styles.currency);
+
+                Cell c9 = excelRow.createCell(9);
+                c9.setCellValue(inv.shippingFee() != null ? inv.shippingFee().doubleValue() : 0.0);
+                c9.setCellStyle(styles.currency);
+
+                Cell c10 = excelRow.createCell(10);
+                c10.setCellValue(inv.finalAmount() != null ? inv.finalAmount().doubleValue() : 0.0);
+                c10.setCellStyle(styles.currencyBold);
+            }
+        }
+
+        finalizeSheet(sheet, detailHeaders.length, r);
+    }
+
+    // -------------------------------------------------------------
+    // Sheet: Thu - Chi - Lợi Nhuận theo Tháng / Quý / Năm
+    // -------------------------------------------------------------
+    private void writeProfitLossSheet(Workbook workbook, Styles styles, StatisticsReport report) {
+        Sheet sheet = workbook.createSheet("ThuChi_LoiNhuan");
+        sheet.setDisplayGridlines(true);
+
+        createSheetTitle(sheet, styles, "BÁO CÁO TỔNG THU - TỔNG CHI - LỢI NHUẬN (NĂM " + (report.selectedYear() != null ? report.selectedYear() : "") + ")", report);
+
+        String[] headers = { "Kỳ báo cáo", "Số đơn bán hoàn tất", "Tổng thu (Doanh thu)", "Số phiếu nhập hoàn tất", "Tổng chi (Tiền nhập)", "Lợi nhuận (Thu - Chi)", "Tỷ suất lợi nhuận (%)" };
+        createHeaders(sheet, styles, headers, 3);
+
+        int r = 4;
+        if (report.periodFinancials() != null) {
+            for (StatisticsReport.PeriodFinancialSummary item : report.periodFinancials()) {
+                Row row = sheet.createRow(r++);
+                boolean isTotal = "TOTAL".equals(item.periodKey());
+                row.setHeightInPoints(isTotal ? 24 : 20);
+
+                Cell c0 = row.createCell(0);
+                c0.setCellValue(item.periodLabel());
+                c0.setCellStyle(isTotal ? styles.dataLeftBold : styles.dataLeft);
+
+                Cell c1 = row.createCell(1);
+                c1.setCellValue(item.orderCount());
+                c1.setCellStyle(isTotal ? styles.dataNumberBold : styles.dataNumber);
+
+                Cell c2 = row.createCell(2);
+                c2.setCellValue(item.revenue() != null ? item.revenue().doubleValue() : 0.0);
+                c2.setCellStyle(isTotal ? styles.currencyBold : styles.currency);
+
+                Cell c3 = row.createCell(3);
+                c3.setCellValue(item.receiptCount());
+                c3.setCellStyle(isTotal ? styles.dataNumberBold : styles.dataNumber);
+
+                Cell c4 = row.createCell(4);
+                c4.setCellValue(item.expense() != null ? item.expense().doubleValue() : 0.0);
+                c4.setCellStyle(isTotal ? styles.currencyBold : styles.currency);
+
+                Cell c5 = row.createCell(5);
+                c5.setCellValue(item.profit() != null ? item.profit().doubleValue() : 0.0);
+                c5.setCellStyle(styles.currencyBold);
+
+                Cell c6 = row.createCell(6);
+                if (item.profitMargin() != null) {
+                    c6.setCellValue(item.profitMargin().doubleValue() / 100.0);
+                    c6.setCellStyle(styles.percentage);
+                } else {
+                    c6.setCellValue(0.0);
+                    c6.setCellStyle(styles.percentage);
+                }
+            }
+        }
+
+        finalizeSheet(sheet, headers.length, r);
+    }
+
+    // -------------------------------------------------------------
+    // Sheet: Thống kê hóa đơn theo Khách hàng
+    // -------------------------------------------------------------
+    private void writeCustomerInvoiceSheet(Workbook workbook, Styles styles, StatisticsReport report) {
+        Sheet sheet = workbook.createSheet("Theo_KhachHang");
+        sheet.setDisplayGridlines(true);
+
+        createSheetTitle(sheet, styles, "BẢNG THỐNG KÊ TỔNG TIỀN HÓA ĐƠN THEO KHÁCH HÀNG", report);
+
+        String[] headers = { "STT", "Mã KH", "Tên khách hàng", "Số điện thoại", "Email", "Tổng đơn", "Đơn đã giao", "Đơn đã hủy", "Tổng tiền hóa đơn (Đã chi)", "Trung bình / đơn" };
+        createHeaders(sheet, styles, headers, 3);
+
+        int r = 4;
+        int idx = 1;
+        long sumTotalOrders = 0;
+        long sumDelivered = 0;
+        long sumCancelled = 0;
+        BigDecimal sumSpent = BigDecimal.ZERO;
+
+        if (report.customerSpending() != null) {
+            for (StatisticsReport.CustomerSpendingSummary c : report.customerSpending()) {
+                Row row = sheet.createRow(r++);
+                row.setHeightInPoints(20);
+
+                Cell c0 = row.createCell(0);
+                c0.setCellValue(idx++);
+                c0.setCellStyle(styles.dataCenter);
+
+                Cell c1 = row.createCell(1);
+                c1.setCellValue("#" + c.customerId());
+                c1.setCellStyle(styles.dataCenter);
+
+                Cell c2 = row.createCell(2);
+                c2.setCellValue(c.customerName() != null ? c.customerName() : "—");
+                c2.setCellStyle(styles.dataLeft);
+
+                Cell c3 = row.createCell(3);
+                c3.setCellValue(c.phone() != null ? c.phone() : "—");
+                c3.setCellStyle(styles.dataCenter);
+
+                Cell c4 = row.createCell(4);
+                c4.setCellValue(c.email() != null ? c.email() : "—");
+                c4.setCellStyle(styles.dataLeft);
+
+                Cell c5 = row.createCell(5);
+                c5.setCellValue(c.totalOrders());
+                c5.setCellStyle(styles.dataNumber);
+
+                Cell c6 = row.createCell(6);
+                c6.setCellValue(c.deliveredOrders());
+                c6.setCellStyle(styles.dataNumber);
+
+                Cell c7 = row.createCell(7);
+                c7.setCellValue(c.cancelledOrders());
+                c7.setCellStyle(styles.dataNumber);
+
+                Cell c8 = row.createCell(8);
+                c8.setCellValue(c.totalSpent() != null ? c.totalSpent().doubleValue() : 0.0);
+                c8.setCellStyle(styles.currencyBold);
+
+                Cell c9 = row.createCell(9);
+                c9.setCellValue(c.averageOrderValue() != null ? c.averageOrderValue().doubleValue() : 0.0);
+                c9.setCellStyle(styles.currency);
+
+                sumTotalOrders += c.totalOrders();
+                sumDelivered += c.deliveredOrders();
+                sumCancelled += c.cancelledOrders();
+                if (c.totalSpent() != null) sumSpent = sumSpent.add(c.totalSpent());
+            }
+        }
+
+        // Total row
+        Row totRow = sheet.createRow(r++);
+        totRow.setHeightInPoints(24);
+        Cell t0 = totRow.createCell(0);
+        t0.setCellValue("TỔNG");
+        t0.setCellStyle(styles.dataCenter);
+
+        Cell t1 = totRow.createCell(1);
+        t1.setCellValue("");
+        t1.setCellStyle(styles.dataCenter);
+
+        Cell t2 = totRow.createCell(2);
+        t2.setCellValue("TỔNG CỘNG TOÀN BỘ KHÁCH HÀNG");
+        t2.setCellStyle(styles.dataLeftBold);
+
+        Cell t3 = totRow.createCell(3);
+        t3.setCellValue("");
+        t3.setCellStyle(styles.dataCenter);
+
+        Cell t4 = totRow.createCell(4);
+        t4.setCellValue("");
+        t4.setCellStyle(styles.dataCenter);
+
+        Cell t5 = totRow.createCell(5);
+        t5.setCellValue(sumTotalOrders);
+        t5.setCellStyle(styles.dataNumberBold);
+
+        Cell t6 = totRow.createCell(6);
+        t6.setCellValue(sumDelivered);
+        t6.setCellStyle(styles.dataNumberBold);
+
+        Cell t7 = totRow.createCell(7);
+        t7.setCellValue(sumCancelled);
+        t7.setCellStyle(styles.dataNumberBold);
+
+        Cell t8 = totRow.createCell(8);
+        t8.setCellValue(sumSpent.doubleValue());
+        t8.setCellStyle(styles.currencyBold);
+
+        Cell t9 = totRow.createCell(9);
+        BigDecimal avgAll = sumDelivered > 0 ? sumSpent.divide(BigDecimal.valueOf(sumDelivered), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+        t9.setCellValue(avgAll.doubleValue());
+        t9.setCellStyle(styles.currencyBold);
+
+        finalizeSheet(sheet, headers.length, r);
+    }
+
+    // -------------------------------------------------------------
+    // Sheet: Thống kê sản phẩm theo Quý (Ma trận Q1, Q2, Q3, Q4)
+    // -------------------------------------------------------------
+    private void writeProductQuarterSheet(Workbook workbook, Styles styles, StatisticsReport report) {
+        Sheet sheet = workbook.createSheet("SanPham_TheoQuy");
+        sheet.setDisplayGridlines(true);
+
+        createSheetTitle(sheet, styles, "BẢNG THỐNG KÊ DOANH THU SẢN PHẨM THEO QUÝ (NĂM " + (report.selectedYear() != null ? report.selectedYear() : "") + ")", report);
+
+        String[] headers = {
+            "STT", "Mã SP", "Tên sản phẩm", "Danh mục",
+            "Quý 1 (Doanh thu)", "Quý 1 (SL)",
+            "Quý 2 (Doanh thu)", "Quý 2 (SL)",
+            "Quý 3 (Doanh thu)", "Quý 3 (SL)",
+            "Quý 4 (Doanh thu)", "Quý 4 (SL)",
+            "Tổng Doanh Thu Cả Năm", "Tổng Số Lượng"
+        };
+        createHeaders(sheet, styles, headers, 3);
+
+        int r = 4;
+        int idx = 1;
+        if (report.productQuarterMatrix() != null) {
+            for (StatisticsReport.ProductQuarterMatrix row : report.productQuarterMatrix()) {
+                Row excelRow = sheet.createRow(r++);
+                excelRow.setHeightInPoints(20);
+
+                Cell c0 = excelRow.createCell(0);
+                c0.setCellValue(idx++);
+                c0.setCellStyle(styles.dataCenter);
+
+                Cell c1 = excelRow.createCell(1);
+                c1.setCellValue("#" + row.productId());
+                c1.setCellStyle(styles.dataCenter);
+
+                Cell c2 = excelRow.createCell(2);
+                c2.setCellValue(row.productName() != null ? row.productName() : "—");
+                c2.setCellStyle(styles.dataLeftBold);
+
+                Cell c3 = excelRow.createCell(3);
+                c3.setCellValue(row.categoryName() != null ? row.categoryName() : "Chưa phân loại");
+                c3.setCellStyle(styles.dataLeft);
+
+                Cell c4 = excelRow.createCell(4);
+                c4.setCellValue(row.q1Revenue() != null ? row.q1Revenue().doubleValue() : 0.0);
+                c4.setCellStyle(styles.currency);
+
+                Cell c5 = excelRow.createCell(5);
+                c5.setCellValue(row.q1Quantity());
+                c5.setCellStyle(styles.dataNumber);
+
+                Cell c6 = excelRow.createCell(6);
+                c6.setCellValue(row.q2Revenue() != null ? row.q2Revenue().doubleValue() : 0.0);
+                c6.setCellStyle(styles.currency);
+
+                Cell c7 = excelRow.createCell(7);
+                c7.setCellValue(row.q2Quantity());
+                c7.setCellStyle(styles.dataNumber);
+
+                Cell c8 = excelRow.createCell(8);
+                c8.setCellValue(row.q3Revenue() != null ? row.q3Revenue().doubleValue() : 0.0);
+                c8.setCellStyle(styles.currency);
+
+                Cell c9 = excelRow.createCell(9);
+                c9.setCellValue(row.q3Quantity());
+                c9.setCellStyle(styles.dataNumber);
+
+                Cell c10 = excelRow.createCell(10);
+                c10.setCellValue(row.q4Revenue() != null ? row.q4Revenue().doubleValue() : 0.0);
+                c10.setCellStyle(styles.currency);
+
+                Cell c11 = excelRow.createCell(11);
+                c11.setCellValue(row.q4Quantity());
+                c11.setCellStyle(styles.dataNumber);
+
+                Cell c12 = excelRow.createCell(12);
+                c12.setCellValue(row.totalRevenue() != null ? row.totalRevenue().doubleValue() : 0.0);
+                c12.setCellStyle(styles.currencyBold);
+
+                Cell c13 = excelRow.createCell(13);
+                c13.setCellValue(row.totalQuantity());
+                c13.setCellStyle(styles.dataNumberBold);
+            }
+        }
+
+        // Dòng tổng cộng
+        StatisticsReport.ProductQuarterTotals tot = report.productQuarterTotals();
+        if (tot != null) {
+            Row totRow = sheet.createRow(r++);
+            totRow.setHeightInPoints(24);
+
+            Cell tc0 = totRow.createCell(0);
+            tc0.setCellValue("TỔNG");
+            tc0.setCellStyle(styles.dataCenter);
+
+            Cell tc1 = totRow.createCell(1);
+            tc1.setCellValue("");
+            tc1.setCellStyle(styles.dataCenter);
+
+            Cell tc2 = totRow.createCell(2);
+            tc2.setCellValue("TỔNG CỘNG TOÀN CỬA HÀNG");
+            tc2.setCellStyle(styles.dataLeftBold);
+
+            Cell tc3 = totRow.createCell(3);
+            tc3.setCellValue("");
+            tc3.setCellStyle(styles.dataCenter);
+
+            Cell tc4 = totRow.createCell(4);
+            tc4.setCellValue(tot.q1Revenue() != null ? tot.q1Revenue().doubleValue() : 0.0);
+            tc4.setCellStyle(styles.currencyBold);
+
+            Cell tc5 = totRow.createCell(5);
+            tc5.setCellValue(tot.q1Quantity());
+            tc5.setCellStyle(styles.dataNumberBold);
+
+            Cell tc6 = totRow.createCell(6);
+            tc6.setCellValue(tot.q2Revenue() != null ? tot.q2Revenue().doubleValue() : 0.0);
+            tc6.setCellStyle(styles.currencyBold);
+
+            Cell tc7 = totRow.createCell(7);
+            tc7.setCellValue(tot.q2Quantity());
+            tc7.setCellStyle(styles.dataNumberBold);
+
+            Cell tc8 = totRow.createCell(8);
+            tc8.setCellValue(tot.q3Revenue() != null ? tot.q3Revenue().doubleValue() : 0.0);
+            tc8.setCellStyle(styles.currencyBold);
+
+            Cell tc9 = totRow.createCell(9);
+            tc9.setCellValue(tot.q3Quantity());
+            tc9.setCellStyle(styles.dataNumberBold);
+
+            Cell tc10 = totRow.createCell(10);
+            tc10.setCellValue(tot.q4Revenue() != null ? tot.q4Revenue().doubleValue() : 0.0);
+            tc10.setCellStyle(styles.currencyBold);
+
+            Cell tc11 = totRow.createCell(11);
+            tc11.setCellValue(tot.q4Quantity());
+            tc11.setCellStyle(styles.dataNumberBold);
+
+            Cell tc12 = totRow.createCell(12);
+            tc12.setCellValue(tot.totalRevenue() != null ? tot.totalRevenue().doubleValue() : 0.0);
+            tc12.setCellStyle(styles.currencyBold);
+
+            Cell tc13 = totRow.createCell(13);
+            tc13.setCellValue(tot.totalQuantity());
+            tc13.setCellStyle(styles.dataNumberBold);
+        }
+
+        finalizeSheet(sheet, headers.length, r);
     }
 
     // -------------------------------------------------------------

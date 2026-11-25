@@ -1,50 +1,472 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Thống kê','statistics')}">
-<body><section class="stats-page">
-<div class="stats-hero">
-    <div>
-        <span class="stats-eyebrow">BẢNG ĐIỀU HÀNH</span>
-        <h1>Tổng quan kinh doanh</h1>
-        <p>Nắm nhanh doanh thu, đơn hàng, khách hàng và lượng hàng còn lại của Lauriel Store.</p>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Thống kê & Báo cáo Doanh số','statistics')}">
+<body>
+<section class="stats-page">
+
+<style>
+/* ==========================================================================
+   Giao diện Thống kê Tối giản & Trang nhã (Minimal Clean Executive)
+   ========================================================================== */
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 140px;
+}
+
+/* Sticky Quick-Anchor Bar */
+.stats-sticky-toc {
+    position: sticky;
+    top: 70px;
+    z-index: 1015;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.45rem 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    margin-bottom: 1.25rem;
+}
+
+.stats-toc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.stats-toc-pill:hover,
+.stats-toc-pill:focus-visible {
+    background: #0f172a;
+    color: #ffffff !important;
+    border-color: #0f172a;
+    text-decoration: none;
+}
+
+.stats-toc-pill:hover .badge {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+
+/* Section Cards - Clean & Neutral */
+.stats-section-container {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+/* Scrollable Container with Sticky Table Header */
+.stats-table-scroll {
+    max-height: 480px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.stats-table-scroll thead th {
+    position: sticky;
+    top: 0;
+    background: #f8fafc;
+    z-index: 2;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+/* Micro Elements */
+.avatar-initials {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    font-weight: 600;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}
+
+.quarter-total-col {
+    background-color: #f8fafc;
+}
+
+/* Back to top floating button */
+.btn-floating-top {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1030;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #334155;
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-floating-top:hover {
+    background: #0f172a;
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 767.98px) {
+    .stats-toc-pill {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+    .stats-section-container {
+        padding: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+    html {
+        scroll-padding-top: 120px;
+    }
+}
+</style>
+
+<!-- ========================================================================= -->
+<!-- 1. HEADER                                                                 -->
+<!-- ========================================================================= -->
+<div class="card border rounded-3 p-3 mb-3 bg-white shadow-xs">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+            <h1 class="h4 mb-1 fw-bold text-dark">Thống kê &amp; Báo cáo Hoạt động</h1>
+            <p class="mb-0 text-muted small">
+                Thống kê tổng tiền hóa đơn theo khoảng ngày và theo 4 quý trong năm.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-secondary rounded-2 text-nowrap" target="_blank"
+               th:href="@{/admin/statistics/print(preset=${report.range.preset},fromDate=${report.range.fromDate},toDate=${report.range.toDate},year=${report.selectedYear},periodType=${report.periodType},customerPeriod=${report.customerPeriod},categoryId=${selectedCategoryId})}">
+                <i class="bi bi-printer me-1"></i>In báo cáo
+            </a>
+            <a class="btn btn-sm btn-outline-secondary rounded-2 text-nowrap"
+               th:href="@{/admin/statistics/export.pdf(preset=${report.range.preset},fromDate=${report.range.fromDate},toDate=${report.range.toDate},year=${report.selectedYear},periodType=${report.periodType},customerPeriod=${report.customerPeriod},categoryId=${selectedCategoryId})}">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Tải PDF
+            </a>
+            <a class="btn btn-sm btn-outline-secondary rounded-2 text-nowrap"
+               th:href="@{/admin/statistics/export.xlsx(preset=${report.range.preset},fromDate=${report.range.fromDate},toDate=${report.range.toDate},year=${report.selectedYear},periodType=${report.periodType},customerPeriod=${report.customerPeriod},categoryId=${selectedCategoryId})}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+            </a>
+            <a class="btn btn-sm btn-dark rounded-2 text-nowrap" th:href="@{/admin/statistics}">
+                <i class="bi bi-arrow-clockwise me-1"></i>Làm mới
+            </a>
+        </div>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-hero-glass" target="_blank" th:href="@{/admin/statistics/print(preset=${report.range.preset},fromDate=${report.range.fromDate},toDate=${report.range.toDate},groupBy=${report.range.groupBy},threshold=${report.range.threshold},top=${report.range.top})}">
-            <i class="bi bi-printer me-1 text-info-emphasis"></i>In báo cáo
-        </a>
-        <a class="btn btn-hero-glass" th:href="@{/admin/statistics/export.pdf(preset=${report.range.preset},fromDate=${report.range.fromDate},toDate=${report.range.toDate},groupBy=${report.range.groupBy},threshold=${report.range.threshold},top=${report.range.top})}">
-            <i class="bi bi-file-earmark-pdf me-1 text-danger-emphasis"></i>Xuất PDF
-        </a>
-        <a class="btn btn-hero-glass" th:href="@{/admin/statistics/export.xlsx(preset=${report.range.preset},fromDate=${report.range.fromDate},toDate=${report.range.toDate},groupBy=${report.range.groupBy},threshold=${report.range.threshold},top=${report.range.top})}">
-            <i class="bi bi-file-earmark-excel me-1 text-success-emphasis"></i>Xuất Excel
-        </a>
-        <a class="btn btn-hero-solid" th:href="@{/admin/statistics}"><i class="bi bi-arrow-clockwise me-1"></i>Làm mới dữ liệu</a>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 2. QUICK NAVIGATION & TIME INFO                                           -->
+<!-- ========================================================================= -->
+<nav class="stats-sticky-toc d-flex align-items-center justify-content-between flex-wrap gap-2" aria-label="Thông tin kỳ báo cáo">
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small fw-bold">THỐNG KÊ HÓA ĐƠN</span>
+        <span class="text-secondary small fw-semibold">Theo khoảng ngày và theo 4 quý</span>
     </div>
-</div>
-<div th:replace="~{admin/statistics-fragments :: nav('overview')}"></div>
-<div th:replace="~{admin/statistics-fragments :: filters(${report},'/admin/statistics')}"></div>
-<div class="stats-kpi-grid" aria-label="Chỉ số kinh doanh chính">
-<a class="stats-kpi stats-kpi-revenue" th:href="@{/admin/orders(status='DELIVERED')}"><span class="stats-kpi-icon"><i class="bi bi-cash-stack"></i></span><span><small>Tổng doanh thu đã giao</small><strong th:text="${@view.money(report.kpis.revenueAllTime)}">0 ₫</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-revenue" th:href="@{/admin/statistics/sales(preset='THIS_MONTH')}"><span class="stats-kpi-icon"><i class="bi bi-graph-up-arrow"></i></span><span><small>Doanh thu tháng này</small><strong th:text="${@view.money(report.kpis.revenueMonth)}">0 ₫</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-orders" th:href="@{/admin/orders}"><span class="stats-kpi-icon"><i class="bi bi-receipt"></i></span><span><small>Đơn hàng tháng này</small><strong th:text="${report.kpis.ordersMonth}">0</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-customers" th:href="@{/admin/customers}"><span class="stats-kpi-icon"><i class="bi bi-people"></i></span><span><small>Tổng khách hàng</small><strong th:text="${report.kpis.customers}">0</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-customers" href="#online-customers"><span class="stats-kpi-icon"><i class="bi bi-person-check"></i></span><span><small>Khách hàng đang online</small><strong th:text="${report.engagement.onlineCustomers}">0</strong></span><i class="bi bi-chevron-down stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-products" href="#cart-interest"><span class="stats-kpi-icon"><i class="bi bi-cart-check"></i></span><span><small>Khách đang có giỏ hàng</small><strong th:text="${report.engagement.customersWithCart}">0</strong></span><i class="bi bi-chevron-down stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-products" th:href="@{/admin/products(status='ACTIVE')}"><span class="stats-kpi-icon"><i class="bi bi-box-seam"></i></span><span><small>Sản phẩm đang bán</small><strong th:text="${report.kpis.activeProducts}">0</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-warning" th:href="@{/admin/statistics/inventory(threshold=${report.range.threshold})}"><span class="stats-kpi-icon"><i class="bi bi-exclamation-triangle"></i></span><span><small>Thuộc tính tồn thấp</small><strong th:text="${report.kpis.lowStock}">0</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-<a class="stats-kpi stats-kpi-danger" th:href="@{/admin/statistics/sales(preset=${report.range.preset})} + '#cancel-rate'"><span class="stats-kpi-icon"><i class="bi bi-x-octagon"></i></span><span><small>Tỷ lệ hủy đơn</small><strong th:text="|${report.sales.cancelRate}%|">0%</strong></span><i class="bi bi-chevron-right stats-kpi-arrow"></i></a>
-</div>
-<div class="row g-3 mb-3">
-<div class="col-xl-8"><article class="stats-card h-100"><header><div><span class="stats-section-label">DOANH THU</span><h2>Xu hướng doanh thu</h2></div><a th:href="@{/admin/statistics/sales}">Xem chi tiết <i class="bi bi-arrow-right"></i></a></header><div id="revenueChart" class="statistics-chart" role="img" aria-label="Biểu đồ doanh thu"></div></article></div>
-<div class="col-xl-4"><article class="stats-card h-100"><header><div><span class="stats-section-label">ĐƠN HÀNG</span><h2>Cơ cấu trạng thái</h2></div></header><div id="statusChart" class="statistics-donut" role="img" aria-label="Biểu đồ trạng thái đơn hàng"></div><div class="stats-legend"><span th:each="s:${report.statuses}"><i></i><span th:text="${@view.label(s.status)}"></span><strong th:text="${s.count}"></strong></span></div></article></div>
-</div>
-<div class="row g-3">
-<div class="col-xl-7"><article class="stats-card h-100"><header><div><span class="stats-section-label">SẢN PHẨM</span><h2>Sản phẩm bán chạy</h2></div><a th:href="@{/admin/statistics/products}">Xem tất cả <i class="bi bi-arrow-right"></i></a></header><div class="table-responsive"><table class="table stats-table align-middle mb-0"><thead><tr><th>Sản phẩm</th><th class="text-end">Đã bán</th><th class="text-end">Doanh thu</th></tr></thead><tbody><tr th:each="p:${report.topProducts}"><td><a th:href="@{/admin/products/{id}/edit(id=${p.productId})}" th:text="${p.productName}"></a></td><td class="text-end" th:text="${p.quantity}"></td><td class="text-end fw-semibold" th:text="${@view.money(p.revenue)}"></td></tr><tr th:if="${#lists.isEmpty(report.topProducts)}"><td colspan="3"><div class="stats-empty"><i class="bi bi-bar-chart"></i>Chưa có đơn đã giao trong kỳ.</div></td></tr></tbody></table></div></article></div>
-<div class="col-xl-5"><article class="stats-card h-100"><header><div><span class="stats-section-label">CẢNH BÁO TỒN HÀNG</span><h2>Thuộc tính tồn thấp</h2></div><a th:href="@{/admin/products}">Mở sản phẩm <i class="bi bi-arrow-right"></i></a></header><div class="table-responsive"><table class="table stats-table align-middle mb-0"><thead><tr><th>Sản phẩm / phân loại</th><th class="text-end">Tồn</th></tr></thead><tbody><tr th:each="v:${report.lowStock}"><td><a th:href="@{/admin/products}" th:text="|${v.productName} · ${v.size} · ${v.color}|"></a><small th:text="${v.sku}"></small></td><td class="text-end"><span class="stats-stock-badge" th:text="${v.quantity}"></span></td></tr><tr th:if="${#lists.isEmpty(report.lowStock)}"><td colspan="2"><div class="stats-empty stats-empty-success"><i class="bi bi-check-circle"></i>Không có thuộc tính tồn thấp.</div></td></tr></tbody></table></div></article></div>
-</div>
-<div class="row g-3 mt-0">
-<div class="col-xl-6"><article id="online-customers" class="stats-card h-100"><header><div><span class="stats-section-label">HOẠT ĐỘNG GẦN ĐÂY</span><h2>Khách hàng đang online</h2></div><a th:href="@{/admin/statistics/customers}">Xem khách hàng <i class="bi bi-arrow-right"></i></a></header><div class="table-responsive"><table class="table stats-table align-middle mb-0"><thead><tr><th>Khách hàng</th><th>Hoạt động gần nhất</th><th class="text-end">Sản phẩm trong giỏ</th></tr></thead><tbody><tr th:each="c:${report.onlineCustomers}"><td><strong th:text="${c.customerName}"></strong><small th:text="|@${c.username}|"></small></td><td th:text="${#temporals.format(c.lastSeenAt,'HH:mm:ss dd/MM/yyyy')}"></td><td class="text-end"><strong th:text="${c.distinctItems}"></strong><small th:text="|${c.quantity} sản phẩm|"></small></td></tr><tr th:if="${#lists.isEmpty(report.onlineCustomers)}"><td colspan="3"><div class="stats-empty"><i class="bi bi-person-dash"></i>Chưa có khách hàng hoạt động trong 5 phút gần đây.</div></td></tr></tbody></table></div></article></div>
-<div class="col-xl-6"><article id="cart-interest" class="stats-card h-100"><header><div><span class="stats-section-label">NHU CẦU MUA SẮM</span><h2>Top sản phẩm đang nằm trong giỏ hàng</h2></div><a th:href="@{/admin/statistics/products}">Xem sản phẩm <i class="bi bi-arrow-right"></i></a></header><div class="table-responsive"><table class="table stats-table align-middle mb-0"><thead><tr><th>Sản phẩm</th><th class="text-end">Khách quan tâm</th><th class="text-end">Số lượng trong giỏ</th></tr></thead><tbody><tr th:each="p:${report.cartInterest}"><td><a th:href="@{/admin/products/{id}/edit(id=${p.productId})}" th:text="${p.productName}"></a></td><td class="text-end" th:text="|${p.customerCount} người|"></td><td class="text-end fw-semibold" th:text="${p.quantity}"></td></tr><tr th:if="${#lists.isEmpty(report.cartInterest)}"><td colspan="3"><div class="stats-empty"><i class="bi bi-cart-x"></i>Chưa có sản phẩm nào trong giỏ hàng của khách.</div></td></tr></tbody></table></div></article></div>
-</div>
+    <div class="d-none d-md-flex align-items-center gap-2 text-muted small">
+        <span class="badge bg-light text-dark border"><i class="bi bi-calendar3 me-1"></i>Năm: <strong th:text="${report.selectedYear}">2026</strong></span>
+        <span class="badge bg-light text-dark border"><i class="bi bi-clock-history me-1"></i><strong th:text="${#temporals.format(report.range.fromDate,'dd/MM')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></strong></span>
+    </div>
+</nav>
+
+<!-- ========================================================================= -->
+<!-- MỤC I: THỐNG KÊ TỔNG TIỀN HÓA ĐƠN TỪ NGÀY A ĐẾN NGÀY B                   -->
+<!-- ========================================================================= -->
+<section class="stats-section-container" id="section-date-range">
+    <!-- Section Header -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-3 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small fw-bold">MỤC I</span>
+            <div>
+                <h2 class="h5 mb-0 fw-bold text-dark">Tổng tiền hóa đơn theo khoảng ngày</h2>
+                <small class="text-muted">Diễn biến từng ngày và danh sách chi tiết hóa đơn phát sinh trong kỳ</small>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a class="btn btn-sm btn-outline-secondary rounded-2 px-3" th:href="@{/admin/orders}">
+                <i class="bi bi-box-arrow-up-right me-1"></i>Quản lý Đơn
+            </a>
+        </div>
+    </div>
+
+    <!-- Bộ lọc riêng Mục I: Lọc từ ngày A đến ngày B -->
+    <div class="border rounded-3 p-2.5 mb-3 bg-light">
+        <form method="get" th:action="@{/admin/statistics#section-date-range}" class="d-flex flex-wrap align-items-center gap-2">
+            <input type="hidden" name="year" th:value="${report.selectedYear}">
+            <input type="hidden" name="periodType" th:value="${report.periodType}">
+            <input type="hidden" name="customerPeriod" th:value="${report.customerPeriod}">
+            <input type="hidden" name="categoryId" th:value="${selectedCategoryId}">
+
+            <!-- Lọc từ ngày A đến ngày B -->
+            <div class="d-flex align-items-center gap-1">
+                <label class="small text-secondary fw-semibold text-nowrap mb-0"><i class="bi bi-calendar-event me-1"></i>Từ ngày:</label>
+                <input class="form-control form-control-sm rounded-2" style="width: 140px;" name="fromDate" type="date" required th:value="${report.range.fromDate}">
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <label class="small text-secondary fw-semibold text-nowrap mb-0">Đến ngày:</label>
+                <input class="form-control form-control-sm rounded-2" style="width: 140px;" name="toDate" type="date" required th:value="${report.range.toDate}">
+            </div>
+            <button type="submit" class="btn btn-sm btn-dark rounded-2 px-3 text-nowrap">
+                <i class="bi bi-funnel me-1"></i>Lọc
+            </button>
+            <a class="btn btn-sm btn-outline-secondary rounded-2 text-nowrap" th:href="@{/admin/statistics#section-date-range}" title="Đặt lại ngày">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại
+            </a>
+        </form>
+    </div>
+
+    <!-- Bảng 1a: Tổng hợp theo ngày -->
+    <div class="stats-card mb-3 p-3 border rounded-3 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-secondary border px-2 py-0.5 small">1a</span>
+                <h3 class="h6 mb-0 fw-bold text-dark">Bảng tổng hợp theo ngày (Thu - Chi - Lợi nhuận)</h3>
+            </div>
+            <span class="small text-muted" th:text="|${report.dailyInvoices.size()} ngày ghi nhận|"></span>
+        </div>
+        <div class="table-responsive">
+            <table class="table stats-table align-middle mb-0 table-hover">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Ngày</th>
+                        <th class="text-end" style="width: 25%;">Tổng thu</th>
+                        <th class="text-end" style="width: 25%;">Tổng chi</th>
+                        <th class="text-end text-dark" style="width: 25%;">Lợi nhuận</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${report.dailyInvoices}">
+                        <td>
+                            <strong class="text-dark" th:text="${#temporals.format(row.date,'dd/MM/yyyy')}"></strong>
+                            <small class="text-muted ms-2" th:text="${#temporals.format(row.date,'EEEE')}"></small>
+                        </td>
+                        <td class="text-end fw-semibold text-dark" th:text="${@view.money(row.finalAmount)}">0 ₫</td>
+                        <td class="text-end text-muted" th:text="${@view.money(row.expense)}">0 ₫</td>
+                        <td class="text-end fw-bold text-dark" th:text="${@view.money(row.profit)}">0 ₫</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(report.dailyInvoices)}">
+                        <td colspan="4" class="text-center py-4 text-muted">
+                            <i class="bi bi-calendar-x fs-4 d-block mb-1"></i>Không có dữ liệu phát sinh trong khoảng thời gian này.
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="table-group-divider fw-bold bg-light-subtle" th:if="${!#lists.isEmpty(report.dailyInvoices)}">
+                    <tr>
+                        <td class="text-uppercase text-dark"><i class="bi bi-calculator me-1"></i>TỔNG CỘNG</td>
+                        <td class="text-end text-dark fs-6" th:text="${@view.money(report.sales.revenue)}">0 ₫</td>
+                        <td class="text-end text-muted" th:text="${@view.money(report.purchases.amount)}">0 ₫</td>
+                        <td class="text-end text-dark fs-6" th:text="${@view.money(report.sales.revenue.subtract(report.purchases.amount))}">0 ₫</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Bảng 1b: Thống kê tổng tiền hóa đơn theo Quý (Chỉ số x 4 Quý) -->
+    <div class="stats-card p-3 border rounded-3 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-secondary border px-2 py-0.5 small">1b</span>
+                <h3 class="h6 mb-0 fw-bold text-dark">Thống kê tổng tiền hóa đơn theo Quý (Năm <span th:text="${report.selectedYear}">2026</span>)</h3>
+            </div>
+            <span class="badge text-bg-light border text-muted small">Phân bổ 4 Quý</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table stats-table align-middle mb-0 table-hover">
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Chỉ số tài chính</th>
+                        <th class="text-end" style="width: 16%;" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey != 'TOTAL'}" th:text="${row.periodLabel}">Quý 1</th>
+                        <th class="text-end quarter-total-col" style="width: 16%;" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey == 'TOTAL'}">Tổng cả năm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Hàng: Tổng thu -->
+                    <tr>
+                        <td>
+                            <strong class="text-dark"><i class="bi bi-arrow-down-left-circle me-1 text-primary"></i>Tổng thu</strong>
+                        </td>
+                        <td class="text-end fw-semibold text-dark" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey != 'TOTAL'}" th:text="${@view.money(row.revenue)}">0 ₫</td>
+                        <td class="text-end fw-bold text-dark quarter-total-col" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey == 'TOTAL'}" th:text="${@view.money(row.revenue)}">0 ₫</td>
+                    </tr>
+                    <!-- Hàng: Tổng chi -->
+                    <tr>
+                        <td>
+                            <strong class="text-dark"><i class="bi bi-arrow-up-right-circle me-1 text-danger"></i>Tổng chi</strong>
+                        </td>
+                        <td class="text-end text-muted" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey != 'TOTAL'}" th:text="${@view.money(row.expense)}">0 ₫</td>
+                        <td class="text-end text-muted fw-bold quarter-total-col" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey == 'TOTAL'}" th:text="${@view.money(row.expense)}">0 ₫</td>
+                    </tr>
+                    <!-- Hàng: Lợi nhuận -->
+                    <tr class="table-active">
+                        <td>
+                            <strong class="text-dark"><i class="bi bi-wallet2 me-1 text-success"></i>Lợi nhuận</strong>
+                        </td>
+                        <td class="text-end fw-bold text-dark" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey != 'TOTAL'}" th:text="${@view.money(row.profit)}">0 ₫</td>
+                        <td class="text-end fw-bold text-dark fs-6 quarter-total-col" th:each="row : ${report.periodFinancials}" th:if="${row.periodKey == 'TOTAL'}" th:text="${@view.money(row.profit)}">0 ₫</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- MỤC II: BẢNG THỐNG KÊ TỔNG TIỀN HÓA ĐƠN THEO KHÁCH HÀNG (CÁC QUÝ TRONG NĂM) -->
+<!-- ========================================================================= -->
+<section class="stats-section-container mt-4" id="section-customer-quarters">
+    <!-- Section Header -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-3 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small fw-bold">MỤC II</span>
+            <div>
+                <h2 class="h5 mb-0 fw-bold text-dark">Thống kê tổng tiền hóa đơn theo Khách hàng theo Quý</h2>
+                <small class="text-muted">Tổng tiền hóa đơn và số lượng đơn hàng của từng khách hàng qua các quý trong năm</small>
+            </div>
+        </div>
+        <!-- Bộ lọc riêng Mục II: Lọc theo Năm và Quý -->
+        <form method="get" th:action="@{/admin/statistics#section-customer-quarters}" class="d-flex align-items-center gap-2 flex-wrap">
+            <input type="hidden" name="fromDate" th:value="${report.range.fromDate}">
+            <input type="hidden" name="toDate" th:value="${report.range.toDate}">
+
+            <div class="d-flex align-items-center gap-1">
+                <label class="small text-secondary fw-semibold text-nowrap mb-0"><i class="bi bi-calendar3 me-1"></i>Năm:</label>
+                <select class="form-select form-select-sm rounded-2" name="year" style="width: 110px;" onchange="this.form.submit()">
+                    <option th:each="y : ${report.availableYears}" th:value="${y}" th:text="|Năm ${y}|" th:selected="${y == report.selectedYear}"></option>
+                </select>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <label class="small text-secondary fw-semibold text-nowrap mb-0"><i class="bi bi-filter me-1"></i>Lọc Quý:</label>
+                <select class="form-select form-select-sm rounded-2" name="customerPeriod" style="width: 150px;" onchange="this.form.submit()">
+                    <option value="ALL" th:selected="${report.customerPeriod == 'ALL' or report.customerPeriod == null}">Cả 4 Quý (Q1..Q4)</option>
+                    <option value="Q1" th:selected="${report.customerPeriod == 'Q1'}">Quý 1 (T1-T3)</option>
+                    <option value="Q2" th:selected="${report.customerPeriod == 'Q2'}">Quý 2 (T4-T6)</option>
+                    <option value="Q3" th:selected="${report.customerPeriod == 'Q3'}">Quý 3 (T7-T9)</option>
+                    <option value="Q4" th:selected="${report.customerPeriod == 'Q4'}">Quý 4 (T10-T12)</option>
+                </select>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary rounded-2 px-2.5 ms-1" th:href="@{/admin/customers}">
+                <i class="bi bi-people me-1"></i>DS Khách hàng
+            </a>
+        </form>
+    </div>
+
+    <!-- Bảng Ma Trận Khách hàng x Quý -->
+    <div class="stats-table-scroll">
+        <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.88rem;">
+            <thead>
+                <tr>
+                    <th style="width: 45px;" class="text-center">STT</th>
+                    <th style="width: 75px;">Mã KH</th>
+                    <th>Khách hàng</th>
+                    <th>Liên hệ</th>
+                    <th class="text-end" style="width: 135px;" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q1' or report.customerPeriod == null}">Quý 1 (Q1)</th>
+                    <th class="text-end" style="width: 135px;" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q2' or report.customerPeriod == null}">Quý 2 (Q2)</th>
+                    <th class="text-end" style="width: 135px;" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q3' or report.customerPeriod == null}">Quý 3 (Q3)</th>
+                    <th class="text-end" style="width: 135px;" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q4' or report.customerPeriod == null}">Quý 4 (Q4)</th>
+                    <th class="text-end quarter-total-col" style="width: 160px;">Tổng tiền HĐ</th>
+                    <th class="text-center" style="width: 85px;">Xem đơn</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="c, iter : ${report.customerQuarterMatrix}">
+                    <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                    <td><code class="fw-bold text-dark" th:text="|#${c.customerId}|">#1</code></td>
+                    <td>
+                        <strong class="text-dark" th:text="${c.customerName}">Tên KH</strong>
+                    </td>
+                    <td>
+                        <small class="d-block" th:if="${c.phone != null}"><i class="bi bi-telephone me-1 text-muted"></i><span th:text="${c.phone}"></span></small>
+                        <small class="d-block text-muted" th:if="${c.email != null}"><i class="bi bi-envelope me-1 text-muted"></i><span th:text="${c.email}"></span></small>
+                        <span th:if="${c.phone == null && c.email == null}">—</span>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q1' or report.customerPeriod == null}">
+                        <span class="fw-semibold text-dark" th:text="${@view.money(c.q1Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:if="${c.q1Orders > 0}" th:text="|${c.q1Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q2' or report.customerPeriod == null}">
+                        <span class="fw-semibold text-dark" th:text="${@view.money(c.q2Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:if="${c.q2Orders > 0}" th:text="|${c.q2Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q3' or report.customerPeriod == null}">
+                        <span class="fw-semibold text-dark" th:text="${@view.money(c.q3Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:if="${c.q3Orders > 0}" th:text="|${c.q3Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q4' or report.customerPeriod == null}">
+                        <span class="fw-semibold text-dark" th:text="${@view.money(c.q4Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:if="${c.q4Orders > 0}" th:text="|${c.q4Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end quarter-total-col">
+                        <span class="fw-bold text-dark fs-6" th:text="${@view.money(c.totalRevenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:text="|${c.totalOrders} đơn đã giao|"></small>
+                    </td>
+                    <td class="text-center">
+                        <a class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-2" th:href="@{/admin/orders(customerId=${c.customerId})}" title="Xem danh sách đơn hàng">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.customerQuarterMatrix)}">
+                    <td colspan="10" class="text-center py-4 text-muted">
+                        <i class="bi bi-people fs-4 d-block mb-1"></i>Chưa có dữ liệu hóa đơn của khách hàng trong năm <span th:text="${report.selectedYear}">2026</span>.
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot class="table-group-divider fw-bold bg-light-subtle" th:if="${!#lists.isEmpty(report.customerQuarterMatrix)}">
+                <tr>
+                    <td colspan="4" class="text-uppercase text-dark"><i class="bi bi-people-fill me-1"></i>TỔNG CỘNG TOÀN BỘ KHÁCH HÀNG</td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q1' or report.customerPeriod == null}">
+                        <span class="text-dark" th:text="${@view.money(report.customerQuarterTotals.q1Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:text="|${report.customerQuarterTotals.q1Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q2' or report.customerPeriod == null}">
+                        <span class="text-dark" th:text="${@view.money(report.customerQuarterTotals.q2Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:text="|${report.customerQuarterTotals.q2Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q3' or report.customerPeriod == null}">
+                        <span class="text-dark" th:text="${@view.money(report.customerQuarterTotals.q3Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:text="|${report.customerQuarterTotals.q3Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end" th:if="${report.customerPeriod == 'ALL' or report.customerPeriod == 'Q4' or report.customerPeriod == null}">
+                        <span class="text-dark" th:text="${@view.money(report.customerQuarterTotals.q4Revenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:text="|${report.customerQuarterTotals.q4Orders} đơn|"></small>
+                    </td>
+                    <td class="text-end quarter-total-col">
+                        <span class="text-dark fs-6" th:text="${@view.money(report.customerQuarterTotals.totalRevenue)}">0 ₫</span>
+                        <small class="text-muted d-block" th:text="|${report.customerQuarterTotals.totalOrders} đơn đã giao|"></small>
+                    </td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+<!-- Floating Back to Top Button -->
+<button type="button" class="btn-floating-top shadow" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Về đầu trang">
+    <i class="bi bi-arrow-up fs-5"></i>
+</button>
+
 <div th:replace="~{admin/statistics-fragments :: data(${report})}"></div>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts@7.4.0/dist/apexcharts.min.js" defer></script><script th:src="@{/js/statistics.js}" defer></script>
-</section></body></html>
+
+</section>
+</body>
+</html>

@@ -1,13 +1,17 @@
 package com.lauriel.store.controller.web;
 
 import com.lauriel.store.dto.statistics.StatisticsReport;
+import com.lauriel.store.entity.enums.ActiveStatus;
+import com.lauriel.store.repository.CategoryRepository;
 import com.lauriel.store.service.StatisticsExcelExportService;
 import com.lauriel.store.service.StatisticsService;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
@@ -22,41 +26,72 @@ public class WebStatisticsController {
     private final StatisticsExcelExportService exportService;
     private final com.lauriel.store.service.StatisticsPdfExportService pdfExportService;
     private final WebViewSupport viewSupport;
+    private final CategoryRepository categoryRepository;
 
     public WebStatisticsController(
         StatisticsService statistics,
         StatisticsExcelExportService exportService,
         com.lauriel.store.service.StatisticsPdfExportService pdfExportService,
-        WebViewSupport viewSupport
+        WebViewSupport viewSupport,
+        CategoryRepository categoryRepository
     ) {
         this.statistics = statistics;
         this.exportService = exportService;
         this.pdfExportService = pdfExportService;
         this.viewSupport = viewSupport;
+        this.categoryRepository = categoryRepository;
+    }
+
+    private String resolveTab(String tab, String section) {
+        if (tab != null && !tab.isBlank()) {
+            return switch (tab) {
+                case "sales" -> "profit-loss";
+                case "products" -> "products-quarter";
+                default -> tab;
+            };
+        }
+        if (section != null && !section.isBlank()) {
+            return switch (section) {
+                case "sales" -> "profit-loss";
+                case "products" -> "products-quarter";
+                case "customers" -> "customers";
+                case "date-range" -> "date-range";
+                case "profit-loss" -> "profit-loss";
+                case "products-quarter" -> "products-quarter";
+                default -> "overview";
+            };
+        }
+        return "date-range";
     }
 
     @GetMapping("/admin/statistics/print")
     public String printReport(
-        @RequestParam(defaultValue = "overview") String section,
+        @RequestParam(required = false) String tab,
+        @RequestParam(defaultValue = "date-range") String section,
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(defaultValue = "QUARTER") String periodType,
+        @RequestParam(defaultValue = "ALL") String customerPeriod,
+        @RequestParam(required = false) Long categoryId,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
+        String activeTab = resolveTab(tab, section);
         addReport(
             model,
-            section,
+            activeTab,
             preset,
             fromDate,
             toDate,
             groupBy,
+            year,
+            periodType,
+            customerPeriod,
+            categoryId,
             threshold,
             top
         );
@@ -71,40 +106,43 @@ public class WebStatisticsController {
 
     @GetMapping("/admin/statistics/export.pdf")
     public void exportPdf(
-        @RequestParam(defaultValue = "overview") String section,
+        @RequestParam(required = false) String tab,
+        @RequestParam(defaultValue = "date-range") String section,
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(defaultValue = "QUARTER") String periodType,
+        @RequestParam(defaultValue = "ALL") String customerPeriod,
+        @RequestParam(required = false) Long categoryId,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         HttpServletResponse response
     ) throws IOException {
+        String activeTab = resolveTab(tab, section);
         StatisticsReport report = statistics.report(
+            activeTab,
             preset,
             fromDate,
             toDate,
             groupBy,
+            year,
+            periodType,
+            customerPeriod,
+            categoryId,
             threshold,
             top
         );
 
-        String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
-            .format(LocalDateTime.now());
-        String filename = "statistics_report_" + (section != null ? section + "_" : "") + timestamp + ".pdf";
+        String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").format(LocalDateTime.now());
+        String filename = "statistics_report_" + activeTab + "_" + timestamp + ".pdf";
 
         response.setContentType("application/pdf");
-        response.setHeader(
-            HttpHeaders.CONTENT_DISPOSITION,
-            "attachment; filename=\"" + filename + "\""
-        );
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"");
         pdfExportService.exportReportPdf(
             report,
-            section,
+            activeTab,
             preset,
             fromDate,
             toDate,
@@ -118,62 +156,72 @@ public class WebStatisticsController {
 
     @GetMapping("/admin/statistics/export.xlsx")
     public void exportExcel(
+        @RequestParam(required = false) String tab,
         @RequestParam(required = false) String section,
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(defaultValue = "QUARTER") String periodType,
+        @RequestParam(defaultValue = "ALL") String customerPeriod,
+        @RequestParam(required = false) Long categoryId,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         HttpServletResponse response
     ) throws IOException {
+        String activeTab = resolveTab(tab, section);
         StatisticsReport report = statistics.report(
+            activeTab,
             preset,
             fromDate,
             toDate,
             groupBy,
+            year,
+            periodType,
+            customerPeriod,
+            categoryId,
             threshold,
             top
         );
 
-        String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
-            .format(LocalDateTime.now());
-        String filename = "statistics_report_" + timestamp + ".xlsx";
+        String timestamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").format(LocalDateTime.now());
+        String filename = "statistics_report_" + activeTab + "_" + timestamp + ".xlsx";
 
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        response.setHeader(
-            HttpHeaders.CONTENT_DISPOSITION,
-            "attachment; filename=\"" + filename + "\""
-        );
-        exportService.exportReport(report, section, response.getOutputStream());
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"");
+        exportService.exportReport(report, activeTab, response.getOutputStream());
         response.flushBuffer();
     }
 
     @GetMapping("/admin/statistics")
     public String dashboard(
+        @RequestParam(required = false) String tab,
+        @RequestParam(required = false) String section,
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(defaultValue = "QUARTER") String periodType,
+        @RequestParam(defaultValue = "ALL") String customerPeriod,
+        @RequestParam(required = false) Long categoryId,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
+        String activeTab = (tab != null && !tab.isBlank()) ? tab : "all";
         addReport(
             model,
-            "overview",
+            activeTab,
             preset,
             fromDate,
             toDate,
             groupBy,
+            year,
+            periodType,
+            customerPeriod,
+            categoryId,
             threshold,
             top
         );
@@ -183,131 +231,75 @@ public class WebStatisticsController {
     @GetMapping("/admin/statistics/sales")
     public String sales(
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(defaultValue = "QUARTER") String periodType,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
-        return detail(
-            model,
-            "sales",
-            preset,
-            fromDate,
-            toDate,
-            groupBy,
-            threshold,
-            top
-        );
+        addReport(model, "profit-loss", preset, fromDate, toDate, groupBy, year, periodType, "ALL", null, threshold, top);
+        return "admin/statistics";
     }
 
     @GetMapping("/admin/statistics/products")
     public String products(
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(required = false) Long categoryId,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
-        return detail(
-            model,
-            "products",
-            preset,
-            fromDate,
-            toDate,
-            groupBy,
-            threshold,
-            top
-        );
+        addReport(model, "products-quarter", preset, fromDate, toDate, groupBy, year, "QUARTER", "ALL", categoryId, threshold, top);
+        return "admin/statistics";
     }
 
     @GetMapping("/admin/statistics/customers")
     public String customers(
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
+        @RequestParam(required = false) Integer year,
+        @RequestParam(defaultValue = "ALL") String customerPeriod,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
-        return detail(
-            model,
-            "customers",
-            preset,
-            fromDate,
-            toDate,
-            groupBy,
-            threshold,
-            top
-        );
+        addReport(model, "customers", preset, fromDate, toDate, groupBy, year, "QUARTER", customerPeriod, null, threshold, top);
+        return "admin/statistics";
     }
 
     @GetMapping("/admin/statistics/promotions")
     public String promotions(
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
-        return detail(
-            model,
-            "promotions",
-            preset,
-            fromDate,
-            toDate,
-            groupBy,
-            threshold,
-            top
-        );
+        return detail(model, "promotions", preset, fromDate, toDate, groupBy, threshold, top);
     }
 
     @GetMapping("/admin/statistics/inventory")
     public String inventory(
         @RequestParam(required = false) String preset,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate fromDate,
-        @RequestParam(required = false) @DateTimeFormat(
-            iso = DateTimeFormat.ISO.DATE
-        ) LocalDate toDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
         @RequestParam(required = false) String groupBy,
         @RequestParam(defaultValue = "5") int threshold,
-        @RequestParam(defaultValue = "5") int top,
+        @RequestParam(defaultValue = "10") int top,
         Model model
     ) {
-        return detail(
-            model,
-            "inventory",
-            preset,
-            fromDate,
-            toDate,
-            groupBy,
-            threshold,
-            top
-        );
+        return detail(model, "inventory", preset, fromDate, toDate, groupBy, threshold, top);
     }
 
     private String detail(
@@ -320,34 +312,58 @@ public class WebStatisticsController {
         int threshold,
         int top
     ) {
-        addReport(
-            model,
-            section,
-            preset,
-            fromDate,
-            toDate,
-            groupBy,
-            threshold,
-            top
+        model.addAttribute("section", section);
+        model.addAttribute("tab", section);
+        model.addAttribute("view", viewSupport);
+        model.addAttribute("categories", categoryRepository != null
+            ? categoryRepository.findByStatusOrderByCategoryNameAscCategoryIdAsc(ActiveStatus.ACTIVE)
+            : List.of());
+        model.addAttribute(
+            "report",
+            statistics.report(preset, fromDate, toDate, groupBy, threshold, top)
         );
         return "admin/statistics-detail";
     }
 
     private void addReport(
         Model model,
-        String section,
+        String tab,
         String preset,
         LocalDate fromDate,
         LocalDate toDate,
         String groupBy,
+        Integer year,
+        String periodType,
+        String customerPeriod,
+        Long categoryId,
         int threshold,
         int top
     ) {
-        model.addAttribute("section", section);
+        model.addAttribute("tab", tab);
+        model.addAttribute("section", tab);
         model.addAttribute("view", viewSupport);
+        model.addAttribute("categories", categoryRepository != null
+            ? categoryRepository.findByStatusOrderByCategoryNameAscCategoryIdAsc(ActiveStatus.ACTIVE)
+            : List.of());
+        model.addAttribute("selectedYear", year);
+        model.addAttribute("periodType", periodType);
+        model.addAttribute("customerPeriod", customerPeriod);
+        model.addAttribute("selectedCategoryId", categoryId);
         model.addAttribute(
             "report",
-            statistics.report(preset, fromDate, toDate, groupBy, threshold, top)
+            statistics.report(
+                tab,
+                preset,
+                fromDate,
+                toDate,
+                groupBy,
+                year,
+                periodType,
+                customerPeriod,
+                categoryId,
+                threshold,
+                top
+            )
         );
     }
 }

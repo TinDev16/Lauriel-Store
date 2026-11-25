@@ -9,7 +9,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -703,6 +706,572 @@ public class StatisticsRepository {
                     rs.getLong("customer_count"),
                     rs.getLong("quantity")
                 )
+        );
+    }
+
+    public List<Integer> availableYears() {
+        String sql = """
+            SELECT DISTINCT YEAR(created_at) AS y FROM orders
+            UNION
+            SELECT DISTINCT YEAR(created_at) AS y FROM purchase_receipts
+            ORDER BY y DESC
+            """;
+        List<Integer> dbYears = jdbc.query(sql, (rs, n) -> rs.getInt("y"));
+        java.util.Set<Integer> yearsSet = new java.util.TreeSet<>(Collections.reverseOrder());
+        yearsSet.addAll(dbYears);
+
+        int currentYear = LocalDate.now().getYear();
+        // Luôn hỗ trợ chọn ít nhất 5 năm gần đây (quá khứ đến hiện tại)
+        for (int i = 0; i <= 5; i++) {
+            yearsSet.add(currentYear - i);
+        }
+
+        return new ArrayList<>(yearsSet);
+    }
+
+    public List<StatisticsReport.DailyInvoiceSummary> dailyInvoices(
+        LocalDateTime from,
+        LocalDateTime until
+    ) {
+        String orderSql = """
+            SELECT DATE(created_at) AS bucket_date,
+                   COUNT(*) AS total_orders,
+                   COALESCE(SUM(CASE WHEN status='DELIVERED' THEN 1 ELSE 0 END), 0) AS delivered_orders,
+                   COALESCE(SUM(CASE WHEN status='CANCELLED' THEN 1 ELSE 0 END), 0) AS cancelled_orders,
+                   COALESCE(SUM(total_amount), 0) AS total_amount,
+                   COALESCE(SUM(discount_amount + order_promotion_discount), 0) AS discount_amount,
+                   COALESCE(SUM(CASE WHEN status='DELIVERED' THEN final_amount ELSE 0 END), 0) AS final_amount
+            FROM orders
+            WHERE created_at >= :from AND created_at < :until
+            GROUP BY DATE(created_at)
+            """;
+
+        record OrderDailyAgg(
+            LocalDate date,
+            long totalOrders,
+            long deliveredOrders,
+            long cancelledOrders,
+            BigDecimal totalAmount,
+            BigDecimal discountAmount,
+            BigDecimal finalAmount
+        ) {}
+
+        Map<LocalDate, OrderDailyAgg> orderMap = new HashMap<>();
+        jdbc.query(orderSql, range(from, until), rs -> {
+            LocalDate d = rs.getDate("bucket_date").toLocalDate();
+            orderMap.put(d, new OrderDailyAgg(
+                d,
+                rs.getLong("total_orders"),
+                rs.getLong("delivered_orders"),
+                rs.getLong("cancelled_orders"),
+                money(rs, "total_amount"),
+                money(rs, "discount_amount"),
+                money(rs, "final_amount")
+            ));
+        });
+
+        String purchaseSql = """
+            SELECT DATE(created_at) AS bucket_date,
+                   COALESCE(SUM(total_amount), 0) AS expense
+            FROM purchase_receipts
+            WHERE status = 'COMPLETED' AND created_at >= :from AND created_at < :until
+            GROUP BY DATE(created_at)
+            """;
+
+        Map<LocalDate, BigDecimal> expenseMap = new HashMap<>();
+        jdbc.query(purchaseSql, range(from, until), rs -> {
+            LocalDate d = rs.getDate("bucket_date").toLocalDate();
+            expenseMap.put(d, money(rs, "expense"));
+        });
+
+        java.util.Set<LocalDate> allDates = new java.util.TreeSet<>(java.util.Collections.reverseOrder());
+        allDates.addAll(orderMap.keySet());
+        allDates.addAll(expenseMap.keySet());
+
+        List<StatisticsReport.DailyInvoiceSummary> result = new ArrayList<>();
+        for (LocalDate d : allDates) {
+            OrderDailyAgg ord = orderMap.get(d);
+            long totalOrders = ord != null ? ord.totalOrders() : 0L;
+            long deliveredOrders = ord != null ? ord.deliveredOrders() : 0L;
+            long cancelledOrders = ord != null ? ord.cancelledOrders() : 0L;
+            BigDecimal totalAmount = ord != null ? ord.totalAmount() : BigDecimal.ZERO;
+            BigDecimal discountAmount = ord != null ? ord.discountAmount() : BigDecimal.ZERO;
+            BigDecimal revenue = ord != null ? ord.finalAmount() : BigDecimal.ZERO;
+            BigDecimal expense = expenseMap.getOrDefault(d, BigDecimal.ZERO);
+            BigDecimal profit = revenue.subtract(expense);
+
+            result.add(new StatisticsReport.DailyInvoiceSummary(
+                d,
+                totalOrders,
+                deliveredOrders,
+                cancelledOrders,
+                totalAmount,
+                discountAmount,
+                revenue,
+                expense,
+                profit
+            ));
+        }
+        return result;
+    }
+
+    public List<StatisticsReport.InvoiceRecord> invoiceList(
+        LocalDateTime from,
+        LocalDateTime until,
+        int limit
+    ) {
+        String sql = """
+            SELECT o.order_id, o.created_at, c.customer_id, c.customer_name,
+                   COALESCE(c.phone, u.phone) AS phone,
+                   o.status, o.sales_channel,
+                   o.total_amount, o.discount_amount, o.order_promotion_discount,
+                   o.shipping_fee, o.final_amount
+            FROM orders o
+            JOIN customers c ON c.customer_id = o.customer_id
+            LEFT JOIN users u ON u.user_id = c.user_id
+            WHERE o.created_at >= :from AND o.created_at < :until
+            ORDER BY o.created_at DESC, o.order_id DESC
+            LIMIT :limit
+            """;
+        return jdbc.query(sql, range(from, until).addValue("limit", Math.max(limit, 100)), (rs, n) -> {
+            String channelStr = rs.getString("sales_channel");
+            SalesChannel channel = SalesChannel.MOBILE;
+            if (channelStr != null) {
+                try {
+                    channel = SalesChannel.valueOf(channelStr);
+                } catch (Exception ignored) {}
+            }
+            return new StatisticsReport.InvoiceRecord(
+                rs.getLong("order_id"),
+                rs.getTimestamp("created_at").toLocalDateTime(),
+                rs.getLong("customer_id"),
+                rs.getString("customer_name"),
+                rs.getString("phone"),
+                OrderStatus.valueOf(rs.getString("status")),
+                channel,
+                money(rs, "total_amount"),
+                money(rs, "discount_amount"),
+                money(rs, "order_promotion_discount"),
+                money(rs, "shipping_fee"),
+                money(rs, "final_amount")
+            );
+        });
+    }
+
+    public List<StatisticsReport.PeriodFinancialSummary> financialByQuarter(int year) {
+        String orderSql = """
+            SELECT QUARTER(created_at) AS q, COUNT(*) AS cnt, COALESCE(SUM(final_amount), 0) AS amount
+            FROM orders
+            WHERE status = 'DELIVERED' AND YEAR(created_at) = :year
+            GROUP BY QUARTER(created_at)
+            """;
+        Map<Integer, Long> orderCounts = new HashMap<>();
+        Map<Integer, BigDecimal> revenues = new HashMap<>();
+        jdbc.query(orderSql, new MapSqlParameterSource("year", year), rs -> {
+            int q = rs.getInt("q");
+            orderCounts.put(q, rs.getLong("cnt"));
+            revenues.put(q, money(rs, "amount"));
+        });
+
+        String purchaseSql = """
+            SELECT QUARTER(created_at) AS q, COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS amount
+            FROM purchase_receipts
+            WHERE status = 'COMPLETED' AND YEAR(created_at) = :year
+            GROUP BY QUARTER(created_at)
+            """;
+        Map<Integer, Long> receiptCounts = new HashMap<>();
+        Map<Integer, BigDecimal> expenses = new HashMap<>();
+        jdbc.query(purchaseSql, new MapSqlParameterSource("year", year), rs -> {
+            int q = rs.getInt("q");
+            receiptCounts.put(q, rs.getLong("cnt"));
+            expenses.put(q, money(rs, "amount"));
+        });
+
+        List<StatisticsReport.PeriodFinancialSummary> list = new ArrayList<>();
+        long totalOrders = 0;
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        long totalReceipts = 0;
+        BigDecimal totalExpense = BigDecimal.ZERO;
+
+        for (int q = 1; q <= 4; q++) {
+            long orders = orderCounts.getOrDefault(q, 0L);
+            BigDecimal rev = revenues.getOrDefault(q, BigDecimal.ZERO);
+            long receipts = receiptCounts.getOrDefault(q, 0L);
+            BigDecimal exp = expenses.getOrDefault(q, BigDecimal.ZERO);
+            BigDecimal profit = rev.subtract(exp);
+            BigDecimal margin = rev.compareTo(BigDecimal.ZERO) > 0
+                ? profit.multiply(BigDecimal.valueOf(100)).divide(rev, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+            totalOrders += orders;
+            totalRevenue = totalRevenue.add(rev);
+            totalReceipts += receipts;
+            totalExpense = totalExpense.add(exp);
+
+            list.add(new StatisticsReport.PeriodFinancialSummary(
+                "Q" + q,
+                "Quý " + q + " (Năm " + year + ")",
+                orders,
+                rev,
+                receipts,
+                exp,
+                profit,
+                margin
+            ));
+        }
+
+        BigDecimal totalProfit = totalRevenue.subtract(totalExpense);
+        BigDecimal totalMargin = totalRevenue.compareTo(BigDecimal.ZERO) > 0
+            ? totalProfit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 2, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
+
+        list.add(new StatisticsReport.PeriodFinancialSummary(
+            "TOTAL",
+            "Tổng cả năm " + year,
+            totalOrders,
+            totalRevenue,
+            totalReceipts,
+            totalExpense,
+            totalProfit,
+            totalMargin
+        ));
+
+        return list;
+    }
+
+    public List<StatisticsReport.PeriodFinancialSummary> financialByMonth(int year) {
+        String orderSql = """
+            SELECT MONTH(created_at) AS m, COUNT(*) AS cnt, COALESCE(SUM(final_amount), 0) AS amount
+            FROM orders
+            WHERE status = 'DELIVERED' AND YEAR(created_at) = :year
+            GROUP BY MONTH(created_at)
+            """;
+        Map<Integer, Long> orderCounts = new HashMap<>();
+        Map<Integer, BigDecimal> revenues = new HashMap<>();
+        jdbc.query(orderSql, new MapSqlParameterSource("year", year), rs -> {
+            int m = rs.getInt("m");
+            orderCounts.put(m, rs.getLong("cnt"));
+            revenues.put(m, money(rs, "amount"));
+        });
+
+        String purchaseSql = """
+            SELECT MONTH(created_at) AS m, COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS amount
+            FROM purchase_receipts
+            WHERE status = 'COMPLETED' AND YEAR(created_at) = :year
+            GROUP BY MONTH(created_at)
+            """;
+        Map<Integer, Long> receiptCounts = new HashMap<>();
+        Map<Integer, BigDecimal> expenses = new HashMap<>();
+        jdbc.query(purchaseSql, new MapSqlParameterSource("year", year), rs -> {
+            int m = rs.getInt("m");
+            receiptCounts.put(m, rs.getLong("cnt"));
+            expenses.put(m, money(rs, "amount"));
+        });
+
+        List<StatisticsReport.PeriodFinancialSummary> list = new ArrayList<>();
+        long totalOrders = 0;
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        long totalReceipts = 0;
+        BigDecimal totalExpense = BigDecimal.ZERO;
+
+        for (int m = 1; m <= 12; m++) {
+            long orders = orderCounts.getOrDefault(m, 0L);
+            BigDecimal rev = revenues.getOrDefault(m, BigDecimal.ZERO);
+            long receipts = receiptCounts.getOrDefault(m, 0L);
+            BigDecimal exp = expenses.getOrDefault(m, BigDecimal.ZERO);
+            BigDecimal profit = rev.subtract(exp);
+            BigDecimal margin = rev.compareTo(BigDecimal.ZERO) > 0
+                ? profit.multiply(BigDecimal.valueOf(100)).divide(rev, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+            totalOrders += orders;
+            totalRevenue = totalRevenue.add(rev);
+            totalReceipts += receipts;
+            totalExpense = totalExpense.add(exp);
+
+            list.add(new StatisticsReport.PeriodFinancialSummary(
+                String.format("T%02d", m),
+                String.format("Tháng %02d/%d", m, year),
+                orders,
+                rev,
+                receipts,
+                exp,
+                profit,
+                margin
+            ));
+        }
+
+        BigDecimal totalProfit = totalRevenue.subtract(totalExpense);
+        BigDecimal totalMargin = totalRevenue.compareTo(BigDecimal.ZERO) > 0
+            ? totalProfit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 2, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
+
+        list.add(new StatisticsReport.PeriodFinancialSummary(
+            "TOTAL",
+            "Tổng cả năm " + year,
+            totalOrders,
+            totalRevenue,
+            totalReceipts,
+            totalExpense,
+            totalProfit,
+            totalMargin
+        ));
+
+        return list;
+    }
+
+    public List<StatisticsReport.PeriodFinancialSummary> financialByYear() {
+        String orderSql = """
+            SELECT YEAR(created_at) AS y, COUNT(*) AS cnt, COALESCE(SUM(final_amount), 0) AS amount
+            FROM orders
+            WHERE status = 'DELIVERED'
+            GROUP BY YEAR(created_at)
+            ORDER BY y DESC
+            """;
+        Map<Integer, Long> orderCounts = new HashMap<>();
+        Map<Integer, BigDecimal> revenues = new HashMap<>();
+        List<Integer> years = new ArrayList<>();
+        jdbc.query(orderSql, rs -> {
+            int y = rs.getInt("y");
+            if (!years.contains(y)) years.add(y);
+            orderCounts.put(y, rs.getLong("cnt"));
+            revenues.put(y, money(rs, "amount"));
+        });
+
+        String purchaseSql = """
+            SELECT YEAR(created_at) AS y, COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS amount
+            FROM purchase_receipts
+            WHERE status = 'COMPLETED'
+            GROUP BY YEAR(created_at)
+            """;
+        Map<Integer, Long> receiptCounts = new HashMap<>();
+        Map<Integer, BigDecimal> expenses = new HashMap<>();
+        jdbc.query(purchaseSql, rs -> {
+            int y = rs.getInt("y");
+            if (!years.contains(y)) years.add(y);
+            receiptCounts.put(y, rs.getLong("cnt"));
+            expenses.put(y, money(rs, "amount"));
+        });
+
+        Collections.sort(years, Collections.reverseOrder());
+        if (years.isEmpty()) years.add(LocalDate.now().getYear());
+
+        List<StatisticsReport.PeriodFinancialSummary> list = new ArrayList<>();
+        long totalOrders = 0;
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        long totalReceipts = 0;
+        BigDecimal totalExpense = BigDecimal.ZERO;
+
+        for (int y : years) {
+            long orders = orderCounts.getOrDefault(y, 0L);
+            BigDecimal rev = revenues.getOrDefault(y, BigDecimal.ZERO);
+            long receipts = receiptCounts.getOrDefault(y, 0L);
+            BigDecimal exp = expenses.getOrDefault(y, BigDecimal.ZERO);
+            BigDecimal profit = rev.subtract(exp);
+            BigDecimal margin = rev.compareTo(BigDecimal.ZERO) > 0
+                ? profit.multiply(BigDecimal.valueOf(100)).divide(rev, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+            totalOrders += orders;
+            totalRevenue = totalRevenue.add(rev);
+            totalReceipts += receipts;
+            totalExpense = totalExpense.add(exp);
+
+            list.add(new StatisticsReport.PeriodFinancialSummary(
+                String.valueOf(y),
+                "Năm " + y,
+                orders,
+                rev,
+                receipts,
+                exp,
+                profit,
+                margin
+            ));
+        }
+
+        BigDecimal totalProfit = totalRevenue.subtract(totalExpense);
+        BigDecimal totalMargin = totalRevenue.compareTo(BigDecimal.ZERO) > 0
+            ? totalProfit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 2, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
+
+        list.add(new StatisticsReport.PeriodFinancialSummary(
+            "TOTAL",
+            "Tổng tất cả các năm",
+            totalOrders,
+            totalRevenue,
+            totalReceipts,
+            totalExpense,
+            totalProfit,
+            totalMargin
+        ));
+
+        return list;
+    }
+
+    public List<StatisticsReport.ProductQuarterMatrix> productQuarterMatrix(int year, Long categoryId) {
+        String sql = """
+            SELECT 
+                p.product_id,
+                p.product_name,
+                COALESCE(c.category_name, 'Chưa phân loại') AS category_name,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 1 THEN d.subtotal ELSE 0 END), 0) AS q1_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 1 THEN d.quantity ELSE 0 END), 0) AS q1_quantity,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 2 THEN d.subtotal ELSE 0 END), 0) AS q2_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 2 THEN d.quantity ELSE 0 END), 0) AS q2_quantity,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 3 THEN d.subtotal ELSE 0 END), 0) AS q3_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 3 THEN d.quantity ELSE 0 END), 0) AS q3_quantity,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 4 THEN d.subtotal ELSE 0 END), 0) AS q4_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 4 THEN d.quantity ELSE 0 END), 0) AS q4_quantity,
+                COALESCE(SUM(d.subtotal), 0) AS total_revenue,
+                COALESCE(SUM(d.quantity), 0) AS total_quantity
+            FROM products p
+            LEFT JOIN categories c ON c.category_id = p.category_id
+            JOIN product_variants v ON v.product_id = p.product_id
+            JOIN order_details d ON d.variant_id = v.variant_id
+            JOIN orders o ON o.order_id = d.order_id
+            WHERE o.status = 'DELIVERED' 
+              AND YEAR(o.created_at) = :year
+              AND (:categoryId IS NULL OR p.category_id = :categoryId)
+            GROUP BY p.product_id, p.product_name, c.category_name
+            ORDER BY total_revenue DESC, p.product_id
+            """;
+        var params = new MapSqlParameterSource()
+            .addValue("year", year)
+            .addValue("categoryId", categoryId);
+        return jdbc.query(sql, params, (rs, n) ->
+            new StatisticsReport.ProductQuarterMatrix(
+                rs.getLong("product_id"),
+                rs.getString("product_name"),
+                rs.getString("category_name"),
+                money(rs, "q1_revenue"),
+                rs.getLong("q1_quantity"),
+                money(rs, "q2_revenue"),
+                rs.getLong("q2_quantity"),
+                money(rs, "q3_revenue"),
+                rs.getLong("q3_quantity"),
+                money(rs, "q4_revenue"),
+                rs.getLong("q4_quantity"),
+                money(rs, "total_revenue"),
+                rs.getLong("total_quantity")
+            )
+        );
+    }
+
+    public StatisticsReport.ProductQuarterTotals calculateProductQuarterTotals(
+        List<StatisticsReport.ProductQuarterMatrix> list
+    ) {
+        BigDecimal q1Rev = BigDecimal.ZERO;
+        long q1Qty = 0;
+        BigDecimal q2Rev = BigDecimal.ZERO;
+        long q2Qty = 0;
+        BigDecimal q3Rev = BigDecimal.ZERO;
+        long q3Qty = 0;
+        BigDecimal q4Rev = BigDecimal.ZERO;
+        long q4Qty = 0;
+        BigDecimal totRev = BigDecimal.ZERO;
+        long totQty = 0;
+
+        for (StatisticsReport.ProductQuarterMatrix row : list) {
+            q1Rev = q1Rev.add(row.q1Revenue());
+            q1Qty += row.q1Quantity();
+            q2Rev = q2Rev.add(row.q2Revenue());
+            q2Qty += row.q2Quantity();
+            q3Rev = q3Rev.add(row.q3Revenue());
+            q3Qty += row.q3Quantity();
+            q4Rev = q4Rev.add(row.q4Revenue());
+            q4Qty += row.q4Quantity();
+            totRev = totRev.add(row.totalRevenue());
+            totQty += row.totalQuantity();
+        }
+
+        return new StatisticsReport.ProductQuarterTotals(
+            q1Rev, q1Qty,
+            q2Rev, q2Qty,
+            q3Rev, q3Qty,
+            q4Rev, q4Qty,
+            totRev, totQty
+        );
+    }
+
+    public List<StatisticsReport.CustomerQuarterMatrix> customerQuarterMatrix(int year) {
+        String sql = """
+            SELECT 
+                c.customer_id,
+                c.customer_name,
+                COALESCE(c.phone, u.phone) AS phone,
+                u.email,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 1 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q1_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 1 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q1_orders,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 2 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q2_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 2 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q2_orders,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 3 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q3_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 3 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q3_orders,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 4 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q4_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 4 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q4_orders,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS total_revenue,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS total_orders
+            FROM customers c
+            LEFT JOIN users u ON u.user_id = c.user_id
+            JOIN orders o ON o.customer_id = c.customer_id
+            WHERE YEAR(o.created_at) = :year
+            GROUP BY c.customer_id, c.customer_name, COALESCE(c.phone, u.phone), u.email
+            HAVING total_orders > 0 OR total_revenue > 0
+            ORDER BY total_revenue DESC, total_orders DESC, c.customer_id
+            """;
+        var params = new MapSqlParameterSource("year", year);
+        return jdbc.query(sql, params, (rs, n) ->
+            new StatisticsReport.CustomerQuarterMatrix(
+                rs.getLong("customer_id"),
+                rs.getString("customer_name"),
+                rs.getString("phone"),
+                rs.getString("email"),
+                money(rs, "q1_revenue"),
+                rs.getLong("q1_orders"),
+                money(rs, "q2_revenue"),
+                rs.getLong("q2_orders"),
+                money(rs, "q3_revenue"),
+                rs.getLong("q3_orders"),
+                money(rs, "q4_revenue"),
+                rs.getLong("q4_orders"),
+                money(rs, "total_revenue"),
+                rs.getLong("total_orders")
+            )
+        );
+    }
+
+    public StatisticsReport.CustomerQuarterTotals calculateCustomerQuarterTotals(
+        List<StatisticsReport.CustomerQuarterMatrix> list
+    ) {
+        BigDecimal q1Rev = BigDecimal.ZERO;
+        long q1Orders = 0;
+        BigDecimal q2Rev = BigDecimal.ZERO;
+        long q2Orders = 0;
+        BigDecimal q3Rev = BigDecimal.ZERO;
+        long q3Orders = 0;
+        BigDecimal q4Rev = BigDecimal.ZERO;
+        long q4Orders = 0;
+        BigDecimal totRev = BigDecimal.ZERO;
+        long totOrders = 0;
+
+        for (StatisticsReport.CustomerQuarterMatrix row : list) {
+            q1Rev = q1Rev.add(row.q1Revenue());
+            q1Orders += row.q1Orders();
+            q2Rev = q2Rev.add(row.q2Revenue());
+            q2Orders += row.q2Orders();
+            q3Rev = q3Rev.add(row.q3Revenue());
+            q3Orders += row.q3Orders();
+            q4Rev = q4Rev.add(row.q4Revenue());
+            q4Orders += row.q4Orders();
+            totRev = totRev.add(row.totalRevenue());
+            totOrders += row.totalOrders();
+        }
+
+        return new StatisticsReport.CustomerQuarterTotals(
+            q1Rev, q1Orders,
+            q2Rev, q2Orders,
+            q3Rev, q3Orders,
+            q4Rev, q4Orders,
+            totRev, totOrders
         );
     }
 }

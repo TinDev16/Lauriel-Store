@@ -232,7 +232,7 @@
     top: 76px;
     right: 16px;
     bottom: 16px;
-    width: min(680px, 48vw);
+    width: min(760px, 52vw);
     max-width: calc(100vw - 32px);
     border-radius: 18px;
     border: 1.5px solid #cbd5e1;
@@ -240,12 +240,17 @@
     background: #f8fafc;
   }
   body.has-quickview-open .main-wrapper {
-    padding-right: calc(min(680px, 48vw) + 24px);
+    padding-right: calc(min(760px, 52vw) + 20px);
+  }
+  body.has-quickview-open #ordersTable th,
+  body.has-quickview-open #ordersTable td {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
   }
   body.has-quickview-open .order-status-badge,
   body.has-quickview-open .badge-status {
-    font-size: 0.72rem;
-    padding: 0.25em 0.5em;
+    font-size: 0.68rem;
+    padding: 0.22em 0.42em;
   }
 }
 
@@ -672,5 +677,18 @@ tr.promotion-row-active td {
   color: #1e293b;
   background-color: #f1f5f9;
   border-color: #cbd5e1;
+}
+
+/* Tiêu đề cột (thead th) tất cả bảng quản trị: chữ đen đậm dễ đọc */
+.table thead th,
+.stats-table thead th,
+.ceo-table thead th,
+.account-table thead th,
+.app-quickview-body .table thead th,
+.order-quickview-body .table thead th,
+.receipt-quickview-body .table thead th,
+.promotion-quickview-body .table thead th {
+  color: #0f172a !important;
+  font-weight: 700 !important;
 }
 

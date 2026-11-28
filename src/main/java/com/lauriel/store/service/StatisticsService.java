@@ -699,14 +699,14 @@ public class StatisticsService {
         SectionPeriod p = resolveSectionPeriod(mode, year, fromDate, toDate);
         if (!p.singlePeriod()) {
             if (p.monthMatrixMode()) {
-                var mMatrix = repository.productMonthMatrix(p.year(), categoryId).stream().limit(10).toList();
+                var mMatrix = repository.productMonthMatrix(p.year(), categoryId);
                 var mTotals = repository.calculateProductMonthTotals(mMatrix);
                 return new ProductSectionData(
                     p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(),
                     List.of(), null, mMatrix, mTotals, List.of(), 0L, BigDecimal.ZERO
                 );
             }
-            var matrix = repository.productQuarterMatrix(p.year(), categoryId).stream().limit(10).toList();
+            var matrix = repository.productQuarterMatrix(p.year(), categoryId);
             var totals = repository.calculateProductQuarterTotals(matrix);
             return new ProductSectionData(
                 p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(),
@@ -717,7 +717,7 @@ public class StatisticsService {
             p.fromDate().atStartOfDay(),
             p.toDate().plusDays(1).atStartOfDay(),
             categoryId
-        ).stream().limit(10).toList();
+        );
         long totalQty = rows.stream().mapToLong(StatisticsReport.ProductQuarterMatrix::totalQuantity).sum();
         BigDecimal totalRev = rows.stream()
             .map(StatisticsReport.ProductQuarterMatrix::totalRevenue)

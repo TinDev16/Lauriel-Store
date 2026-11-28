@@ -138,26 +138,71 @@ public class WebStoreCartController {
     }
 
     @PostMapping("/update")
-    public String update(
+    public Object update(
         @Valid @ModelAttribute CartItemForm form,
         BindingResult errors,
         @AuthenticationPrincipal StoreUserDetails user,
         HttpSession session,
-        RedirectAttributes flash
+        RedirectAttributes flash,
+        @RequestHeader(value = "Accept", defaultValue = "") String accept,
+        @RequestHeader(value = "X-Requested-With", defaultValue = "") String requestedWith
     ) {
-        if (errors.hasErrors()) flash.addFlashAttribute(
-            "errorMessage",
-            "Số lượng không hợp lệ."
-        );
-        else try {
+        boolean isAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith) || accept.contains("application/json");
+        if (errors.hasErrors()) {
+            if (isAjax) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Số lượng không hợp lệ."
+                ));
+            }
+            flash.addFlashAttribute("errorMessage", "Số lượng không hợp lệ.");
+            return "redirect:/shop/cart";
+        }
+        try {
             carts.update(
                 session,
                 form.variantId(),
                 form.quantity(),
                 userId(user)
             );
+            if (isAjax) {
+                var cartView = carts.view(session, false);
+                var updatedItem = cartView.items().stream()
+                    .filter(it -> it.variantId().equals(form.variantId()))
+                    .findFirst()
+                    .orElse(null);
+                var suggestion = cartView.totalQuantity() > 0
+                    ? pricing.nextOrderPromotionSuggestion(cartView.subtotal())
+                    : null;
+                var payload = new java.util.LinkedHashMap<String, Object>();
+                payload.put("success", true);
+                payload.put("cartCount", cartView.totalQuantity());
+                payload.put("cartSubtotalFormatted", view.money(cartView.subtotal()));
+                if (updatedItem != null) {
+                    payload.put("itemQuantity", updatedItem.quantity());
+                    payload.put("itemSubtotalFormatted", view.money(updatedItem.subtotal()));
+                }
+                if (suggestion != null) {
+                    payload.put("suggestion", Map.of(
+                        "remainingAmountFormatted", view.money(suggestion.remainingAmount()),
+                        "promotionName", suggestion.promotionName(),
+                        "discountPercent", view.number(suggestion.discountPercent()),
+                        "maxDiscountAmountFormatted", suggestion.maxDiscountAmount() != null ? view.money(suggestion.maxDiscountAmount()) : "",
+                        "progressPercent", suggestion.progressPercent(),
+                        "currentSubtotalFormatted", view.money(suggestion.currentSubtotal()),
+                        "minOrderAmountFormatted", view.money(suggestion.minOrderAmount())
+                    ));
+                }
+                return ResponseEntity.ok(payload);
+            }
             flash.addFlashAttribute("successMessage", "Đã cập nhật giỏ hàng.");
         } catch (BadRequestException | ResourceNotFoundException exception) {
+            if (isAjax) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", exception.getMessage()
+                ));
+            }
             flash.addFlashAttribute("errorMessage", exception.getMessage());
         }
         return "redirect:/shop/cart";

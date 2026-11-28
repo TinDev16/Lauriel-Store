@@ -43,12 +43,83 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!Number.isFinite(current)) return null;
       return Math.max(minimum, Math.min(maximum, Math.trunc(current)));
     };
-    const submitUpdate = () => {
+    const submitUpdate = async () => {
       const quantity = normalizedQuantity();
       if (quantity === null) return;
       input.value = quantity;
       if (String(quantity) === input.dataset.originalQuantity || form.dataset.submitting === 'true') return;
-      form.requestSubmit();
+
+      window.clearTimeout(timer);
+      form.dataset.submitting = 'true';
+      form.setAttribute('aria-busy', 'true');
+      const buttons = form.querySelectorAll('button');
+      buttons.forEach(button => { button.disabled = true; });
+      if (status) status.textContent = 'Đang cập nhật…';
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          },
+          body: new FormData(form)
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success) {
+          const confirmedQty = data.itemQuantity ?? quantity;
+          input.value = confirmedQty;
+          input.dataset.originalQuantity = String(confirmedQty);
+
+          const itemCard = form.closest('.store-cart-item');
+          const itemSub = itemCard?.querySelector('[data-cart-item-subtotal]');
+          if (itemSub && data.itemSubtotalFormatted) itemSub.textContent = data.itemSubtotalFormatted;
+
+          const sumSub = document.querySelector('[data-cart-summary-subtotal]');
+          if (sumSub && data.cartSubtotalFormatted) sumSub.textContent = data.cartSubtotalFormatted;
+
+          const totalQtyEl = document.querySelector('[data-cart-total-qty]');
+          if (totalQtyEl && data.cartCount !== undefined) totalQtyEl.textContent = `${data.cartCount} sản phẩm`;
+
+          if (data.cartCount !== undefined) updateStoreCartBadge(data.cartCount);
+
+          const promoBox = document.querySelector('[data-cart-promo-box]');
+          if (promoBox) {
+            if (data.suggestion) {
+              promoBox.hidden = false;
+              const rem = promoBox.querySelector('[data-promo-remaining]');
+              const nameEl = promoBox.querySelector('[data-promo-name]');
+              const pctEl = promoBox.querySelector('[data-promo-percent]');
+              const progEl = promoBox.querySelector('[data-promo-progress]');
+              const curEl = promoBox.querySelector('[data-promo-current]');
+              const minEl = promoBox.querySelector('[data-promo-min]');
+              if (rem) rem.textContent = data.suggestion.remainingAmountFormatted;
+              if (nameEl) nameEl.textContent = data.suggestion.promotionName;
+              if (pctEl) pctEl.textContent = data.suggestion.discountPercent;
+              if (progEl) progEl.style.width = `${data.suggestion.progressPercent}%`;
+              if (curEl) curEl.textContent = data.suggestion.currentSubtotalFormatted;
+              if (minEl) minEl.textContent = data.suggestion.minOrderAmountFormatted;
+            } else {
+              promoBox.hidden = true;
+            }
+          }
+          if (status) status.textContent = '';
+        } else {
+          input.value = input.dataset.originalQuantity || quantity;
+          if (typeof showStoreToast === 'function') {
+            showStoreToast(data?.message || 'Không thể cập nhật số lượng.', 'error');
+          }
+        }
+      } catch (e) {
+        input.value = input.dataset.originalQuantity || quantity;
+        if (typeof showStoreToast === 'function') {
+          showStoreToast('Lỗi kết nối khi cập nhật giỏ hàng.', 'error');
+        }
+      } finally {
+        form.dataset.submitting = 'false';
+        form.removeAttribute('aria-busy');
+        buttons.forEach(button => { button.disabled = false; });
+      }
     };
     const scheduleUpdate = delay => {
       window.clearTimeout(timer);
@@ -66,12 +137,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (input.value !== '' && input.checkValidity()) scheduleUpdate(550);
     });
     input.addEventListener('change', () => scheduleUpdate(0));
-    form.addEventListener('submit', () => {
-      window.clearTimeout(timer);
-      form.dataset.submitting = 'true';
-      form.setAttribute('aria-busy', 'true');
-      form.querySelectorAll('button').forEach(button => { button.disabled = true; });
-      if (status) status.textContent = 'Đang cập nhật…';
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      submitUpdate();
     });
   });
   const addressBook = document.querySelector('[data-checkout-addresses]');

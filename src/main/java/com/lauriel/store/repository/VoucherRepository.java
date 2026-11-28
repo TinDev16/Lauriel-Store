@@ -32,4 +32,8 @@ public interface VoucherRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Voucher v where v.voucherId = :voucherId")
     Optional<Voucher> findByIdForUpdate(Long voucherId);
+
+    @Modifying
+    @Query("update Voucher v set v.campaign = null where v.campaign.campaignId = :campaignId")
+    void clearCampaign(Long campaignId);
 }

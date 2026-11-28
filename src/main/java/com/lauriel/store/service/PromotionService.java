@@ -66,6 +66,19 @@ public class PromotionService {
         ActiveStatus status,
         String timeFilter
     ) {
+        return list(page, size, activeOnly, keyword, status, timeFilter, null);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PromotionResponse> list(
+        int page,
+        int size,
+        boolean activeOnly,
+        String keyword,
+        ActiveStatus status,
+        String timeFilter,
+        Long campaignId
+    ) {
         var pageable = InventoryPagination.page(
             page,
             size,
@@ -96,6 +109,9 @@ public class PromotionService {
         ) -> {
             var predicates =
                 new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (campaignId != null) predicates.add(
+                builder.equal(root.get("campaign").get("campaignId"), campaignId)
+            );
             if (status != null) predicates.add(
                 builder.equal(root.get("status"), status)
             );

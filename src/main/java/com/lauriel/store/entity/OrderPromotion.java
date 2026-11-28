@@ -56,4 +56,8 @@ public class OrderPromotion {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ActiveStatus status = ActiveStatus.ACTIVE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campaign_id")
+    private PromotionCampaign campaign;
 }

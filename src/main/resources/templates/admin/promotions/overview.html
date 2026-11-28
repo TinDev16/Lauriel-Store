@@ -7,46 +7,136 @@
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
             <h2 class="h4 mb-1">Khuyến mãi &amp; Tiếp thị</h2>
-            <p class="text-muted mb-0">Quản lý các chương trình khuyến mãi sản phẩm, mã giảm giá và ưu đãi đơn hàng.</p>
+            <p class="text-muted mb-0">Quản lý chương trình khuyến mãi (bên trái) và 3 loại khuyến mãi chi tiết (bên phải).</p>
         </div>
     </div>
+
+    <div class="row g-4 align-items-start">
+        <!-- ================================================================= -->
+        <!-- CỘT TRÁI: DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI                       -->
+        <!-- ================================================================= -->
+        <div class="col-lg-4 col-xl-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="h6 mb-0 fw-bold">Chương trình khuyến mãi</h3>
+                        <small class="text-muted" th:text="|${#lists.size(campaigns)} chương trình|">0 chương trình</small>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openCampaignModal(null)">
+                        <i class="bi bi-plus-lg"></i> Tạo mới
+                    </button>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a class="list-group-item list-group-item-action py-2.5"
+                       th:classappend="${selectedCampaignId == null} ? 'active' : ''"
+                       th:href="@{/admin/promotions/overview(tab=${currentTab})}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold"><i class="bi bi-collection me-1"></i>Tất cả chương trình</span>
+                        </div>
+                    </a>
+
+                    <div class="list-group-item py-2.5"
+                         th:each="c : ${campaigns}"
+                         th:classappend="${selectedCampaignId != null and selectedCampaignId == c.campaignId} ? 'bg-primary-subtle border-start border-4 border-primary' : ''">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <a class="text-decoration-none text-dark flex-grow-1"
+                               th:href="@{/admin/promotions/overview(tab=${currentTab}, campaignId=${c.campaignId})}">
+                                <div class="d-flex align-items-center gap-1 flex-wrap mb-1">
+                                    <span class="badge bg-dark-subtle text-dark border" th:text="${c.code}">CODE</span>
+                                    <span class="badge"
+                                          th:classappend="${c.status.name() == 'ACTIVE'} ? 'bg-success' : 'bg-secondary'"
+                                          th:text="${@view.label(c.status)}">ACTIVE</span>
+                                </div>
+                                <div class="fw-bold small" th:text="${c.name}">Tên chương trình</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar-event me-1"></i>
+                                    <span th:text="${@view.date(c.createdDate)}"></span>
+                                    <span> → </span>
+                                    <span th:text="${@view.date(c.endDate)}"></span>
+                                </div>
+                            </a>
+                            <div class="d-flex gap-1 flex-shrink-0">
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1.5"
+                                        title="Sửa chương trình"
+                                        th:data-id="${c.campaignId}"
+                                        th:data-code="${c.code}"
+                                        th:data-name="${c.name}"
+                                        th:data-created="${#temporals.format(c.createdDate, 'yyyy-MM-dd''T''HH:mm')}"
+                                        th:data-end="${#temporals.format(c.endDate, 'yyyy-MM-dd''T''HH:mm')}"
+                                        th:data-status="${c.status.name()}"
+                                        onclick="openCampaignModal(this)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="post" th:action="@{/admin/promotions/campaigns/{id}/delete(id=${c.campaignId})}"
+                                      onsubmit="return confirm('Xóa chương trình khuyến mãi này? Các khuyến mãi bên trong sẽ được giữ lại.');">
+                                    <input type="hidden" name="tab" th:value="${currentTab}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1.5" title="Xóa chương trình">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="list-group-item text-center text-muted py-4 small" th:if="${#lists.isEmpty(campaigns)}">
+                        Chưa có chương trình khuyến mãi nào. Nhấn <strong>Tạo mới</strong> để thêm.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- CỘT PHẢI: 3 LOẠI KHUYẾN MÃI                                       -->
+        <!-- ================================================================= -->
+        <div class="col-lg-8 col-xl-9">
+            <!-- Thông tin chương trình đang chọn -->
+            <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 py-2 px-3"
+                 th:if="${selectedCampaign != null}">
+                <div class="small">
+                    <span class="text-muted">Đang xem chương trình:</span>
+                    <span class="badge bg-dark ms-1" th:text="${selectedCampaign.code}">CODE</span>
+                    <strong class="ms-1" th:text="${selectedCampaign.name}">Tên CT</strong>
+                    <span class="text-muted ms-2" th:text="|(${@view.date(selectedCampaign.createdDate)} → ${@view.date(selectedCampaign.endDate)})|"></span>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary py-0" th:href="@{/admin/promotions/overview(tab=${currentTab})}">Xem tất cả</a>
+            </div>
 
     <!-- Navigation Pills / Tabs -->
     <ul class="nav nav-pills mb-4">
         <li class="nav-item">
             <a class="nav-link fw-bold"
                th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/admin/promotions/overview(tab='promotions')}">
+               th:href="@{/admin/promotions/overview(tab='promotions', campaignId=${selectedCampaignId})}">
                 <i class="bi bi-megaphone"
                    th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'text-white' : 'text-success'"></i>
                 <span>Khuyến mãi sản phẩm</span>
                 <span class="badge ms-1"
                       th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'bg-white text-dark' : 'bg-success text-white'"
-                      th:text="${overview.activeProductPromotionsCount}">0</span>
+                      th:text="${promoTabCount != null ? promoTabCount : overview.activeProductPromotionsCount}">0</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link fw-bold"
                th:classappend="${currentTab == 'vouchers'} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/admin/promotions/overview(tab='vouchers')}">
+               th:href="@{/admin/promotions/overview(tab='vouchers', campaignId=${selectedCampaignId})}">
                 <i class="bi bi-ticket-perforated"
                    th:classappend="${currentTab == 'vouchers'} ? 'text-white' : 'text-primary'"></i>
                 <span>Mã giảm giá</span>
                 <span class="badge ms-1"
                       th:classappend="${currentTab == 'vouchers'} ? 'bg-white text-dark' : 'bg-primary text-white'"
-                      th:text="${overview.activeVouchersCount}">0</span>
+                      th:text="${voucherTabCount != null ? voucherTabCount : overview.activeVouchersCount}">0</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link fw-bold"
                th:classappend="${currentTab == 'order-promotions'} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/admin/promotions/overview(tab='order-promotions')}">
+               th:href="@{/admin/promotions/overview(tab='order-promotions', campaignId=${selectedCampaignId})}">
                 <i class="bi bi-cash-coin"
                    th:classappend="${currentTab == 'order-promotions'} ? 'text-white' : 'text-warning'"></i>
                 <span>Khuyến mãi đơn hàng</span>
                 <span class="badge ms-1"
                       th:classappend="${currentTab == 'order-promotions'} ? 'bg-white text-dark' : 'bg-warning text-dark'"
-                      th:text="${overview.activeOrderPromotionsCount}">0</span>
+                      th:text="${orderPromoTabCount != null ? orderPromoTabCount : overview.activeOrderPromotionsCount}">0</span>
             </a>
         </li>
     </ul>
@@ -60,13 +150,14 @@
                 <h3 class="h5 mb-1 fw-bold">Khuyến mãi sản phẩm</h3>
                 <p class="text-muted small mb-0">Quản lý các chương trình chiết khấu trực tiếp trên giá bán sản phẩm.</p>
             </div>
-            <a class="btn btn-primary" th:href="@{/admin/promotions/new}">
+            <a class="btn btn-primary" th:href="@{/admin/promotions/new(campaignId=${selectedCampaignId})}">
                 <i class="bi bi-plus-lg"></i> Thêm khuyến mãi sản phẩm
             </a>
         </div>
 
         <form class="card card-body mb-3 border-0 shadow-sm" method="get" th:action="@{/admin/promotions/overview}" data-live-filter>
             <input type="hidden" name="tab" value="promotions">
+            <input type="hidden" name="campaignId" th:value="${selectedCampaignId}" th:if="${selectedCampaignId != null}">
             <div class="row g-3 align-items-end">
                 <div class="col-lg-5">
                     <label class="form-label small fw-semibold">Tìm khuyến mãi</label>
@@ -89,7 +180,7 @@
                     </select>
                 </div>
                 <div class="col-lg-2">
-                    <a class="btn btn-outline-secondary w-100" th:href="@{/admin/promotions/overview(tab='promotions')}">Đặt lại</a>
+                    <a class="btn btn-outline-secondary w-100" th:href="@{/admin/promotions/overview(tab='promotions', campaignId=${selectedCampaignId})}">Đặt lại</a>
                 </div>
             </div>
         </form>
@@ -171,13 +262,14 @@
                 <h3 class="h5 mb-1 fw-bold">Mã giảm giá (Vouchers)</h3>
                 <p class="text-muted small mb-0">Quản lý mã coupon nhập tại trang thanh toán theo số lượng và điều kiện đơn.</p>
             </div>
-            <a class="btn btn-primary" th:href="@{/admin/vouchers/new}">
+            <a class="btn btn-primary" th:href="@{/admin/vouchers/new(campaignId=${selectedCampaignId})}">
                 <i class="bi bi-plus-lg"></i> Thêm mã giảm giá
             </a>
         </div>
 
         <form class="card card-body mb-3 border-0 shadow-sm" method="get" th:action="@{/admin/promotions/overview}" data-live-filter>
             <input type="hidden" name="tab" value="vouchers">
+            <input type="hidden" name="campaignId" th:value="${selectedCampaignId}" th:if="${selectedCampaignId != null}">
             <div class="row g-3 align-items-end">
                 <div class="col-lg-4">
                     <label class="form-label small fw-semibold">Tìm mã giảm giá</label>
@@ -305,13 +397,14 @@
                 <h3 class="h5 mb-1 fw-bold">Khuyến mãi đơn hàng</h3>
                 <p class="text-muted small mb-0">Chương trình tự động chiết khấu theo tổng giá trị giỏ hàng khi đạt mốc tối thiểu.</p>
             </div>
-            <a class="btn btn-primary" th:href="@{/admin/order-promotions/new}">
+            <a class="btn btn-primary" th:href="@{/admin/order-promotions/new(campaignId=${selectedCampaignId})}">
                 <i class="bi bi-plus-lg"></i> Thêm khuyến mãi đơn hàng
             </a>
         </div>
 
         <form class="card card-body mb-3 border-0 shadow-sm" method="get" th:action="@{/admin/promotions/overview}" data-live-filter>
             <input type="hidden" name="tab" value="order-promotions">
+            <input type="hidden" name="campaignId" th:value="${selectedCampaignId}" th:if="${selectedCampaignId != null}">
             <div class="row g-3 align-items-end">
                 <div class="col-lg-5">
                     <label class="form-label small fw-semibold">Tìm kiếm</label>
@@ -412,6 +505,81 @@
         </div>
         <div th:replace="~{fragments/pagination :: pagination}"></div>
     </div>
+        </div><!-- /.col-lg-8 -->
+    </div><!-- /.row -->
+
+    <!-- Modal Tạo / Sửa Chương trình khuyến mãi -->
+    <div class="modal fade" id="campaignModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/admin/promotions/campaigns/save}">
+                <input type="hidden" name="tab" th:value="${currentTab}">
+                <input type="hidden" name="campaignId" id="campIdInput">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="campModalTitle">Tạo chương trình khuyến mãi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="campNameInput">Tên chương trình <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="campNameInput" name="name" maxlength="200" required placeholder="VD: Siêu sale mùa hè 2026">
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="campCreatedInput">Ngày tạo <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="campCreatedInput" name="createdDate" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="campEndInput">Ngày kết thúc <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="campEndInput" name="endDate" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold" for="campStatusInput">Trạng thái</label>
+                        <select class="form-select" id="campStatusInput" name="status">
+                            <option th:each="item : ${statuses}" th:value="${item.name()}" th:text="${@view.label(item)}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu chương trình</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function openCampaignModal(btn) {
+        const modalEl = document.getElementById('campaignModal');
+        const idInput = document.getElementById('campIdInput');
+        const nameInput = document.getElementById('campNameInput');
+        const createdInput = document.getElementById('campCreatedInput');
+        const endInput = document.getElementById('campEndInput');
+        const statusInput = document.getElementById('campStatusInput');
+        const titleEl = document.getElementById('campModalTitle');
+
+        if (btn) {
+            titleEl.textContent = 'Cập nhật chương trình khuyến mãi';
+            idInput.value = btn.dataset.id || '';
+            nameInput.value = btn.dataset.name || '';
+            createdInput.value = btn.dataset.created || '';
+            endInput.value = btn.dataset.end || '';
+            statusInput.value = btn.dataset.status || 'ACTIVE';
+        } else {
+            titleEl.textContent = 'Tạo chương trình khuyến mãi';
+            idInput.value = '';
+            nameInput.value = '';
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const toLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            createdInput.value = toLocal(now);
+            const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+            endInput.value = toLocal(nextMonth);
+            statusInput.value = 'ACTIVE';
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+    </script>
 </section>
 </body>
 </html>

@@ -23,4 +23,8 @@ public interface PromotionRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Promotion p where p.promotionId = :promotionId")
     Optional<Promotion> findByIdForUpdate(Long promotionId);
+
+    @Modifying
+    @Query("update Promotion p set p.campaign = null where p.campaign.campaignId = :campaignId")
+    void clearCampaign(Long campaignId);
 }

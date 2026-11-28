@@ -1274,4 +1274,206 @@ public class StatisticsRepository {
             totRev, totOrders
         );
     }
+
+    public List<StatisticsReport.ProductQuarterMatrix> productPeriodSummary(
+        LocalDateTime from,
+        LocalDateTime until,
+        Long categoryId
+    ) {
+        String sql = """
+            SELECT
+                p.product_id,
+                p.product_name,
+                COALESCE(c.category_name, 'Chưa phân loại') AS category_name,
+                COALESCE(SUM(d.subtotal), 0) AS total_revenue,
+                COALESCE(SUM(d.quantity), 0) AS total_quantity
+            FROM products p
+            LEFT JOIN categories c ON c.category_id = p.category_id
+            JOIN product_variants v ON v.product_id = p.product_id
+            JOIN order_details d ON d.variant_id = v.variant_id
+            JOIN orders o ON o.order_id = d.order_id
+            WHERE o.status = 'DELIVERED'
+              AND o.created_at >= :from AND o.created_at < :until
+              AND (:categoryId IS NULL OR p.category_id = :categoryId)
+            GROUP BY p.product_id, p.product_name, c.category_name
+            ORDER BY total_revenue DESC, p.product_id
+            """;
+        var params = range(from, until).addValue("categoryId", categoryId);
+        return jdbc.query(sql, params, (rs, n) ->
+            new StatisticsReport.ProductQuarterMatrix(
+                rs.getLong("product_id"),
+                rs.getString("product_name"),
+                rs.getString("category_name"),
+                BigDecimal.ZERO, 0L,
+                BigDecimal.ZERO, 0L,
+                BigDecimal.ZERO, 0L,
+                BigDecimal.ZERO, 0L,
+                money(rs, "total_revenue"),
+                rs.getLong("total_quantity")
+            )
+        );
+    }
+
+    public record CustomerMonthMatrix(
+        long customerId,
+        String customerName,
+        String phone,
+        String email,
+        BigDecimal[] monthRevenues,
+        long[] monthOrders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record CustomerMonthTotals(
+        BigDecimal[] monthRevenues,
+        long[] monthOrders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record ProductMonthMatrix(
+        long productId,
+        String productName,
+        String categoryName,
+        BigDecimal[] monthRevenues,
+        long[] monthQuantities,
+        BigDecimal totalRevenue,
+        long totalQuantity
+    ) {}
+
+    public record ProductMonthTotals(
+        BigDecimal[] monthRevenues,
+        long[] monthQuantities,
+        BigDecimal totalRevenue,
+        long totalQuantity
+    ) {}
+
+    public List<CustomerMonthMatrix> customerMonthMatrix(int year) {
+        StringBuilder sb = new StringBuilder("""
+            SELECT
+                c.customer_id,
+                c.customer_name,
+                COALESCE(c.phone, u.phone) AS phone,
+                u.email,
+            """);
+        for (int m = 1; m <= 12; m++) {
+            sb.append("COALESCE(SUM(CASE WHEN MONTH(o.created_at) = ").append(m)
+              .append(" AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS m").append(m).append("_rev,\n");
+            sb.append("COALESCE(SUM(CASE WHEN MONTH(o.created_at) = ").append(m)
+              .append(" AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS m").append(m).append("_ord,\n");
+        }
+        sb.append("""
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS total_revenue,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS total_orders
+            FROM customers c
+            LEFT JOIN users u ON u.user_id = c.user_id
+            JOIN orders o ON o.customer_id = c.customer_id
+            WHERE YEAR(o.created_at) = :year
+            GROUP BY c.customer_id, c.customer_name, COALESCE(c.phone, u.phone), u.email
+            HAVING total_orders > 0 OR total_revenue > 0
+            ORDER BY total_revenue DESC, c.customer_id
+            """);
+        return jdbc.query(sb.toString(), new MapSqlParameterSource("year", year), (rs, n) -> {
+            BigDecimal[] revs = new BigDecimal[12];
+            long[] ords = new long[12];
+            for (int m = 1; m <= 12; m++) {
+                revs[m - 1] = money(rs, "m" + m + "_rev");
+                ords[m - 1] = rs.getLong("m" + m + "_ord");
+            }
+            return new CustomerMonthMatrix(
+                rs.getLong("customer_id"),
+                rs.getString("customer_name"),
+                rs.getString("phone"),
+                rs.getString("email"),
+                revs,
+                ords,
+                money(rs, "total_revenue"),
+                rs.getLong("total_orders")
+            );
+        });
+    }
+
+    public CustomerMonthTotals calculateCustomerMonthTotals(List<CustomerMonthMatrix> list) {
+        BigDecimal[] revs = new BigDecimal[12];
+        long[] ords = new long[12];
+        for (int i = 0; i < 12; i++) revs[i] = BigDecimal.ZERO;
+        BigDecimal totRev = BigDecimal.ZERO;
+        long totOrd = 0;
+        for (CustomerMonthMatrix row : list) {
+            for (int i = 0; i < 12; i++) {
+                revs[i] = revs[i].add(row.monthRevenues()[i]);
+                ords[i] += row.monthOrders()[i];
+            }
+            totRev = totRev.add(row.totalRevenue());
+            totOrd += row.totalOrders();
+        }
+        return new CustomerMonthTotals(revs, ords, totRev, totOrd);
+    }
+
+    public List<ProductMonthMatrix> productMonthMatrix(int year, Long categoryId) {
+        StringBuilder sb = new StringBuilder("""
+            SELECT
+                p.product_id,
+                p.product_name,
+                COALESCE(c.category_name, 'Chưa phân loại') AS category_name,
+            """);
+        for (int m = 1; m <= 12; m++) {
+            sb.append("COALESCE(SUM(CASE WHEN MONTH(o.created_at) = ").append(m)
+              .append(" THEN d.subtotal ELSE 0 END), 0) AS m").append(m).append("_rev,\n");
+            sb.append("COALESCE(SUM(CASE WHEN MONTH(o.created_at) = ").append(m)
+              .append(" THEN d.quantity ELSE 0 END), 0) AS m").append(m).append("_qty,\n");
+        }
+        sb.append("""
+                COALESCE(SUM(d.subtotal), 0) AS total_revenue,
+                COALESCE(SUM(d.quantity), 0) AS total_quantity
+            FROM products p
+            LEFT JOIN categories c ON c.category_id = p.category_id
+            JOIN product_variants v ON v.product_id = p.product_id
+            JOIN order_details d ON d.variant_id = v.variant_id
+            JOIN orders o ON o.order_id = d.order_id
+            WHERE o.status = 'DELIVERED'
+              AND YEAR(o.created_at) = :year
+              AND (:categoryId IS NULL OR p.category_id = :categoryId)
+            GROUP BY p.product_id, p.product_name, c.category_name
+            ORDER BY total_revenue DESC, p.product_id
+            """);
+        var params = new MapSqlParameterSource()
+            .addValue("year", year)
+            .addValue("categoryId", categoryId);
+        return jdbc.query(sb.toString(), params, (rs, n) -> {
+            BigDecimal[] revs = new BigDecimal[12];
+            long[] qtys = new long[12];
+            for (int m = 1; m <= 12; m++) {
+                revs[m - 1] = money(rs, "m" + m + "_rev");
+                qtys[m - 1] = rs.getLong("m" + m + "_qty");
+            }
+            return new ProductMonthMatrix(
+                rs.getLong("product_id"),
+                rs.getString("product_name"),
+                rs.getString("category_name"),
+                revs,
+                qtys,
+                money(rs, "total_revenue"),
+                rs.getLong("total_quantity")
+            );
+        });
+    }
+
+    public ProductMonthTotals calculateProductMonthTotals(List<ProductMonthMatrix> list) {
+        BigDecimal[] revs = new BigDecimal[12];
+        long[] qtys = new long[12];
+        for (int i = 0; i < 12; i++) revs[i] = BigDecimal.ZERO;
+        BigDecimal totRev = BigDecimal.ZERO;
+        long totQty = 0;
+        for (ProductMonthMatrix row : list) {
+            for (int i = 0; i < 12; i++) {
+                revs[i] = revs[i].add(row.monthRevenues()[i]);
+                qtys[i] += row.monthQuantities()[i];
+            }
+            totRev = totRev.add(row.totalRevenue());
+            totQty += row.totalQuantity();
+        }
+        return new ProductMonthTotals(revs, qtys, totRev, totQty);
+    }
 }

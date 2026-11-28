@@ -48,6 +48,10 @@ public class Promotion {
     @Column(name = "status", nullable = false)
     private ActiveStatus status = ActiveStatus.ACTIVE;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campaign_id")
+    private PromotionCampaign campaign;
+
     @OneToMany(mappedBy = "promotion", fetch = FetchType.LAZY)
     private List<PromotionProduct> promotionProducts = new ArrayList<>();
 }

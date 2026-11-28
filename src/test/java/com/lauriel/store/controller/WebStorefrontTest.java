@@ -56,7 +56,6 @@ class WebStorefrontTest {
         );
         properties.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         properties.add("app.jwt.secret", TestSecrets::randomBase64);
-        properties.add("telegram.enabled", () -> "false");
     }
 
     @BeforeEach

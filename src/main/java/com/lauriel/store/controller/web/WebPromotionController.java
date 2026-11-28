@@ -5,9 +5,12 @@ import com.lauriel.store.entity.enums.*;
 import com.lauriel.store.service.CategoryService;
 import com.lauriel.store.service.MarketingOverviewService;
 import com.lauriel.store.service.OrderPromotionService;
+import com.lauriel.store.service.PromotionCampaignService;
 import com.lauriel.store.service.PromotionService;
 import com.lauriel.store.service.VoucherService;
 import jakarta.validation.Valid;
+import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -23,19 +26,22 @@ public class WebPromotionController {
     private final MarketingOverviewService marketingOverview;
     private final VoucherService vouchers;
     private final OrderPromotionService orderPromotions;
+    private final PromotionCampaignService campaignService;
 
     public WebPromotionController(
         PromotionService promotions,
         CategoryService categories,
         MarketingOverviewService marketingOverview,
         VoucherService vouchers,
-        OrderPromotionService orderPromotions
+        OrderPromotionService orderPromotions,
+        PromotionCampaignService campaignService
     ) {
         this.promotions = promotions;
         this.categories = categories;
         this.marketingOverview = marketingOverview;
         this.vouchers = vouchers;
         this.orderPromotions = orderPromotions;
+        this.campaignService = campaignService;
     }
 
     @GetMapping("/overview")
@@ -47,13 +53,32 @@ public class WebPromotionController {
         @RequestParam(required = false) ActiveStatus status,
         @RequestParam(required = false) DiscountType discountType,
         @RequestParam(required = false) String timeFilter,
+        @RequestParam(required = false) Long campaignId,
         Model m
     ) {
         if (tab == null || tab.isBlank() || "overview".equalsIgnoreCase(tab)) {
             tab = "promotions";
         }
         var overviewData = marketingOverview.getOverview();
+        var campaignList = campaignService.listAll();
+        var selectedCampaign = campaignId != null
+            ? campaignList.stream().filter(c -> c.getCampaignId().equals(campaignId)).findFirst().orElse(null)
+            : null;
+        Long effectiveCampaignId = selectedCampaign != null ? selectedCampaign.getCampaignId() : null;
+
         m.addAttribute("overview", overviewData);
+        m.addAttribute("campaigns", campaignList);
+        m.addAttribute("selectedCampaignId", effectiveCampaignId);
+        m.addAttribute("selectedCampaign", selectedCampaign);
+        m.addAttribute("promoTabCount", effectiveCampaignId != null
+            ? promotions.list(0, 1, false, null, null, null, effectiveCampaignId).totalElements()
+            : overviewData.activeProductPromotionsCount());
+        m.addAttribute("voucherTabCount", effectiveCampaignId != null
+            ? vouchers.list(0, 1, null, null, null, null, effectiveCampaignId).totalElements()
+            : overviewData.activeVouchersCount());
+        m.addAttribute("orderPromoTabCount", effectiveCampaignId != null
+            ? orderPromotions.list(0, 1, null, null, null, effectiveCampaignId).totalElements()
+            : overviewData.activeOrderPromotionsCount());
         m.addAttribute("currentTab", tab);
         m.addAttribute("statuses", ActiveStatus.values());
         m.addAttribute("discountTypes", DiscountType.values());
@@ -65,20 +90,57 @@ public class WebPromotionController {
         if ("promotions".equalsIgnoreCase(tab)) {
             m.addAttribute(
                 "page",
-                promotions.list(page, size, false, keyword, status, timeFilter)
+                promotions.list(page, size, false, keyword, status, timeFilter, effectiveCampaignId)
             );
         } else if ("vouchers".equalsIgnoreCase(tab)) {
             m.addAttribute(
                 "page",
-                vouchers.list(page, size, keyword, status, discountType, timeFilter)
+                vouchers.list(page, size, keyword, status, discountType, timeFilter, effectiveCampaignId)
             );
         } else if ("order-promotions".equalsIgnoreCase(tab)) {
             m.addAttribute(
                 "page",
-                orderPromotions.list(page, size, keyword, status, timeFilter)
+                orderPromotions.list(page, size, keyword, status, timeFilter, effectiveCampaignId)
             );
         }
         return "admin/promotions/overview";
+    }
+
+    @PostMapping("/campaigns/save")
+    public String saveCampaign(
+        @RequestParam(required = false) Long campaignId,
+        @RequestParam(required = false) String code,
+        @RequestParam String name,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime createdDate,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
+        @RequestParam(defaultValue = "ACTIVE") ActiveStatus status,
+        @RequestParam(defaultValue = "promotions") String tab,
+        RedirectAttributes flash
+    ) {
+        try {
+            var saved = campaignService.save(campaignId, code, name, createdDate, endDate, status);
+            flash.addFlashAttribute("successMessage",
+                (campaignId == null ? "Đã tạo" : "Đã cập nhật") + " chương trình khuyến mãi \"" + saved.getName() + "\".");
+            return "redirect:/admin/promotions/overview?tab=" + tab + "&campaignId=" + saved.getCampaignId();
+        } catch (Exception ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/admin/promotions/overview?tab=" + tab + (campaignId != null ? "&campaignId=" + campaignId : "");
+        }
+    }
+
+    @PostMapping("/campaigns/{id}/delete")
+    public String deleteCampaign(
+        @PathVariable Long id,
+        @RequestParam(defaultValue = "promotions") String tab,
+        RedirectAttributes flash
+    ) {
+        try {
+            campaignService.delete(id);
+            flash.addFlashAttribute("successMessage", "Đã xóa chương trình khuyến mãi.");
+        } catch (Exception ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/promotions/overview?tab=" + tab;
     }
 
     @GetMapping("/{id}/preview")
@@ -109,7 +171,7 @@ public class WebPromotionController {
     }
 
     @GetMapping("/new")
-    public String createForm(Model m) {
+    public String createForm(@RequestParam(required = false) Long campaignId, Model m) {
         m.addAttribute(
             "form",
             new PromotionRequest(
@@ -121,6 +183,7 @@ public class WebPromotionController {
                 ActiveStatus.ACTIVE
             )
         );
+        m.addAttribute("selectedCampaignId", campaignId);
         return form(m, null);
     }
 
@@ -138,6 +201,7 @@ public class WebPromotionController {
                 v.status()
             )
         );
+        m.addAttribute("selectedCampaignId", campaignService.getPromotionCampaignId(id));
         return form(m, id);
     }
 
@@ -145,14 +209,20 @@ public class WebPromotionController {
     public String create(
         @Valid @ModelAttribute("form") PromotionRequest f,
         BindingResult e,
+        @RequestParam(required = false) Long campaignId,
         Model m,
         RedirectAttributes flash
     ) {
-        if (!WebActions.save(() -> promotions.create(f), e)) return form(
-            m,
-            null
-        );
-        return WebActions.saved("/admin/promotions/overview?tab=promotions", flash);
+        var holder = new com.lauriel.store.dto.response.PromotionResponse[1];
+        if (!WebActions.save(() -> { holder[0] = promotions.create(f); }, e)) {
+            m.addAttribute("selectedCampaignId", campaignId);
+            return form(m, null);
+        }
+        if (holder[0] != null && campaignId != null) {
+            campaignService.assignToPromotion(holder[0].promotionId(), campaignId);
+        }
+        String q = campaignId != null ? "&campaignId=" + campaignId : "";
+        return WebActions.saved("/admin/promotions/overview?tab=promotions" + q, flash);
     }
 
     @PostMapping("/{id}")
@@ -160,14 +230,17 @@ public class WebPromotionController {
         @PathVariable Long id,
         @Valid @ModelAttribute("form") PromotionRequest f,
         BindingResult e,
+        @RequestParam(required = false) Long campaignId,
         Model m,
         RedirectAttributes flash
     ) {
-        if (!WebActions.save(() -> promotions.update(id, f), e)) return form(
-            m,
-            id
-        );
-        return WebActions.saved("/admin/promotions/overview?tab=promotions", flash);
+        if (!WebActions.save(() -> promotions.update(id, f), e)) {
+            m.addAttribute("selectedCampaignId", campaignId);
+            return form(m, id);
+        }
+        campaignService.assignToPromotion(id, campaignId);
+        String q = campaignId != null ? "&campaignId=" + campaignId : "";
+        return WebActions.saved("/admin/promotions/overview?tab=promotions" + q, flash);
     }
 
     @PostMapping("/{id}/status")

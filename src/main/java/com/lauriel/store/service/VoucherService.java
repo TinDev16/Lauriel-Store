@@ -66,6 +66,19 @@ public class VoucherService {
         com.lauriel.store.entity.enums.DiscountType discountType,
         String timeFilter
     ) {
+        return list(page, size, keyword, status, discountType, timeFilter, null);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<VoucherResponse> list(
+        int page,
+        int size,
+        String keyword,
+        ActiveStatus status,
+        com.lauriel.store.entity.enums.DiscountType discountType,
+        String timeFilter,
+        Long campaignId
+    ) {
         String term =
             keyword == null || keyword.isBlank()
                 ? null
@@ -78,6 +91,9 @@ public class VoucherService {
         ) -> {
             var predicates =
                 new ArrayList<jakarta.persistence.criteria.Predicate>();
+            if (campaignId != null) predicates.add(
+                builder.equal(root.get("campaign").get("campaignId"), campaignId)
+            );
             if (status != null) predicates.add(
                 builder.equal(root.get("status"), status)
             );

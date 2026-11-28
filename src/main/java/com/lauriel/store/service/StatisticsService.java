@@ -181,9 +181,12 @@ public class StatisticsService {
         );
 
         int targetYear = (year != null && year >= 2000 && year <= 2100) ? year : today.getYear();
-        String normPeriodType = (periodType != null && List.of("QUARTER", "MONTH", "YEAR").contains(periodType.toUpperCase(Locale.ROOT)))
+        String normPeriodType = (periodType != null && List.of("QUARTER", "MONTH", "YEAR", "CUSTOM", "DAY").contains(periodType.toUpperCase(Locale.ROOT)))
             ? periodType.toUpperCase(Locale.ROOT)
             : "QUARTER";
+        if ("DAY".equals(normPeriodType)) {
+            normPeriodType = "CUSTOM";
+        }
         String normCustomerPeriod = (customerPeriod != null && !customerPeriod.isBlank())
             ? customerPeriod.toUpperCase(Locale.ROOT)
             : "ALL";
@@ -215,11 +218,54 @@ public class StatisticsService {
 
         List<StatisticsReport.PeriodFinancialSummary> periodFinancials;
         if ("MONTH".equals(normPeriodType)) {
-            periodFinancials = repository.financialByMonth(targetYear);
+            List<StatisticsReport.PeriodFinancialSummary> allMonths = repository.financialByMonth(targetYear);
+            if (fromDate != null && toDate != null
+                && fromDate.getYear() == targetYear && toDate.getYear() == targetYear
+                && fromDate.getMonthValue() == toDate.getMonthValue()
+                && fromDate.getDayOfMonth() == 1
+                && toDate.getDayOfMonth() == toDate.lengthOfMonth()) {
+                String targetKey = String.format("T%02d", fromDate.getMonthValue());
+                periodFinancials = singlePeriodList(allMonths, targetKey);
+            } else {
+                periodFinancials = allMonths;
+            }
         } else if ("YEAR".equals(normPeriodType)) {
-            periodFinancials = repository.financialByYear();
+            List<StatisticsReport.PeriodFinancialSummary> allYears = repository.financialByYear();
+            String targetKey = String.valueOf(targetYear);
+            List<StatisticsReport.PeriodFinancialSummary> filtered = singlePeriodList(allYears, targetKey);
+            if (filtered.isEmpty()) {
+                var emptyRow = new StatisticsReport.PeriodFinancialSummary(
+                    targetKey,
+                    "Năm " + targetYear,
+                    0,
+                    BigDecimal.ZERO,
+                    0,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO
+                );
+                var totalRow = new StatisticsReport.PeriodFinancialSummary(
+                    "TOTAL",
+                    "Tổng cộng",
+                    0,
+                    BigDecimal.ZERO,
+                    0,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO
+                );
+                periodFinancials = List.of(emptyRow, totalRow);
+            } else {
+                periodFinancials = filtered;
+            }
         } else {
-            periodFinancials = repository.financialByQuarter(targetYear);
+            List<StatisticsReport.PeriodFinancialSummary> allQuarters = repository.financialByQuarter(targetYear);
+            Integer matchedQuarter = matchQuarterRange(fromDate, toDate, targetYear);
+            if (matchedQuarter != null) {
+                periodFinancials = singlePeriodList(allQuarters, "Q" + matchedQuarter);
+            } else {
+                periodFinancials = allQuarters;
+            }
         }
 
         var productMatrix = repository.productQuarterMatrix(targetYear, categoryId);
@@ -427,10 +473,7 @@ public class StatisticsService {
         if (from.isAfter(to)) throw new BadRequestException(
             "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc."
         );
-        if (to.isAfter(today)) {
-            to = today;
-        }
-        if (ChronoUnit.DAYS.between(from, to) > 365) {
+        if (ChronoUnit.DAYS.between(from, to) > 366) {
             throw new BadRequestException("Khoảng thống kê tối đa 366 ngày.");
         }
         String unit =
@@ -560,5 +603,224 @@ public class StatisticsService {
             points.add(new StatisticsReport.CustomerPoint(key, value))
         );
         return points;
+    }
+
+    public record CustomerSectionData(
+        String mode,
+        int year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        boolean singlePeriod,
+        boolean monthMatrixMode,
+        String label,
+        List<StatisticsReport.CustomerQuarterMatrix> matrix,
+        StatisticsReport.CustomerQuarterTotals matrixTotals,
+        List<StatisticsRepository.CustomerMonthMatrix> monthMatrix,
+        StatisticsRepository.CustomerMonthTotals monthTotals,
+        List<StatisticsReport.CustomerSpendingSummary> periodRows,
+        long totalDeliveredOrders,
+        BigDecimal totalSpent
+    ) {}
+
+    public record ProductSectionData(
+        String mode,
+        int year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        boolean singlePeriod,
+        boolean monthMatrixMode,
+        String label,
+        List<StatisticsReport.ProductQuarterMatrix> matrix,
+        StatisticsReport.ProductQuarterTotals matrixTotals,
+        List<StatisticsRepository.ProductMonthMatrix> monthMatrix,
+        StatisticsRepository.ProductMonthTotals monthTotals,
+        List<StatisticsReport.ProductQuarterMatrix> periodRows,
+        long totalQuantity,
+        BigDecimal totalRevenue
+    ) {}
+
+    private record SectionPeriod(
+        String mode,
+        int year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        boolean singlePeriod,
+        boolean monthMatrixMode,
+        String label
+    ) {}
+
+    @Transactional(readOnly = true)
+    public CustomerSectionData customerSection(
+        String mode,
+        Integer year,
+        LocalDate fromDate,
+        LocalDate toDate
+    ) {
+        SectionPeriod p = resolveSectionPeriod(mode, year, fromDate, toDate);
+        if (!p.singlePeriod()) {
+            if (p.monthMatrixMode()) {
+                var mMatrix = repository.customerMonthMatrix(p.year()).stream().limit(10).toList();
+                var mTotals = repository.calculateCustomerMonthTotals(mMatrix);
+                return new CustomerSectionData(
+                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(),
+                    List.of(), null, mMatrix, mTotals, List.of(), 0L, BigDecimal.ZERO
+                );
+            }
+            var matrix = repository.customerQuarterMatrix(p.year()).stream().limit(10).toList();
+            var totals = repository.calculateCustomerQuarterTotals(matrix);
+            return new CustomerSectionData(
+                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(),
+                matrix, totals, List.of(), null, List.of(), 0L, BigDecimal.ZERO
+            );
+        }
+        var rows = repository.customerSpendings(
+            p.fromDate().atStartOfDay(),
+            p.toDate().plusDays(1).atStartOfDay(),
+            200
+        ).stream().filter(r -> r.deliveredOrders() > 0).limit(10).toList();
+        long totalOrders = rows.stream().mapToLong(StatisticsReport.CustomerSpendingSummary::deliveredOrders).sum();
+        BigDecimal totalSpent = rows.stream()
+            .map(StatisticsReport.CustomerSpendingSummary::totalSpent)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new CustomerSectionData(
+            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, p.label(),
+            List.of(), null, List.of(), null, rows, totalOrders, totalSpent
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public ProductSectionData productSection(
+        String mode,
+        Integer year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        Long categoryId
+    ) {
+        SectionPeriod p = resolveSectionPeriod(mode, year, fromDate, toDate);
+        if (!p.singlePeriod()) {
+            if (p.monthMatrixMode()) {
+                var mMatrix = repository.productMonthMatrix(p.year(), categoryId).stream().limit(10).toList();
+                var mTotals = repository.calculateProductMonthTotals(mMatrix);
+                return new ProductSectionData(
+                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(),
+                    List.of(), null, mMatrix, mTotals, List.of(), 0L, BigDecimal.ZERO
+                );
+            }
+            var matrix = repository.productQuarterMatrix(p.year(), categoryId).stream().limit(10).toList();
+            var totals = repository.calculateProductQuarterTotals(matrix);
+            return new ProductSectionData(
+                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(),
+                matrix, totals, List.of(), null, List.of(), 0L, BigDecimal.ZERO
+            );
+        }
+        var rows = repository.productPeriodSummary(
+            p.fromDate().atStartOfDay(),
+            p.toDate().plusDays(1).atStartOfDay(),
+            categoryId
+        ).stream().limit(10).toList();
+        long totalQty = rows.stream().mapToLong(StatisticsReport.ProductQuarterMatrix::totalQuantity).sum();
+        BigDecimal totalRev = rows.stream()
+            .map(StatisticsReport.ProductQuarterMatrix::totalRevenue)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new ProductSectionData(
+            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, p.label(),
+            List.of(), null, List.of(), null, rows, totalQty, totalRev
+        );
+    }
+
+    private SectionPeriod resolveSectionPeriod(
+        String mode,
+        Integer year,
+        LocalDate fromDate,
+        LocalDate toDate
+    ) {
+        LocalDate today = LocalDate.now(clock);
+        int targetYear = (year != null && year >= 2000 && year <= 2100) ? year : today.getYear();
+        String normMode = (mode != null && List.of("CUSTOM", "MONTH", "QUARTER", "YEAR", "DAY").contains(mode.toUpperCase(Locale.ROOT)))
+            ? mode.toUpperCase(Locale.ROOT)
+            : "QUARTER";
+        if ("DAY".equals(normMode)) {
+            normMode = "CUSTOM";
+        }
+        var fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        return switch (normMode) {
+            case "CUSTOM" -> {
+                LocalDate f = fromDate != null ? fromDate : today.minusDays(29);
+                LocalDate t = toDate != null ? toDate : today;
+                if (f.isAfter(t)) {
+                    LocalDate tmp = f;
+                    f = t;
+                    t = tmp;
+                }
+                yield new SectionPeriod("CUSTOM", targetYear, f, t, true, false, "Từ " + fmt.format(f) + " đến " + fmt.format(t));
+            }
+            case "MONTH" -> {
+                if (fromDate != null && toDate != null
+                    && fromDate.getYear() == targetYear && toDate.getYear() == targetYear
+                    && fromDate.getMonthValue() == toDate.getMonthValue()
+                    && fromDate.getDayOfMonth() == 1
+                    && toDate.getDayOfMonth() == toDate.lengthOfMonth()) {
+                    yield new SectionPeriod(
+                        "MONTH", targetYear, fromDate, toDate, true, false,
+                        String.format("Tháng %02d/%d", fromDate.getMonthValue(), targetYear)
+                    );
+                }
+                LocalDate f = LocalDate.of(targetYear, 1, 1);
+                LocalDate t = LocalDate.of(targetYear, 12, 31);
+                yield new SectionPeriod("MONTH", targetYear, f, t, false, true, "12 Tháng (Năm " + targetYear + ")");
+            }
+            case "YEAR" -> {
+                LocalDate f = LocalDate.of(targetYear, 1, 1);
+                LocalDate t = LocalDate.of(targetYear, 12, 31);
+                yield new SectionPeriod("YEAR", targetYear, f, t, true, false, "Năm " + targetYear);
+            }
+            default -> {
+                Integer q = matchQuarterRange(fromDate, toDate, targetYear);
+                if (q != null) {
+                    yield new SectionPeriod("QUARTER", targetYear, fromDate, toDate, true, false, "Quý " + q + " (Năm " + targetYear + ")");
+                }
+                LocalDate f = LocalDate.of(targetYear, 1, 1);
+                LocalDate t = LocalDate.of(targetYear, 12, 31);
+                yield new SectionPeriod("QUARTER", targetYear, f, t, false, false, "4 Quý (Năm " + targetYear + ")");
+            }
+        };
+    }
+
+    private static List<StatisticsReport.PeriodFinancialSummary> singlePeriodList(
+        List<StatisticsReport.PeriodFinancialSummary> all,
+        String targetKey
+    ) {
+        for (var row : all) {
+            if (targetKey.equals(row.periodKey())) {
+                var totalRow = new StatisticsReport.PeriodFinancialSummary(
+                    "TOTAL",
+                    "Tổng cộng",
+                    row.orderCount(),
+                    row.revenue(),
+                    row.receiptCount(),
+                    row.expense(),
+                    row.profit(),
+                    row.profitMargin()
+                );
+                return List.of(row, totalRow);
+            }
+        }
+        return List.of();
+    }
+
+    private static Integer matchQuarterRange(LocalDate fromDate, LocalDate toDate, int targetYear) {
+        if (fromDate == null || toDate == null
+            || fromDate.getYear() != targetYear || toDate.getYear() != targetYear
+            || fromDate.getDayOfMonth() != 1
+            || toDate.getDayOfMonth() != toDate.lengthOfMonth()) {
+            return null;
+        }
+        int mStart = fromDate.getMonthValue();
+        int mEnd = toDate.getMonthValue();
+        if (mStart == 1 && mEnd == 3) return 1;
+        if (mStart == 4 && mEnd == 6) return 2;
+        if (mStart == 7 && mEnd == 9) return 3;
+        if (mStart == 10 && mEnd == 12) return 4;
+        return null;
     }
 }

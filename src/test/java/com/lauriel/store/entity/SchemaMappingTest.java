@@ -27,7 +27,7 @@ class SchemaMappingTest {
         throws Exception {
         Map<String, String> tableDefinitions =
             TestSchema.migratedTableDefinitions();
-        assertThat(tableDefinitions).hasSize(24);
+        assertThat(tableDefinitions).hasSize(25);
 
         var registry = new StandardServiceRegistryBuilder()
             .applySetting(

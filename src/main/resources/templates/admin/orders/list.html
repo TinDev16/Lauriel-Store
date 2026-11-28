@@ -57,12 +57,11 @@
                             <tr>
                                 <th>Mã</th>
                                 <th>Khách hàng</th>
-                                <th>Thời gian</th>
-                                <th>Trạng thái</th>
-                                <th class="text-end">Tiền hàng</th>
-                                <th class="text-end">Khuyến mãi đơn</th>
-                                <th class="text-end">Giảm bằng mã</th>
+                                <th>Ngày lập hóa đơn</th>
+                                <th class="text-center" style="width: 110px; max-width: 115px;">Trạng thái</th>
+                                <th class="text-end">Tổng tiền</th>
                                 <th class="text-end">Số tiền đơn hàng</th>
+                                <th class="text-end">Khuyến mãi</th>
                                 <th class="text-center">Thao tác</th>
                             </tr>
                         </thead>
@@ -80,24 +79,20 @@
                                     <a class="text-decoration-none fw-semibold text-dark hover-primary" th:href="@{/admin/orders(customerId=${r.customerId})}" th:text="${customerNames.get(r.customerId)}" title="Xem tất cả đơn của khách này"></a>
                                 </td>
                                 <td class="text-nowrap" th:text="${@view.date(r.createdAt)}"></td>
-                                <td>
+                                <td class="text-center text-nowrap" style="width: 110px; max-width: 115px;">
                                     <span class="order-status-badge badge"
                                         th:classappend="${r.status.name() == 'DELIVERED' ? 'bg-success' : (r.status.name() == 'CANCELLED' || r.status.name() == 'RETURNED' ? 'bg-danger' : (r.status.name() == 'PENDING' ? 'bg-warning text-dark' : (r.status.name() == 'CONFIRMED' ? 'bg-info text-dark' : 'bg-primary')))}"
                                         th:text="${@view.label(r.status)}">
                                     </span>
                                 </td>
                                 <td class="text-end text-nowrap" th:text="${@view.money(r.totalAmount)}"></td>
-                                <td class="text-end text-nowrap">
-                                    <span th:if="${r.orderPromotionDiscount != null and r.orderPromotionDiscount > 0}"
-                                          class="text-danger" th:text="|-${@view.money(r.orderPromotionDiscount)}|"></span>
-                                    <span th:unless="${r.orderPromotionDiscount != null and r.orderPromotionDiscount > 0}" class="text-muted">—</span>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <span th:if="${r.discountAmount != null and r.discountAmount > 0}"
-                                          class="text-danger" th:text="|-${@view.money(r.discountAmount)}|"></span>
-                                    <span th:unless="${r.discountAmount != null and r.discountAmount > 0}" class="text-muted">—</span>
-                                </td>
                                 <td class="text-end text-nowrap fw-bold text-primary fs-6" th:text="${@view.money(r.finalAmount)}"></td>
+                                <td class="text-end text-nowrap"
+                                    th:with="promoTotal=${(r.orderPromotionDiscount != null ? r.orderPromotionDiscount : T(java.math.BigDecimal).ZERO).add(r.discountAmount != null ? r.discountAmount : T(java.math.BigDecimal).ZERO)}">
+                                    <span th:if="${promoTotal.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                          class="text-danger" th:text="|-${@view.money(promoTotal)}|"></span>
+                                    <span th:unless="${promoTotal.compareTo(T(java.math.BigDecimal).ZERO) > 0}" class="text-muted">—</span>
+                                </td>
                                 <td class="text-center text-nowrap">
                                     <button type="button" class="btn btn-outline-primary btn-sm btn-quickview"
                                         th:data-quickview-url="@{/admin/orders/{id}/preview(id=${r.orderId})}"
@@ -111,17 +106,17 @@
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(page.content)}">
-                                <td colspan="9" class="text-muted text-center p-4">Chưa có dữ liệu phù hợp.</td>
+                                <td colspan="8" class="text-muted text-center p-4">Chưa có dữ liệu phù hợp.</td>
                             </tr>
                         </tbody>
                         <tfoot th:if="${!#lists.isEmpty(page.content)}">
                             <tr class="table-light border-top">
-                                <td colspan="7" class="text-end fw-bold py-3 text-secondary">
+                                <td colspan="5" class="text-end fw-bold py-3 text-secondary">
                                     Tổng số tiền đơn hàng (trang này):
                                 </td>
                                 <td class="text-end fw-bold fs-6 text-danger py-3 text-nowrap"
                                     th:text="${@view.money(pageTotalAmount)}">0 đ</td>
-                                <td></td>
+                                <td colspan="2"></td>
                             </tr>
                         </tfoot>
                     </table>

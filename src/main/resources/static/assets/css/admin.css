@@ -222,6 +222,9 @@
 }
 
 @media (min-width: 992px) {
+  .main-wrapper {
+    transition: margin-left 0.25s ease, padding-right 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .app-quickview-panel,
   .order-quickview-panel,
   .receipt-quickview-panel,
@@ -229,12 +232,20 @@
     top: 76px;
     right: 16px;
     bottom: 16px;
-    width: 610px;
+    width: min(680px, 48vw);
     max-width: calc(100vw - 32px);
     border-radius: 18px;
     border: 1.5px solid #cbd5e1;
     box-shadow: 0 20px 48px -6px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(6, 78, 59, 0.14);
     background: #f8fafc;
+  }
+  body.has-quickview-open .main-wrapper {
+    padding-right: calc(min(680px, 48vw) + 24px);
+  }
+  body.has-quickview-open .order-status-badge,
+  body.has-quickview-open .badge-status {
+    font-size: 0.72rem;
+    padding: 0.25em 0.5em;
   }
 }
 

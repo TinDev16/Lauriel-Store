@@ -3,6 +3,7 @@ package com.lauriel.store.controller.web;
 import com.lauriel.store.dto.request.*;
 import com.lauriel.store.entity.enums.ActiveStatus;
 import com.lauriel.store.service.OrderPromotionService;
+import com.lauriel.store.service.PromotionCampaignService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,9 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class WebOrderPromotionController {
 
     private final OrderPromotionService service;
+    private final PromotionCampaignService campaignService;
 
-    public WebOrderPromotionController(OrderPromotionService service) {
+    public WebOrderPromotionController(OrderPromotionService service, PromotionCampaignService campaignService) {
         this.service = service;
+        this.campaignService = campaignService;
     }
 
     @GetMapping
@@ -38,7 +41,7 @@ public class WebOrderPromotionController {
     }
 
     @GetMapping("/new")
-    public String create(Model m) {
+    public String create(@RequestParam(required = false) Long campaignId, Model m) {
         m.addAttribute(
             "form",
             new OrderPromotionRequest(
@@ -52,6 +55,7 @@ public class WebOrderPromotionController {
                 ActiveStatus.ACTIVE
             )
         );
+        m.addAttribute("selectedCampaignId", campaignId);
         return form(m, null);
     }
 
@@ -71,6 +75,7 @@ public class WebOrderPromotionController {
                 v.status()
             )
         );
+        m.addAttribute("selectedCampaignId", campaignService.getOrderPromotionCampaignId(id));
         return form(m, id);
     }
 
@@ -78,11 +83,20 @@ public class WebOrderPromotionController {
     public String create(
         @Valid @ModelAttribute("form") OrderPromotionRequest r,
         BindingResult e,
+        @RequestParam(required = false) Long campaignId,
         Model m,
         RedirectAttributes f
     ) {
-        if (!WebActions.save(() -> service.create(r), e)) return form(m, null);
-        return WebActions.saved("/admin/promotions/overview?tab=order-promotions", f);
+        var holder = new com.lauriel.store.dto.response.OrderPromotionResponse[1];
+        if (!WebActions.save(() -> { holder[0] = service.create(r); }, e)) {
+            m.addAttribute("selectedCampaignId", campaignId);
+            return form(m, null);
+        }
+        if (holder[0] != null && campaignId != null) {
+            campaignService.assignToOrderPromotion(holder[0].orderPromotionId(), campaignId);
+        }
+        String q = campaignId != null ? "&campaignId=" + campaignId : "";
+        return WebActions.saved("/admin/promotions/overview?tab=order-promotions" + q, f);
     }
 
     @PostMapping("/{id}")
@@ -90,14 +104,17 @@ public class WebOrderPromotionController {
         @PathVariable Long id,
         @Valid @ModelAttribute("form") OrderPromotionRequest r,
         BindingResult e,
+        @RequestParam(required = false) Long campaignId,
         Model m,
         RedirectAttributes f
     ) {
-        if (!WebActions.save(() -> service.update(id, r), e)) return form(
-            m,
-            id
-        );
-        return WebActions.saved("/admin/promotions/overview?tab=order-promotions", f);
+        if (!WebActions.save(() -> service.update(id, r), e)) {
+            m.addAttribute("selectedCampaignId", campaignId);
+            return form(m, id);
+        }
+        campaignService.assignToOrderPromotion(id, campaignId);
+        String q = campaignId != null ? "&campaignId=" + campaignId : "";
+        return WebActions.saved("/admin/promotions/overview?tab=order-promotions" + q, f);
     }
 
     @PostMapping("/{id}/status")

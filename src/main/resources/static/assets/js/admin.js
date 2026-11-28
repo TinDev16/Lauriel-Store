@@ -529,6 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!quickviewPanel) return;
     quickviewPanel.classList.remove('is-open');
     quickviewBackdrop?.classList.remove('show');
+    document.body.classList.remove('has-quickview-open');
     document.querySelectorAll('.quickview-row-active, .order-row-active, .receipt-row-active, .promotion-row-active')
       .forEach(r => r.classList.remove('quickview-row-active', 'order-row-active', 'receipt-row-active', 'promotion-row-active'));
     currentQuickviewUrl = null;
@@ -616,6 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncQuickviewTop(true);
     quickviewPanel.classList.add('is-open');
     quickviewBackdrop?.classList.add('show');
+    document.body.classList.add('has-quickview-open');
     requestAnimationFrame(() => syncQuickviewTop(true));
 
     if (quickviewTitle && title) quickviewTitle.textContent = title;

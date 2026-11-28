@@ -1,9 +1,5 @@
 <!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},${product.productName})}"><body><main class="container-xl store-page" th:attr="data-detail-product-id=${product.productId}">
 <div class="store-detail-nav">
-  <button type="button" class="store-back-button" data-store-back title="Quay lại trang trước" aria-label="Quay lại trang trước">
-    <i class="bi bi-arrow-left"></i>
-    <span>Quay lại</span>
-  </button>
   <nav class="store-breadcrumb"><a th:href="@{/shop}">Trang chủ</a><i class="bi bi-chevron-right"></i><a th:href="@{/shop/products}">Sản phẩm</a><i class="bi bi-chevron-right"></i><a th:href="@{/shop/products(categoryId=${product.category.categoryId})}" th:text="${product.category.categoryName}"></a><i class="bi bi-chevron-right"></i><span th:text="${product.productName}"></span></nav>
 </div>
 <div class="store-detail"><section class="store-gallery"><div class="store-main-image"><img data-main-image th:src="${!#lists.isEmpty(product.images)} ? ${product.images[0].url} : (${product.imgUrl != null} ? ${product.imgUrl} : @{/assets/images/product-placeholder.svg})" th:alt="${product.productName}"></div><div class="store-thumbnails"><button th:each="image:${product.images}" type="button" th:attr="data-gallery-image=${image.url}"><img th:src="${image.url}" th:alt="${product.productName}"></button></div></section>
@@ -13,6 +9,7 @@
 <div class="store-variant-meta"><span>Tồn kho: <strong data-stock>—</strong></span></div>
 <div class="store-quantity"><label>Số lượng</label><div><button type="button" data-qty-minus>−</button><input data-quantity type="number" min="1" value="1"><button type="button" data-qty-plus>+</button></div></div>
 <div class="store-purchase-actions"><form method="post" th:action="@{/shop/cart/add}" data-purchase-form><input type="hidden" name="productId" th:value="${product.productId}"><input type="hidden" name="variantId" data-variant-input><input type="hidden" name="quantity" data-quantity-input value="1"><button class="store-btn store-btn-outline" disabled data-purchase-button><i class="bi bi-bag-plus"></i> Thêm vào giỏ</button></form><form method="post" th:action="@{/shop/cart/buy-now}" data-purchase-form><input type="hidden" name="productId" th:value="${product.productId}"><input type="hidden" name="variantId" data-variant-input><input type="hidden" name="quantity" data-quantity-input value="1"><button class="store-btn store-btn-dark" disabled data-purchase-button>Mua ngay</button></form></div>
+<div class="mt-2"><button type="button" class="store-btn store-btn-outline w-100" data-store-back><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</button></div>
 <div hidden data-variants><span th:each="v:${product.variants}" class="store-variant-data" th:attr="data-id=${v.variantId},data-size=${v.size.sizeId},data-color=${v.color.colorId},data-stock=${v.quantity},data-price=${v.price},data-effective=${v.effectivePrice},data-promotion=${v.promotion != null ? v.promotion.promotionName : ''}"></span></div>
 </section></div>
 <section class="store-section store-related" th:if="${!#lists.isEmpty(related)}"><div class="store-section-heading"><div><span>GỢI Ý CHO BẠN</span><h2>Sản phẩm tương tự</h2></div></div><div class="store-product-grid"><th:block th:each="p:${related}"><div th:replace="~{store/fragments/product-card :: card(${p})}"></div></th:block></div></section>

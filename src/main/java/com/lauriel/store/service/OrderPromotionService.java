@@ -45,6 +45,18 @@ public class OrderPromotionService {
         ActiveStatus status,
         String timeFilter
     ) {
+        return list(page, size, keyword, status, timeFilter, null);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderPromotionResponse> list(
+        int page,
+        int size,
+        String keyword,
+        ActiveStatus status,
+        String timeFilter,
+        Long campaignId
+    ) {
         String term =
             keyword == null || keyword.isBlank()
                 ? null
@@ -57,6 +69,9 @@ public class OrderPromotionService {
                 b
             ) -> {
                 var p = new ArrayList<jakarta.persistence.criteria.Predicate>();
+                if (campaignId != null) p.add(
+                    b.equal(root.get("campaign").get("campaignId"), campaignId)
+                );
                 if (status != null) p.add(b.equal(root.get("status"), status));
                 if ("RUNNING".equalsIgnoreCase(timeFilter)) {
                     p.add(b.equal(root.get("status"), ActiveStatus.ACTIVE));

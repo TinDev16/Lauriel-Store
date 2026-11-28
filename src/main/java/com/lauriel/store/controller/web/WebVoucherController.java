@@ -2,6 +2,7 @@ package com.lauriel.store.controller.web;
 
 import com.lauriel.store.dto.request.*;
 import com.lauriel.store.entity.enums.*;
+import com.lauriel.store.service.PromotionCampaignService;
 import com.lauriel.store.service.VoucherService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -15,9 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class WebVoucherController {
 
     private final VoucherService vouchers;
+    private final PromotionCampaignService campaignService;
 
-    public WebVoucherController(VoucherService vouchers) {
+    public WebVoucherController(VoucherService vouchers, PromotionCampaignService campaignService) {
         this.vouchers = vouchers;
+        this.campaignService = campaignService;
     }
 
     @GetMapping
@@ -40,7 +43,7 @@ public class WebVoucherController {
     }
 
     @GetMapping("/new")
-    public String createForm(Model m) {
+    public String createForm(@RequestParam(required = false) Long campaignId, Model m) {
         m.addAttribute(
             "form",
             new VoucherRequest(
@@ -56,6 +59,7 @@ public class WebVoucherController {
                 ActiveStatus.ACTIVE
             )
         );
+        m.addAttribute("selectedCampaignId", campaignId);
         return form(m, null);
     }
 
@@ -77,6 +81,7 @@ public class WebVoucherController {
                 v.status()
             )
         );
+        m.addAttribute("selectedCampaignId", campaignService.getVoucherCampaignId(id));
         return form(m, id);
     }
 
@@ -84,11 +89,20 @@ public class WebVoucherController {
     public String create(
         @Valid @ModelAttribute("form") VoucherRequest f,
         BindingResult e,
+        @RequestParam(required = false) Long campaignId,
         Model m,
         RedirectAttributes flash
     ) {
-        if (!WebActions.save(() -> vouchers.create(f), e)) return form(m, null);
-        return WebActions.saved("/admin/promotions/overview?tab=vouchers", flash);
+        var holder = new com.lauriel.store.dto.response.VoucherResponse[1];
+        if (!WebActions.save(() -> { holder[0] = vouchers.create(f); }, e)) {
+            m.addAttribute("selectedCampaignId", campaignId);
+            return form(m, null);
+        }
+        if (holder[0] != null && campaignId != null) {
+            campaignService.assignToVoucher(holder[0].voucherId(), campaignId);
+        }
+        String q = campaignId != null ? "&campaignId=" + campaignId : "";
+        return WebActions.saved("/admin/promotions/overview?tab=vouchers" + q, flash);
     }
 
     @PostMapping("/{id}")
@@ -96,14 +110,17 @@ public class WebVoucherController {
         @PathVariable Long id,
         @Valid @ModelAttribute("form") VoucherRequest f,
         BindingResult e,
+        @RequestParam(required = false) Long campaignId,
         Model m,
         RedirectAttributes flash
     ) {
-        if (!WebActions.save(() -> vouchers.update(id, f), e)) return form(
-            m,
-            id
-        );
-        return WebActions.saved("/admin/promotions/overview?tab=vouchers", flash);
+        if (!WebActions.save(() -> vouchers.update(id, f), e)) {
+            m.addAttribute("selectedCampaignId", campaignId);
+            return form(m, id);
+        }
+        campaignService.assignToVoucher(id, campaignId);
+        String q = campaignId != null ? "&campaignId=" + campaignId : "";
+        return WebActions.saved("/admin/promotions/overview?tab=vouchers" + q, flash);
     }
 
     @PostMapping("/{id}/status")

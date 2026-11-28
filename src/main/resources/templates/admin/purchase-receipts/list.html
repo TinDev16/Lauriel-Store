@@ -81,13 +81,14 @@
         <div class="card">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
+                    <thead>
                         <tr>
                             <th>Mã phiếu</th>
                             <th>Nhà cung cấp</th>
                             <th>Thời gian</th>
                             <th>Người lập</th>
                             <th class="text-center">Số mặt hàng</th>
-                            <th>Trạng thái</th>
+                            <th class="text-center" style="width: 110px; max-width: 115px;">Trạng thái</th>
                             <th class="text-end">Tổng tiền</th>
                             <th class="text-center">Thao tác</th>
                         </tr>
@@ -112,7 +113,7 @@
         <td class="text-center">
             <span class="badge bg-light text-dark border" th:text="|${#lists.size(r.items)} mặt hàng|">0 mặt hàng</span>
         </td>
-        <td>
+        <td class="text-center text-nowrap" style="width: 110px; max-width: 115px;">
             <span class="badge-status"
                 th:classappend="${r.status.name() == 'COMPLETED'} ? 'badge-status-active' : (${r.status.name() == 'CANCELLED'} ? 'badge-status-inactive' : 'badge-status-warning')">
                 <i class="bi" th:classappend="${r.status.name() == 'COMPLETED'} ? 'bi-check-circle-fill' : (${r.status.name() == 'CANCELLED'} ? 'bi-x-circle-fill' : 'bi-clock-fill')"></i>

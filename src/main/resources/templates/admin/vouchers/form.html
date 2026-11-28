@@ -34,8 +34,9 @@
 </div>
 <div th:replace="~{fragments/fields :: status}">
 </div>
+<input type="hidden" name="campaignId" th:value="${selectedCampaignId}">
 <button class="btn btn-primary">Lưu</button>
-<a class="btn btn-outline-primary btn-sm" th:href="@{/admin/vouchers}">Quay lại</a>
+<a class="btn btn-outline-secondary" th:href="@{/admin/promotions/overview(tab='vouchers', campaignId=${selectedCampaignId})}">Quay lại</a>
 </form>
 </div>
 </div>

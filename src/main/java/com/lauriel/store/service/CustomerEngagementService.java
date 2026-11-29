@@ -64,7 +64,7 @@ public class CustomerEngagementService {
             normalized
                 .values()
                 .stream()
-                .anyMatch(quantity -> quantity <= 0 || quantity > 1_000_000)
+                .anyMatch(quantity -> quantity <= 0)
         ) {
             throw new BadRequestException(
                 "Số lượng sản phẩm trong giỏ không hợp lệ."

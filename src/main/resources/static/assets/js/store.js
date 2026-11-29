@@ -517,8 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const stepper = plusBtn.closest('.store-card-qty-stepper');
       const input = stepper?.querySelector('[data-card-qty-input]');
       if (input) {
-        const maximum = Number(input.max || 1000000);
-        input.value = Math.min(maximum, Number(input.value || 1) + 1);
+        input.value = Math.max(1, Number(input.value || 1) + 1);
       }
       return;
     }

@@ -305,21 +305,26 @@
                         <div id="subFilterMonth" class="d-flex align-items-center gap-1"
                             style="display: none !important;">
                             <label class="small text-secondary fw-semibold text-nowrap mb-0">Chọn Tháng:</label>
-                            <select class="form-select form-select-sm rounded-2" id="selectMonth" style="width: 170px;"
+                            <select class="form-select form-select-sm rounded-2" id="selectMonth" style="width: 195px;"
                                 onchange="applyMonthSelection(this.value)">
-                                <option value="">Xem tất cả 12 tháng</option>
-                                <option value="1">Tháng 01</option>
-                                <option value="2">Tháng 02</option>
-                                <option value="3">Tháng 03</option>
-                                <option value="4">Tháng 04</option>
-                                <option value="5">Tháng 05</option>
-                                <option value="6">Tháng 06</option>
-                                <option value="7">Tháng 07</option>
-                                <option value="8">Tháng 08</option>
-                                <option value="9">Tháng 09</option>
-                                <option value="10">Tháng 10</option>
-                                <option value="11">Tháng 11</option>
-                                <option value="12">Tháng 12</option>
+                                <option value="">12 tháng (T1 - T12)</option>
+                                <option value="span3">3 tháng (T1 - T3)</option>
+                                <option value="span6">6 tháng (T1 - T6)</option>
+                                <option value="span9">9 tháng (T1 - T9)</option>
+                                <optgroup label="Từng tháng">
+                                    <option value="1">Tháng 01</option>
+                                    <option value="2">Tháng 02</option>
+                                    <option value="3">Tháng 03</option>
+                                    <option value="4">Tháng 04</option>
+                                    <option value="5">Tháng 05</option>
+                                    <option value="6">Tháng 06</option>
+                                    <option value="7">Tháng 07</option>
+                                    <option value="8">Tháng 08</option>
+                                    <option value="9">Tháng 09</option>
+                                    <option value="10">Tháng 10</option>
+                                    <option value="11">Tháng 11</option>
+                                    <option value="12">Tháng 12</option>
+                                </optgroup>
                             </select>
                         </div>
 
@@ -595,10 +600,15 @@
                             style="display: none !important;">
                             <label class="small text-secondary fw-semibold text-nowrap mb-0">Chọn Tháng:</label>
                             <select class="form-select form-select-sm rounded-2" id="selectCustMonth"
-                                style="width: 170px;" onchange="applySectionMonth('cust', this.value, true)">
-                                <option value="">Xem tất cả 12 tháng</option>
-                                <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
-                                    th:text="|Tháng ${#numbers.formatInteger(m,2)}|"></option>
+                                style="width: 195px;" onchange="applySectionMonth('cust', this.value, true)">
+                                <option value="">12 tháng (T1 - T12)</option>
+                                <option value="span3">3 tháng (T1 - T3)</option>
+                                <option value="span6">6 tháng (T1 - T6)</option>
+                                <option value="span9">9 tháng (T1 - T9)</option>
+                                <optgroup label="Từng tháng">
+                                    <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
+                                        th:text="|Tháng ${#numbers.formatInteger(m,2)}|"></option>
+                                </optgroup>
                             </select>
                         </div>
 
@@ -729,7 +739,7 @@
                         </table>
                     </div>
 
-                    <!-- Bảng Khách hàng: Ma trận 12 Tháng (khi xem tất cả 12 tháng) -->
+                    <!-- Bảng Khách hàng: Ma trận Tháng (3 / 6 / 9 / 12 tháng) -->
                     <div class="stats-table-scroll" th:if="${custData != null and custData.monthMatrixMode}">
                         <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.85rem;">
                             <thead>
@@ -738,7 +748,7 @@
                                     <th style="width: 75px;">Mã KH</th>
                                     <th style="min-width: 150px;">Khách hàng</th>
                                     <th class="text-end" style="min-width: 110px;"
-                                        th:each="m : ${#numbers.sequence(1,12)}" th:text="|T${m}|">T1</th>
+                                        th:each="m : ${#numbers.sequence(1, custData.monthCount)}" th:text="|T${m}|">T1</th>
                                     <th class="text-end quarter-total-col" style="min-width: 145px;">Tổng tiền HĐ</th>
                                     <th class="text-center" style="width: 75px;">Xem đơn</th>
                                 </tr>
@@ -748,7 +758,7 @@
                                     <td class="text-center text-muted" th:text="${iter.count}">1</td>
                                     <td><code class="fw-bold text-dark" th:text="|#${c.customerId}|">#1</code></td>
                                     <td><strong class="text-dark" th:text="${c.customerName}">Tên KH</strong></td>
-                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0,11)}">
+                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0, custData.monthCount - 1)}">
                                         <span class="fw-semibold text-dark"
                                             th:text="${@view.money(c.monthRevenues[idx])}">0 ₫</span>
                                         <small class="text-muted d-block" th:if="${c.monthOrders[idx] > 0}"
@@ -769,7 +779,7 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(custData.monthMatrix)}">
-                                    <td colspan="17" class="text-center py-4 text-muted">
+                                    <td th:colspan="${custData.monthCount + 5}" class="text-center py-4 text-muted">
                                         <i class="bi bi-people fs-4 d-block mb-1"></i>Chưa có dữ liệu hóa đơn của khách
                                         hàng trong năm <span th:text="${custData.year}">2026</span>.
                                     </td>
@@ -779,8 +789,8 @@
                                 th:if="${!#lists.isEmpty(custData.monthMatrix)}" th:with="tot=${custData.monthTotals}">
                                 <tr>
                                     <td colspan="3" class="text-uppercase text-dark"><i
-                                            class="bi bi-people-fill me-1"></i>TỔNG CỘNG 12 THÁNG</td>
-                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0,11)}">
+                                            class="bi bi-people-fill me-1"></i><span th:text="|TỔNG CỘNG ${custData.monthCount} THÁNG|">TỔNG CỘNG 12 THÁNG</span></td>
+                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0, custData.monthCount - 1)}">
                                         <span class="text-dark" th:text="${@view.money(tot.monthRevenues[idx])}">0
                                             ₫</span>
                                         <small class="text-muted d-block"
@@ -989,10 +999,15 @@
                             style="display: none !important;">
                             <label class="small text-secondary fw-semibold text-nowrap mb-0">Chọn Tháng:</label>
                             <select class="form-select form-select-sm rounded-2" id="selectProdMonth"
-                                style="width: 170px;" onchange="applySectionMonth('prod', this.value, true)">
-                                <option value="">Xem tất cả 12 tháng</option>
-                                <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
-                                    th:text="|Tháng ${#numbers.formatInteger(m,2)}|"></option>
+                                style="width: 195px;" onchange="applySectionMonth('prod', this.value, true)">
+                                <option value="">12 tháng (T1 - T12)</option>
+                                <option value="span3">3 tháng (T1 - T3)</option>
+                                <option value="span6">6 tháng (T1 - T6)</option>
+                                <option value="span9">9 tháng (T1 - T9)</option>
+                                <optgroup label="Từng tháng">
+                                    <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
+                                        th:text="|Tháng ${#numbers.formatInteger(m,2)}|"></option>
+                                </optgroup>
                             </select>
                         </div>
 
@@ -1118,7 +1133,7 @@
                         </table>
                     </div>
 
-                    <!-- Bảng Sản phẩm: Ma trận 12 Tháng (khi xem tất cả 12 tháng) -->
+                    <!-- Bảng Sản phẩm: Ma trận Tháng (3 / 6 / 9 / 12 tháng) -->
                     <div class="stats-table-scroll" th:if="${prodData != null and prodData.monthMatrixMode}">
                         <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.85rem;">
                             <thead>
@@ -1128,8 +1143,9 @@
                                     <th style="min-width: 220px;">Tên sản phẩm</th>
                                     <th style="width: 95px; max-width: 105px;">Danh mục</th>
                                     <th class="text-end" style="min-width: 110px;"
-                                        th:each="m : ${#numbers.sequence(1,12)}" th:text="|T${m}|">T1</th>
-                                    <th class="text-end quarter-total-col" style="min-width: 145px;">Tổng cả năm</th>
+                                        th:each="m : ${#numbers.sequence(1, prodData.monthCount)}" th:text="|T${m}|">T1</th>
+                                    <th class="text-end quarter-total-col" style="min-width: 145px;"
+                                        th:text="${prodData.monthCount == 12 ? 'Tổng cả năm' : 'Tổng ' + prodData.monthCount + ' tháng'}">Tổng cả năm</th>
                                     <th class="text-center" style="width: 75px;">Chi tiết</th>
                                 </tr>
                             </thead>
@@ -1142,7 +1158,7 @@
                                             class="badge bg-light text-secondary border fw-normal text-truncate d-inline-block"
                                             style="max-width: 92px;" th:title="${p.categoryName}"
                                             th:text="${p.categoryName}">Danh mục</span></td>
-                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0,11)}">
+                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0, prodData.monthCount - 1)}">
                                         <span class="fw-semibold text-dark"
                                             th:text="${@view.money(p.monthRevenues[idx])}">0 ₫</span>
                                         <small class="text-muted d-block" th:if="${p.monthQuantities[idx] > 0}"
@@ -1163,7 +1179,7 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(prodData.monthMatrix)}">
-                                    <td colspan="18" class="text-center py-4 text-muted">
+                                    <td th:colspan="${prodData.monthCount + 6}" class="text-center py-4 text-muted">
                                         <i class="bi bi-box-seam fs-4 d-block mb-1"></i>Chưa có dữ liệu bán hàng của sản
                                         phẩm trong năm <span th:text="${prodData.year}">2026</span>.
                                     </td>
@@ -1173,8 +1189,8 @@
                                 th:if="${!#lists.isEmpty(prodData.monthMatrix)}" th:with="tot=${prodData.monthTotals}">
                                 <tr>
                                     <td colspan="4" class="text-uppercase text-dark"><i
-                                            class="bi bi-calculator me-1"></i>TỔNG CỘNG 12 THÁNG</td>
-                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0,11)}">
+                                            class="bi bi-calculator me-1"></i><span th:text="|TỔNG CỘNG ${prodData.monthCount} THÁNG|">TỔNG CỘNG 12 THÁNG</span></td>
+                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0, prodData.monthCount - 1)}">
                                         <span class="text-dark" th:text="${@view.money(tot.monthRevenues[idx])}">0
                                             ₫</span>
                                         <small class="text-muted d-block"
@@ -1443,6 +1459,12 @@
                 if (!m) {
                     document.getElementById(cfg.fromId).value = `${year}-01-01`;
                     document.getElementById(cfg.toId).value = `${year}-12-31`;
+                } else if (m.startsWith('span')) {
+                    const spanEnd = parseInt(m.replace('span', ''), 10);
+                    const mm = String(spanEnd).padStart(2, '0');
+                    const lastDay = new Date(year, spanEnd, 0).getDate();
+                    document.getElementById(cfg.fromId).value = `${year}-01-01`;
+                    document.getElementById(cfg.toId).value = `${year}-${mm}-${String(lastDay).padStart(2, '0')}`;
                 } else {
                     const monthNum = parseInt(m, 10);
                     const mm = String(monthNum).padStart(2, '0');
@@ -1502,13 +1524,19 @@
                     if (fromVal && toVal) {
                         const partsF = fromVal.split('-');
                         const partsT = toVal.split('-');
-                        if (partsF.length === 3 && partsT.length === 3 && partsF[0] === partsT[0] && partsF[1] === partsT[1]) {
-                            const sm = document.getElementById(cfg.monthSelectId);
-                            if (sm) sm.value = String(parseInt(partsF[1], 10));
-                        }
                         if (partsF.length === 3 && partsT.length === 3 && partsF[0] === partsT[0]) {
                             const mStart = parseInt(partsF[1], 10);
                             const mEnd = parseInt(partsT[1], 10);
+                            const sm = document.getElementById(cfg.monthSelectId);
+                            if (sm) {
+                                if (mStart === mEnd) {
+                                    sm.value = String(mStart);
+                                } else if (mStart === 1 && parseInt(partsF[2], 10) === 1 && (mEnd === 3 || mEnd === 6 || mEnd === 9)) {
+                                    sm.value = 'span' + mEnd;
+                                } else {
+                                    sm.value = '';
+                                }
+                            }
                             const sq = document.getElementById(cfg.quarterSelectId);
                             if (sq) {
                                 if (mStart === 1 && mEnd === 3) sq.value = '1';
@@ -1665,7 +1693,82 @@
                     });
                 }
 
-                // Helper vẽ biểu đồ thanh ngang Top 10 cho Mục II & III
+                // Bảng màu phân biệt cho các cột Top 5 / Top 10 / Tất cả trên biểu đồ nhiều kỳ (4 Quý hoặc 3/6/9/12 Tháng)
+                const SERIES_PALETTE = [
+                    '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+                    '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6',
+                    '#6366f1', '#eab308', '#dc2626', '#0ea5e9', '#a855f7'
+                ];
+
+                function renderPeriodComparisonBar(canvasId, periodLabels, rows, nameFn, revSeriesFn, extraSeriesFn) {
+                    const el = document.getElementById(canvasId);
+                    if (!el) return;
+                    const datasets = (rows || []).map((r, idx) => {
+                        const color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
+                        const labelName = nameFn(r) || `#${idx + 1}`;
+                        return {
+                            label: labelName.length > 18 ? labelName.slice(0, 16) + '…' : labelName,
+                            fullLabel: labelName,
+                            data: revSeriesFn(r).map(v => Number(v || 0)),
+                            extras: extraSeriesFn(r),
+                            backgroundColor: color,
+                            borderRadius: 3,
+                            barPercentage: 0.88,
+                            categoryPercentage: 0.82,
+                            minBarLength: ctx => ((ctx.raw || 0) > 0 ? 4 : 0)
+                        };
+                    });
+                    new Chart(el, {
+                        type: 'bar',
+                        data: { labels: periodLabels, datasets },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: {
+                                legend: {
+                                    display: datasets.length > 0 && datasets.length <= 15,
+                                    position: 'bottom',
+                                    labels: {
+                                        boxWidth: 10,
+                                        boxHeight: 10,
+                                        usePointStyle: true,
+                                        pointStyle: 'circle',
+                                        padding: 8,
+                                        font: { size: 10, weight: '600' }
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(15, 23, 42, 0.94)',
+                                    padding: 10,
+                                    cornerRadius: 8,
+                                    callbacks: {
+                                        title: items => items.length ? periodLabels[items[0].dataIndex] : '',
+                                        label: c => {
+                                            const ds = c.dataset;
+                                            const extra = ds.extras && ds.extras[c.dataIndex] ? ` (${ds.extras[c.dataIndex]})` : '';
+                                            return ` ${ds.fullLabel || ds.label}: ${vndFmt.format(c.parsed.y)}${extra}`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { font: { size: 11, weight: '700' }, color: '#1e293b' }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    grace: '8%',
+                                    ticks: { callback: shortMoney, font: { size: 11 }, color: '#64748b' },
+                                    grid: { color: 'rgba(148, 163, 184, 0.16)' }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Helper vẽ biểu đồ cột đơn cho chế độ 1 kỳ (Tháng cụ thể / Quý cụ thể / Năm / Khoảng ngày)
                 function renderTop10Bar(canvasId, labels, values, extraLabels, colorHex, seriesLabel) {
                     const el = document.getElementById(canvasId);
                     if (!el) return;
@@ -1709,26 +1812,70 @@
                     });
                 }
 
-                // 2. Biểu đồ Mục II: So sánh Top 10 Khách hàng
+                // 2. Biểu đồ Mục II: Khách hàng (4 Quý, 3/6/9/12 Tháng, hoặc 1 kỳ)
                 const custData = /*[[${custData}]]*/ null;
                 if (custData) {
-                    const rows = custData.singlePeriod ? (custData.periodRows || [])
-                        : (custData.monthMatrixMode ? (custData.monthMatrix || []) : (custData.matrix || []));
-                    const labels = rows.map(r => r.customerName);
-                    const values = rows.map(r => Number(custData.singlePeriod ? (r.totalSpent || 0) : (r.totalRevenue || 0)));
-                    const extras = rows.map(r => (custData.singlePeriod ? r.deliveredOrders : r.totalOrders) + ' đơn');
-                    renderTop10Bar('sec2ComparisonChart', labels, values, extras, '#1e293b', 'Tổng tiền HĐ');
+                    if (!custData.singlePeriod && !custData.monthMatrixMode) {
+                        const rows = custData.matrix || [];
+                        renderPeriodComparisonBar(
+                            'sec2ComparisonChart',
+                            ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'],
+                            rows,
+                            r => r.customerName,
+                            r => [r.q1Revenue, r.q2Revenue, r.q3Revenue, r.q4Revenue],
+                            r => [(r.q1Orders || 0) + ' đơn', (r.q2Orders || 0) + ' đơn', (r.q3Orders || 0) + ' đơn', (r.q4Orders || 0) + ' đơn']
+                        );
+                    } else if (custData.monthMatrixMode) {
+                        const cnt = Number(custData.monthCount || 12);
+                        const mLabels = Array.from({ length: cnt }, (_, i) => `T${i + 1}`);
+                        renderPeriodComparisonBar(
+                            'sec2ComparisonChart',
+                            mLabels,
+                            custData.monthMatrix || [],
+                            r => r.customerName,
+                            r => (r.monthRevenues || []).slice(0, cnt),
+                            r => (r.monthOrders || []).slice(0, cnt).map(o => `${o || 0} đơn`)
+                        );
+                    } else {
+                        const rows = custData.periodRows || [];
+                        const labels = rows.map(r => r.customerName);
+                        const values = rows.map(r => Number(r.totalSpent || 0));
+                        const extras = rows.map(r => (r.deliveredOrders || 0) + ' đơn');
+                        renderTop10Bar('sec2ComparisonChart', labels, values, extras, '#1e293b', 'Tổng tiền HĐ');
+                    }
                 }
 
-                // 3. Biểu đồ Mục III: So sánh Sản phẩm
+                // 3. Biểu đồ Mục III: Sản phẩm (4 Quý, 3/6/9/12 Tháng, hoặc 1 kỳ)
                 const prodData = /*[[${prodData}]]*/ null;
                 if (prodData) {
-                    const rows = prodData.singlePeriod ? (prodData.periodRows || [])
-                        : (prodData.monthMatrixMode ? (prodData.monthMatrix || []) : (prodData.matrix || []));
-                    const labels = rows.map(r => r.productName);
-                    const values = rows.map(r => Number(r.totalRevenue || 0));
-                    const extras = rows.map(r => 'SL: ' + (r.totalQuantity || 0));
-                    renderTop10Bar('sec3ComparisonChart', labels, values, extras, '#334155', 'Doanh thu');
+                    if (!prodData.singlePeriod && !prodData.monthMatrixMode) {
+                        const rows = prodData.matrix || [];
+                        renderPeriodComparisonBar(
+                            'sec3ComparisonChart',
+                            ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'],
+                            rows,
+                            r => r.productName,
+                            r => [r.q1Revenue, r.q2Revenue, r.q3Revenue, r.q4Revenue],
+                            r => ['SL: ' + (r.q1Quantity || 0), 'SL: ' + (r.q2Quantity || 0), 'SL: ' + (r.q3Quantity || 0), 'SL: ' + (r.q4Quantity || 0)]
+                        );
+                    } else if (prodData.monthMatrixMode) {
+                        const cnt = Number(prodData.monthCount || 12);
+                        const mLabels = Array.from({ length: cnt }, (_, i) => `T${i + 1}`);
+                        renderPeriodComparisonBar(
+                            'sec3ComparisonChart',
+                            mLabels,
+                            prodData.monthMatrix || [],
+                            r => r.productName,
+                            r => (r.monthRevenues || []).slice(0, cnt),
+                            r => (r.monthQuantities || []).slice(0, cnt).map(q => `SL: ${q || 0}`)
+                        );
+                    } else {
+                        const rows = prodData.periodRows || [];
+                        const labels = rows.map(r => r.productName);
+                        const values = rows.map(r => Number(r.totalRevenue || 0));
+                        const extras = rows.map(r => 'SL: ' + (r.totalQuantity || 0));
+                        renderTop10Bar('sec3ComparisonChart', labels, values, extras, '#334155', 'Doanh thu');
+                    }
                 }
             })();
         </script>

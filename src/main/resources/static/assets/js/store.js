@@ -44,8 +44,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return Math.max(minimum, Math.min(maximum, Math.trunc(current)));
     };
     const submitUpdate = async () => {
+      const rawCurrent = Number(input.value);
+      const maximum = Number(input.max || Number.MAX_SAFE_INTEGER);
       const quantity = normalizedQuantity();
       if (quantity === null) return;
+      if (Number.isFinite(rawCurrent) && Math.trunc(rawCurrent) > maximum && typeof showStoreToast === 'function') {
+        showStoreToast(`Số lượng vượt tồn kho, đã điều chỉnh về tối đa ${new Intl.NumberFormat('vi-VN').format(maximum)} sản phẩm.`, 'error', 2500);
+      }
       input.value = quantity;
       if (String(quantity) === input.dataset.originalQuantity || form.dataset.submitting === 'true') return;
 
@@ -79,7 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (sumSub && data.cartSubtotalFormatted) sumSub.textContent = data.cartSubtotalFormatted;
 
           const totalQtyEl = document.querySelector('[data-cart-total-qty]');
-          if (totalQtyEl && data.cartCount !== undefined) totalQtyEl.textContent = `${data.cartCount} sản phẩm`;
+          if (totalQtyEl && data.cartCount !== undefined) {
+            totalQtyEl.textContent = `${new Intl.NumberFormat('vi-VN').format(data.cartCount)} sản phẩm`;
+          }
 
           if (data.cartCount !== undefined) updateStoreCartBadge(data.cartCount);
 
@@ -396,16 +403,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Header cart badge update
   function updateStoreCartBadge(count) {
+    const badgeText = count > 999 ? '999+' : String(count);
+    const badgeTitle = `${new Intl.NumberFormat('vi-VN').format(count)} sản phẩm`;
     let badge = document.querySelector('.store-cart-badge');
     if (badge) {
-      badge.textContent = count;
+      badge.textContent = badgeText;
+      badge.title = badgeTitle;
       badge.style.display = count > 0 ? '' : 'none';
     } else if (count > 0) {
       const cartLink = document.querySelector('a[href="/shop/cart"]');
       if (cartLink) {
         badge = document.createElement('span');
         badge.className = 'store-cart-badge';
-        badge.textContent = count;
+        badge.textContent = badgeText;
+        badge.title = badgeTitle;
         cartLink.appendChild(badge);
       }
     }
@@ -506,7 +517,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const stepper = plusBtn.closest('.store-card-qty-stepper');
       const input = stepper?.querySelector('[data-card-qty-input]');
       if (input) {
-        input.value = Math.min(999, Number(input.value || 1) + 1);
+        const maximum = Number(input.max || 1000000);
+        input.value = Math.min(maximum, Number(input.value || 1) + 1);
       }
       return;
     }

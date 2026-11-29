@@ -58,7 +58,7 @@ public final class Formatters {
         if (raw == null) return "—";
         switch (raw) {
             case "ADMIN":
-                return "Quản trị viên";
+                return "Quản lý";
             case "STAFF":
                 return "Nhân viên";
             case "CUSTOMER":

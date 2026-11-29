@@ -6,5 +6,5 @@ import jakarta.validation.constraints.Positive;
 
 public record CartItemForm(
     @Positive Long variantId,
-    @NotNull @Positive @Max(1000) Integer quantity
+    @NotNull @Positive @Max(1_000_000) Integer quantity
 ) {}

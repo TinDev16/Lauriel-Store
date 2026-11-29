@@ -19,7 +19,7 @@
       <div class="store-card-action-bar" th:if="${!product.outOfStock}">
         <div class="store-card-qty-stepper">
           <button type="button" class="btn-card-qty" data-card-qty-minus aria-label="Giảm số lượng">−</button>
-          <input type="number" class="input-card-qty" data-card-qty-input value="1" min="1" max="999" aria-label="Số lượng">
+          <input type="number" class="input-card-qty" data-card-qty-input value="1" min="1" max="1000000" aria-label="Số lượng">
           <button type="button" class="btn-card-qty" data-card-qty-plus aria-label="Tăng số lượng">+</button>
         </div>
         <button type="button" class="store-btn-card store-btn-card-cart" data-card-add-cart th:data-product-id="${product.productId}" title="Thêm vào giỏ hàng" aria-label="Thêm vào giỏ hàng">

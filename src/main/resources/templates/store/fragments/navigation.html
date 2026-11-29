@@ -28,7 +28,9 @@
     </a>
     <a class="store-action-link" th:href="@{/shop/cart}" aria-label="Giỏ hàng" title="Giỏ hàng">
       <i class="bi bi-bag" aria-hidden="true"></i>
-      <span class="store-cart-badge" th:if="${cartCount > 0}" th:text="${cartCount}">0</span>
+      <span class="store-cart-badge" th:if="${cartCount > 0}"
+            th:text="${cartCount > 999 ? '999+' : cartCount}"
+            th:title="|${@view.number(cartCount)} sản phẩm|">0</span>
     </a>
     <a class="store-action-link" th:if="${storeLoggedIn}" th:href="@{/shop/profile}"
        aria-label="Tài khoản" title="Tài khoản"><i class="bi bi-person" aria-hidden="true"></i></a>

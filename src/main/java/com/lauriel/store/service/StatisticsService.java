@@ -613,6 +613,7 @@ public class StatisticsService {
         boolean singlePeriod,
         boolean monthMatrixMode,
         String label,
+        String limit,
         List<StatisticsReport.CustomerQuarterMatrix> matrix,
         StatisticsReport.CustomerQuarterTotals matrixTotals,
         List<StatisticsRepository.CustomerMonthMatrix> monthMatrix,
@@ -630,6 +631,7 @@ public class StatisticsService {
         boolean singlePeriod,
         boolean monthMatrixMode,
         String label,
+        String limit,
         List<StatisticsReport.ProductQuarterMatrix> matrix,
         StatisticsReport.ProductQuarterTotals matrixTotals,
         List<StatisticsRepository.ProductMonthMatrix> monthMatrix,
@@ -649,6 +651,22 @@ public class StatisticsService {
         String label
     ) {}
 
+    private static String normalizeSectionLimit(String limit) {
+        if (limit == null) return "TOP10";
+        String upper = limit.trim().toUpperCase(Locale.ROOT);
+        return switch (upper) {
+            case "TOP5", "5" -> "TOP5";
+            case "ALL" -> "ALL";
+            default -> "TOP10";
+        };
+    }
+
+    private static <T> List<T> limitRows(List<T> rows, String normLimit) {
+        if ("TOP5".equals(normLimit)) return rows.stream().limit(5).toList();
+        if ("TOP10".equals(normLimit)) return rows.stream().limit(10).toList();
+        return rows;
+    }
+
     @Transactional(readOnly = true)
     public CustomerSectionData customerSection(
         String mode,
@@ -656,34 +674,50 @@ public class StatisticsService {
         LocalDate fromDate,
         LocalDate toDate
     ) {
+        return customerSection(mode, year, fromDate, toDate, "TOP10");
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerSectionData customerSection(
+        String mode,
+        Integer year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        String limit
+    ) {
+        String normLimit = normalizeSectionLimit(limit);
         SectionPeriod p = resolveSectionPeriod(mode, year, fromDate, toDate);
         if (!p.singlePeriod()) {
             if (p.monthMatrixMode()) {
-                var mMatrix = repository.customerMonthMatrix(p.year()).stream().limit(10).toList();
+                var mMatrix = limitRows(repository.customerMonthMatrix(p.year()), normLimit);
                 var mTotals = repository.calculateCustomerMonthTotals(mMatrix);
                 return new CustomerSectionData(
-                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(),
+                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(), normLimit,
                     List.of(), null, mMatrix, mTotals, List.of(), 0L, BigDecimal.ZERO
                 );
             }
-            var matrix = repository.customerQuarterMatrix(p.year()).stream().limit(10).toList();
+            var matrix = limitRows(repository.customerQuarterMatrix(p.year()), normLimit);
             var totals = repository.calculateCustomerQuarterTotals(matrix);
             return new CustomerSectionData(
-                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(),
+                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(), normLimit,
                 matrix, totals, List.of(), null, List.of(), 0L, BigDecimal.ZERO
             );
         }
-        var rows = repository.customerSpendings(
-            p.fromDate().atStartOfDay(),
-            p.toDate().plusDays(1).atStartOfDay(),
-            200
-        ).stream().filter(r -> r.deliveredOrders() > 0).limit(10).toList();
+        int fetchLimit = "ALL".equals(normLimit) ? 1000 : ("TOP5".equals(normLimit) ? 50 : 100);
+        var rows = limitRows(
+            repository.customerSpendings(
+                p.fromDate().atStartOfDay(),
+                p.toDate().plusDays(1).atStartOfDay(),
+                fetchLimit
+            ).stream().filter(r -> r.deliveredOrders() > 0).toList(),
+            normLimit
+        );
         long totalOrders = rows.stream().mapToLong(StatisticsReport.CustomerSpendingSummary::deliveredOrders).sum();
         BigDecimal totalSpent = rows.stream()
             .map(StatisticsReport.CustomerSpendingSummary::totalSpent)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new CustomerSectionData(
-            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, p.label(),
+            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, p.label(), normLimit,
             List.of(), null, List.of(), null, rows, totalOrders, totalSpent
         );
     }
@@ -696,34 +730,50 @@ public class StatisticsService {
         LocalDate toDate,
         Long categoryId
     ) {
+        return productSection(mode, year, fromDate, toDate, categoryId, "TOP10");
+    }
+
+    @Transactional(readOnly = true)
+    public ProductSectionData productSection(
+        String mode,
+        Integer year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        Long categoryId,
+        String limit
+    ) {
+        String normLimit = normalizeSectionLimit(limit);
         SectionPeriod p = resolveSectionPeriod(mode, year, fromDate, toDate);
         if (!p.singlePeriod()) {
             if (p.monthMatrixMode()) {
-                var mMatrix = repository.productMonthMatrix(p.year(), categoryId);
+                var mMatrix = limitRows(repository.productMonthMatrix(p.year(), categoryId), normLimit);
                 var mTotals = repository.calculateProductMonthTotals(mMatrix);
                 return new ProductSectionData(
-                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(),
+                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.label(), normLimit,
                     List.of(), null, mMatrix, mTotals, List.of(), 0L, BigDecimal.ZERO
                 );
             }
-            var matrix = repository.productQuarterMatrix(p.year(), categoryId);
+            var matrix = limitRows(repository.productQuarterMatrix(p.year(), categoryId), normLimit);
             var totals = repository.calculateProductQuarterTotals(matrix);
             return new ProductSectionData(
-                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(),
+                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, p.label(), normLimit,
                 matrix, totals, List.of(), null, List.of(), 0L, BigDecimal.ZERO
             );
         }
-        var rows = repository.productPeriodSummary(
-            p.fromDate().atStartOfDay(),
-            p.toDate().plusDays(1).atStartOfDay(),
-            categoryId
+        var rows = limitRows(
+            repository.productPeriodSummary(
+                p.fromDate().atStartOfDay(),
+                p.toDate().plusDays(1).atStartOfDay(),
+                categoryId
+            ),
+            normLimit
         );
         long totalQty = rows.stream().mapToLong(StatisticsReport.ProductQuarterMatrix::totalQuantity).sum();
         BigDecimal totalRev = rows.stream()
             .map(StatisticsReport.ProductQuarterMatrix::totalRevenue)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new ProductSectionData(
-            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, p.label(),
+            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, p.label(), normLimit,
             List.of(), null, List.of(), null, rows, totalQty, totalRev
         );
     }

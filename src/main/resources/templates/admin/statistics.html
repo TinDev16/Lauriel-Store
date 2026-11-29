@@ -490,14 +490,12 @@
             <!-- Section Header -->
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-3 border-bottom">
                 <div class="d-flex align-items-center gap-2"
-                    th:with="custLimText=${custData != null and custData.limit == 'TOP5' ? 'Top 5' : (custData != null and custData.limit == 'ALL' ? 'Tất cả' : 'Top 10')}">
+                     th:with="custLimText=${custData != null and custData.limit == 'TOP5' ? 'Top 5' : (custData != null and custData.limit == 'ALL' ? 'Tất cả' : 'Top 10')}">
                     <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small fw-bold">MỤC II</span>
                     <div>
-                        <h2 class="h5 mb-0 fw-bold text-dark"
-                            th:text="|Thống kê ${custLimText} Khách hàng theo tổng tiền hóa đơn|">Thống kê Top 10 Khách
-                            hàng theo tổng tiền hóa đơn</h2>
-                        <small class="text-muted"><span th:text="|${custLimText} khách hàng chi tiêu cao nhất|"></span>
-                            — <span class="fw-semibold text-dark"
+                        <h2 class="h5 mb-0 fw-bold text-dark" th:text="|Thống kê ${custLimText} Khách hàng theo tổng tiền hóa đơn|">Thống kê Top 10 Khách hàng theo tổng tiền hóa đơn</h2>
+                        <small class="text-muted"><span th:text="|${custLimText} khách hàng chi tiêu cao nhất|"></span> — <span
+                                class="fw-semibold text-dark"
                                 th:text="${custData != null ? custData.label : ''}"></span></small>
                     </div>
                 </div>
@@ -858,8 +856,7 @@
                     <div class="stats-card p-3 border rounded-3 bg-white h-100 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h3 class="h6 mb-0 fw-bold text-dark"><i class="bi bi-bar-chart-line me-1"></i><span
-                                    th:text="|Biểu đồ so sánh ${custData != null and custData.limit == 'TOP5' ? 'Top 5' : (custData != null and custData.limit == 'ALL' ? 'Tất cả' : 'Top 10')} Khách hàng|">Biểu
-                                    đồ so sánh Top 10 Khách hàng</span></h3>
+                                    th:text="|Biểu đồ so sánh ${custData != null and custData.limit == 'TOP5' ? 'Top 5' : (custData != null and custData.limit == 'ALL' ? 'Tất cả' : 'Top 10')} Khách hàng|">Biểu đồ so sánh Top 10 Khách hàng</span></h3>
                         </div>
                         <div class="flex-grow-1 position-relative" style="min-height: 320px;">
                             <canvas id="sec2ComparisonChart"></canvas>
@@ -876,14 +873,12 @@
             <!-- Section Header -->
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-3 border-bottom">
                 <div class="d-flex align-items-center gap-2"
-                    th:with="prodLimText=${prodData != null and prodData.limit == 'TOP5' ? 'Top 5' : (prodData != null and prodData.limit == 'ALL' ? 'Tất cả' : 'Top 10')}">
+                     th:with="prodLimText=${prodData != null and prodData.limit == 'TOP5' ? 'Top 5' : (prodData != null and prodData.limit == 'ALL' ? 'Tất cả' : 'Top 10')}">
                     <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small fw-bold">MỤC III</span>
                     <div>
-                        <h2 class="h5 mb-0 fw-bold text-dark"
-                            th:text="|Thống kê ${prodLimText} Sản phẩm theo doanh số|">Thống kê Top 10 Sản phẩm theo
-                            doanh số</h2>
-                        <small class="text-muted"><span th:text="|${prodLimText} sản phẩm doanh thu cao nhất|"></span> —
-                            <span class="fw-semibold text-dark"
+                        <h2 class="h5 mb-0 fw-bold text-dark" th:text="|Thống kê ${prodLimText} Sản phẩm theo doanh số|">Thống kê Top 10 Sản phẩm theo doanh số</h2>
+                        <small class="text-muted"><span th:text="|${prodLimText} sản phẩm doanh thu cao nhất|"></span> — <span
+                                class="fw-semibold text-dark"
                                 th:text="${prodData != null ? prodData.label : ''}"></span></small>
                     </div>
                 </div>
@@ -1260,8 +1255,7 @@
                     <div class="stats-card p-3 border rounded-3 bg-white h-100 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h3 class="h6 mb-0 fw-bold text-dark"><i class="bi bi-bar-chart-line me-1"></i><span
-                                    th:text="|Biểu đồ so sánh ${prodData != null and prodData.limit == 'TOP5' ? 'Top 5' : (prodData != null and prodData.limit == 'ALL' ? 'Tất cả' : 'Top 10')} Sản phẩm|">Biểu
-                                    đồ so sánh Top 10 Sản phẩm</span></h3>
+                                    th:text="|Biểu đồ so sánh ${prodData != null and prodData.limit == 'TOP5' ? 'Top 5' : (prodData != null and prodData.limit == 'ALL' ? 'Tất cả' : 'Top 10')} Sản phẩm|">Biểu đồ so sánh Top 10 Sản phẩm</span></h3>
                         </div>
                         <div class="flex-grow-1 position-relative" style="min-height: 320px;">
                             <canvas id="sec3ComparisonChart"></canvas>

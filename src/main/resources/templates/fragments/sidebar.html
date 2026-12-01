@@ -1,51 +1,53 @@
 <aside class="sidebar-wrapper" id="sidebar" xmlns:th="http://www.thymeleaf.org" th:fragment="sidebar(menu)">
-<a class="sidebar-brand" th:href="@{/admin}">
+<a class="sidebar-brand" th:href="${isSuperAdmin} ? @{/manage/accounts} : @{/manage}">
 <i class="bi bi-asterisk">
 </i>
 <span>Lauriel Store</span>
 </a>
 <div class="flex-grow-1 overflow-y-auto">
+<th:block th:if="${!isSuperAdmin}">
 <div class="sidebar-menu-section">
 <div class="sidebar-menu-title">Trình đơn</div>
 <ul class="sidebar-menu-list">
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'dashboard'} ? 'active'" th:href="@{/admin}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'dashboard'} ? 'active'" th:href="@{/manage}">
 <i class="bi bi-grid">
 </i>
 <span>Tổng quan</span>
 </a>
 </li>
-</ul>
-</div>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'statistics'} ? 'active'" th:href="@{/admin/statistics}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'statistics'} ? 'active'" th:href="@{/manage/statistics}">
 <i class="bi bi-bar-chart-line"></i>
 <span>Thống kê</span>
 </a>
-</li><div class="sidebar-menu-section">
+</li>
+</ul>
+</div>
+<div class="sidebar-menu-section">
 <div class="sidebar-menu-title">Sản phẩm & Phân loại</div>
 <ul class="sidebar-menu-list">
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'products'} ? 'active'" th:href="@{/admin/products}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'products'} ? 'active'" th:href="@{/manage/products}">
 <i class="bi bi-bag">
 </i>
 <span>Sản phẩm</span>
 </a>
 </li>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'categories'} ? 'active'" th:href="@{/admin/categories}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'categories'} ? 'active'" th:href="@{/manage/categories}">
 <i class="bi bi-tags"></i>
 <span>Phân loại</span>
 </a>
 </li><li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'sizes'} ? 'active'" th:href="@{/admin/sizes}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'sizes'} ? 'active'" th:href="@{/manage/sizes}">
 <i class="bi bi-rulers">
 </i>
 <span>Kích cỡ</span>
 </a>
 </li>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'colors'} ? 'active'" th:href="@{/admin/colors}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'colors'} ? 'active'" th:href="@{/manage/colors}">
 <i class="bi bi-palette">
 </i>
 <span>Màu sắc</span>
@@ -57,21 +59,21 @@
 <div class="sidebar-menu-title">Vận hành</div>
 <ul class="sidebar-menu-list">
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'inventory/transactions'} ? 'active'" th:href="@{/admin/inventory/transactions}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'inventory/transactions'} ? 'active'" th:href="@{/manage/inventory/transactions}">
 <i class="bi bi-clock-history">
 </i>
 <span>Lịch sử điều chỉnh</span>
 </a>
 </li>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'purchase-receipts'} ? 'active'" th:href="@{/admin/purchase-receipts}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'purchase-receipts'} ? 'active'" th:href="@{/manage/purchase-receipts}">
 <i class="bi bi-receipt">
 </i>
 <span>Phiếu nhập hàng</span>
 </a>
 </li>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'suppliers'} ? 'active'" th:href="@{/admin/suppliers}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'suppliers'} ? 'active'" th:href="@{/manage/suppliers}">
 <i class="bi bi-truck">
 </i>
 <span>Nhà cung cấp</span>
@@ -83,14 +85,14 @@
 <div class="sidebar-menu-title">Bán hàng</div>
 <ul class="sidebar-menu-list">
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'orders'} ? 'active'" th:href="@{/admin/orders}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'orders'} ? 'active'" th:href="@{/manage/orders}">
 <i class="bi bi-cart">
 </i>
 <span>Đơn hàng</span>
 </a>
 </li>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'customers'} ? 'active'" th:href="@{/admin/customers}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'customers'} ? 'active'" th:href="@{/manage/customers}">
 <i class="bi bi-people">
 </i>
 <span>Khách hàng</span>
@@ -98,24 +100,37 @@
 </li>
 </ul>
 </div>
-<div class="sidebar-menu-section" th:if="${isAdmin}">
+<div class="sidebar-menu-section" th:if="${isManage}">
 <div class="sidebar-menu-title">Voucher</div>
 <ul class="sidebar-menu-list">
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'promotions-overview' or menu == 'promotions' or menu == 'vouchers' or menu == 'order-promotions'} ? 'active'" th:href="@{/admin/promotions/overview(tab='promotions')}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'promotions-overview' or menu == 'promotions' or menu == 'vouchers' or menu == 'order-promotions'} ? 'active'" th:href="@{/manage/promotions/overview(tab='promotions')}">
 <i class="bi bi-megaphone"></i>
 <span>Khuyến mãi &amp; Voucher</span>
 </a>
 </li>
 </ul>
 </div>
+</th:block>
 <div class="sidebar-menu-section" th:if="${isSuperAdmin}">
-<div class="sidebar-menu-title">Hệ thống</div>
+<div class="sidebar-menu-title">Quản trị hệ thống</div>
 <ul class="sidebar-menu-list">
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'accounts'} ? 'active'" th:href="@{/admin/accounts}">
+<a class="sidebar-menu-link" th:classappend="${menu == 'accounts'} ? 'active'" th:href="@{/manage/accounts}">
 <i class="bi bi-shield-lock"></i>
 <span>Quản lý tài khoản</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'customers'} ? 'active'" th:href="@{/manage/customers}">
+<i class="bi bi-people"></i>
+<span>Khách hàng</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'suppliers'} ? 'active'" th:href="@{/manage/suppliers}">
+<i class="bi bi-truck"></i>
+<span>Nhà cung cấp</span>
 </a>
 </li>
 </ul>
@@ -127,7 +142,7 @@
 <div class="sidebar-profile-info">
 <div class="sidebar-profile-name" th:text="${username}">
 </div>
-<div class="sidebar-profile-email" th:text="${isSuperAdmin ? 'Quản trị viên cao nhất' : (isAdmin ? 'Quản lý' : 'Nhân viên')}">
+<div class="sidebar-profile-email" th:text="${isSuperAdmin ? 'Quản trị viên cao nhất' : 'Quản lý'}">
 </div>
 </div>
 </div>

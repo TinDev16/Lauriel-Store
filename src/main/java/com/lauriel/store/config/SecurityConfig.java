@@ -91,38 +91,38 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(
                         HttpMethod.GET,
-                        "/api/admin/categories",
-                        "/api/admin/categories/{id}"
+                        "/api/manage/categories",
+                        "/api/manage/categories/{id}"
                     )
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
                     .requestMatchers(
                         HttpMethod.POST,
-                        "/api/admin/products",
-                        "/api/admin/products/{productId}/variants",
-                        "/api/admin/sizes",
-                        "/api/admin/colors",
-                        "/api/admin/categories"
+                        "/api/manage/products",
+                        "/api/manage/products/{productId}/variants",
+                        "/api/manage/sizes",
+                        "/api/manage/colors",
+                        "/api/manage/categories"
                     )
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
                     .requestMatchers(
                         HttpMethod.PUT,
-                        "/api/admin/products/{id}",
-                        "/api/admin/product-variants/{variantId}",
-                        "/api/admin/sizes/{id}",
-                        "/api/admin/colors/{id}",
-                        "/api/admin/categories/{id}"
+                        "/api/manage/products/{id}",
+                        "/api/manage/product-variants/{variantId}",
+                        "/api/manage/sizes/{id}",
+                        "/api/manage/colors/{id}",
+                        "/api/manage/categories/{id}"
                     )
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
                     .requestMatchers(
                         HttpMethod.PATCH,
-                        "/api/admin/products/{id}/status",
-                        "/api/admin/categories/{id}/status"
+                        "/api/manage/products/{id}/status",
+                        "/api/manage/categories/{id}/status"
                     )
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
-                    .requestMatchers("/api/admin/**")
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
+                    .requestMatchers("/api/manage/**")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
                     .requestMatchers("/api/staff/**")
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
                     .requestMatchers("/api/orders", "/api/orders/**")
                     .hasRole("CUSTOMER")
                     .requestMatchers("/api/customer/**", "/api/customers/**")
@@ -189,38 +189,42 @@ public class SecurityConfig {
                         "/shop/offers/**"
                     )
                     .permitAll()
-                    .requestMatchers("/admin/accounts", "/admin/accounts/**")
+                    .requestMatchers("/manage/accounts", "/manage/accounts/**")
                     .hasRole("SUPER_ADMIN")
                     .requestMatchers(
-                        "/admin",
-                        "/admin/dashboard",
-                        "/admin/statistics",
-                        "/admin/statistics/**",
-                        "/admin/products",
-                        "/admin/products/**",
-                        "/admin/categories",
-                        "/admin/categories/**",
-                        "/admin/sizes",
-                        "/admin/sizes/**",
-                        "/admin/colors",
-                        "/admin/colors/**",
-                        "/admin/inventory",
-                        "/admin/inventory/**",
-                        "/admin/suppliers",
-                        "/admin/suppliers/**",
-                        "/admin/purchase-receipts",
-                        "/admin/purchase-receipts/**",
-                        "/admin/orders",
-                        "/admin/orders/**",
-                        "/admin/customers"
+                        "/manage",
+                        "/manage/dashboard",
+                        "/manage/suppliers",
+                        "/manage/suppliers/**",
+                        "/manage/customers",
+                        "/manage/customers/**"
                     )
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
-                    .requestMatchers("/admin/**")
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
+                    .requestMatchers(
+                        "/manage/statistics",
+                        "/manage/statistics/**",
+                        "/manage/products",
+                        "/manage/products/**",
+                        "/manage/categories",
+                        "/manage/categories/**",
+                        "/manage/sizes",
+                        "/manage/sizes/**",
+                        "/manage/colors",
+                        "/manage/colors/**",
+                        "/manage/inventory",
+                        "/manage/inventory/**",
+                        "/manage/purchase-receipts",
+                        "/manage/purchase-receipts/**",
+                        "/manage/orders",
+                        "/manage/orders/**"
+                    )
+                    .hasRole("MANAGE")
+                    .requestMatchers("/manage/**")
+                    .hasRole("MANAGE")
                     .requestMatchers("/staff/**")
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
+                    .hasRole("MANAGE")
                     .anyRequest()
-                    .hasAnyRole("SUPER_ADMIN", "ADMIN", "STAFF")
+                    .hasAnyRole("SUPER_ADMIN", "MANAGE")
             )
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)

@@ -163,7 +163,7 @@ class WebAdminTest {
             colors.deleteAllInBatch();
             customers.deleteAllInBatch();
             users.deleteAllInBatch();
-            for (String role : List.of("ADMIN", "STAFF", "CUSTOMER")) {
+            for (String role : List.of("MANAGE", "STAFF", "CUSTOMER")) {
                 var u = new User();
                 u.setUsername("web-" + role);
                 u.setFullName("Fixture " + role);
@@ -235,13 +235,13 @@ class WebAdminTest {
     private MockHttpServletRequestBuilder admin(
         MockHttpServletRequestBuilder r
     ) {
-        return r.with(user(new StoreUserDetails(accounts.get("ADMIN"))));
+        return r.with(user(new StoreUserDetails(accounts.get("MANAGE"))));
     }
 
     private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder admin(
         org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder r
     ) {
-        return r.with(user(new StoreUserDetails(accounts.get("ADMIN"))));
+        return r.with(user(new StoreUserDetails(accounts.get("MANAGE"))));
     }
 
     private MockHttpServletRequestBuilder staff(
@@ -251,20 +251,20 @@ class WebAdminTest {
     }
 
     private String productPath() {
-        return "/admin/products/" + product.getProductId();
+        return "/manage/products/" + product.getProductId();
     }
 
     private String voucherPath() {
-        return "/admin/vouchers/" + voucher.getVoucherId();
+        return "/manage/vouchers/" + voucher.getVoucherId();
     }
 
     private String promotionPath() {
-        return "/admin/promotions/" + promotion.getPromotionId();
+        return "/manage/promotions/" + promotion.getPromotionId();
     }
 
     private String receipt() {
         return (
-            "/admin/purchase-receipts/" +
+            "/manage/purchase-receipts/" +
             receiptService
                 .create(
                     new PurchaseReceiptCreateRequest(supplier.getSupplierId()),
@@ -386,7 +386,7 @@ class WebAdminTest {
         );
         mvc.perform(
             admin(
-                multipart("/admin/products")
+                multipart("/manage/products")
                     .file(first)
                     .with(csrf())
                     .param("productName", "Image product")
@@ -394,7 +394,7 @@ class WebAdminTest {
                     .param("price", "300000")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/products"));
+        ).andExpect(redirectedUrl("/manage/products"));
         var created = products
             .findAll()
             .stream()
@@ -406,18 +406,18 @@ class WebAdminTest {
         mvc.perform(get(firstUrl))
             .andExpect(status().isOk())
             .andExpect(content().bytes(png));
-        mvc.perform(admin(get("/admin/products")))
+        mvc.perform(admin(get("/manage/products")))
             .andExpect(status().isOk())
             .andExpect(
                 content().string(containsString("src=\"" + firstUrl + "\""))
             );
         mvc.perform(
-            admin(get("/admin/products/" + created.getProductId() + "/edit"))
+            admin(get("/manage/products/" + created.getProductId() + "/edit"))
         )
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(firstUrl)));
 
-        String editUrl = "/admin/products/" + created.getProductId();
+        String editUrl = "/manage/products/" + created.getProductId();
         mvc.perform(
             admin(
                 multipart(editUrl)
@@ -427,7 +427,7 @@ class WebAdminTest {
                     .param("price", "300000")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/products"));
+        ).andExpect(redirectedUrl("/manage/products"));
         assertThat(
             products.findById(created.getProductId()).orElseThrow().getImgUrl()
         ).isEqualTo(firstUrl);
@@ -448,7 +448,7 @@ class WebAdminTest {
                     .param("price", "300000")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/products"));
+        ).andExpect(redirectedUrl("/manage/products"));
         String secondUrl = products
             .findById(created.getProductId())
             .orElseThrow()
@@ -476,7 +476,7 @@ class WebAdminTest {
         );
         mvc.perform(
             admin(
-                multipart("/admin/products")
+                multipart("/manage/products")
                     .file(invalid)
                     .with(csrf())
                     .param("productName", "Invalid image product")
@@ -512,8 +512,8 @@ class WebAdminTest {
     @ValueSource(
         strings = {
             "/assets/css/main.css",
-            "/assets/css/admin.css",
-            "/assets/js/admin.js",
+            "/assets/css/manage.css",
+            "/assets/js/manage.js",
             "/assets/libs/bootstrap/css/bootstrap.min.css",
             "/assets/libs/bootstrap/js/bootstrap.bundle.min.js",
             "/assets/libs/bootstrap-icons/bootstrap-icons.css",
@@ -529,7 +529,7 @@ class WebAdminTest {
 
     @Test
     void anonymousRedirectsToLogin() throws Exception {
-        mvc.perform(get("/admin"))
+        mvc.perform(get("/manage"))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/login"));
     }
@@ -537,12 +537,12 @@ class WebAdminTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-            "/admin",
-            "/admin/products",
-            "/admin/inventory",
-            "/admin/purchase-receipts",
-            "/admin/orders",
-            "/admin/customers",
+            "/manage",
+            "/manage/products",
+            "/manage/inventory",
+            "/manage/purchase-receipts",
+            "/manage/orders",
+            "/manage/customers",
         }
     )
     void customerCannotUseWeb(String path) throws Exception {
@@ -552,7 +552,7 @@ class WebAdminTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "ADMIN", "STAFF" })
+    @ValueSource(strings = { "MANAGE", "STAFF" })
     void actualFormLoginCreatesSessionAndRedirectsDashboard(String role)
         throws Exception {
         var result = mvc
@@ -562,13 +562,13 @@ class WebAdminTest {
                     .password(PASSWORD)
             )
             .andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/admin"))
+            .andExpect(redirectedUrl("/manage"))
             .andReturn();
         var session = (MockHttpSession) result.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        mvc.perform(get("/admin").session(session))
+        mvc.perform(get("/manage").session(session))
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/dashboard"));
+            .andExpect(view().name("manage/dashboard"));
         mvc.perform(get("/api/auth/me").session(session)).andExpect(
             status().isUnauthorized()
         );
@@ -577,7 +577,7 @@ class WebAdminTest {
     @Test
     void invalidPasswordFails() throws Exception {
         mvc.perform(
-            formLogin().user("web-ADMIN").password("incorrect")
+            formLogin().user("web-MANAGE").password("incorrect")
         ).andExpect(redirectedUrl("/login?error"));
     }
 
@@ -586,12 +586,12 @@ class WebAdminTest {
     void disabledAccountCannotLogin(UserStatus state) throws Exception {
         tx.executeWithoutResult(s -> {
             var u = users
-                .findById(accounts.get("ADMIN").getUserId())
+                .findById(accounts.get("MANAGE").getUserId())
                 .orElseThrow();
             u.setStatus(state);
             users.saveAndFlush(u);
         });
-        mvc.perform(formLogin().user("web-ADMIN").password(PASSWORD)).andExpect(
+        mvc.perform(formLogin().user("web-MANAGE").password(PASSWORD)).andExpect(
             redirectedUrl("/login?error")
         );
     }
@@ -614,10 +614,10 @@ class WebAdminTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-            "/admin/vouchers",
-            "/admin/promotions",
-            "/admin/vouchers/new",
-            "/admin/promotions/new",
+            "/manage/vouchers",
+            "/manage/promotions",
+            "/manage/vouchers/new",
+            "/manage/promotions/new",
         }
     )
     void staffCannotReadMarketing(String path) throws Exception {
@@ -626,7 +626,7 @@ class WebAdminTest {
 
     @Test
     void staffCannotWriteMarketingEvenWithCsrf() throws Exception {
-        mvc.perform(staff(post("/admin/vouchers").with(csrf()))).andExpect(
+        mvc.perform(staff(post("/manage/vouchers").with(csrf()))).andExpect(
             status().isForbidden()
         );
         mvc.perform(
@@ -640,12 +640,12 @@ class WebAdminTest {
 
     @Test
     void staffSidebarHidesMarketingAndHighlightsProducts() throws Exception {
-        mvc.perform(staff(get("/admin/products")))
+        mvc.perform(staff(get("/manage/products")))
             .andExpect(status().isOk())
             .andExpect(
                 content().string(
                     org.hamcrest.Matchers.not(
-                        containsString("href=\"/admin/vouchers\"")
+                        containsString("href=\"/manage/vouchers\"")
                     )
                 )
             )
@@ -657,27 +657,27 @@ class WebAdminTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-            "/admin",
-            "/admin/dashboard",
-            "/admin/products",
-            "/admin/products/new",
-            "/admin/sizes",
-            "/admin/sizes/new",
-            "/admin/colors",
-            "/admin/colors/new",
-            "/admin/suppliers",
-            "/admin/suppliers/new",
-            "/admin/inventory",
-            "/admin/inventory?threshold=5",
-            "/admin/inventory/transactions",
-            "/admin/purchase-receipts",
-            "/admin/purchase-receipts/new",
-            "/admin/orders",
-            "/admin/customers",
-            "/admin/vouchers",
-            "/admin/vouchers/new",
-            "/admin/promotions",
-            "/admin/promotions/new",
+            "/manage",
+            "/manage/dashboard",
+            "/manage/products",
+            "/manage/products/new",
+            "/manage/sizes",
+            "/manage/sizes/new",
+            "/manage/colors",
+            "/manage/colors/new",
+            "/manage/suppliers",
+            "/manage/suppliers/new",
+            "/manage/inventory",
+            "/manage/inventory?threshold=5",
+            "/manage/inventory/transactions",
+            "/manage/purchase-receipts",
+            "/manage/purchase-receipts/new",
+            "/manage/orders",
+            "/manage/customers",
+            "/manage/vouchers",
+            "/manage/vouchers/new",
+            "/manage/promotions",
+            "/manage/promotions/new",
         }
     )
     void adminPagesRenderWithoutOpenInView(String path) throws Exception {
@@ -701,9 +701,9 @@ class WebAdminTest {
             productPath() + "/variants",
             productPath() + "/variants/new",
             productPath() + "/variants/" + variant.getVariantId() + "/edit",
-            "/admin/sizes/" + variant.getSize().getSizeId() + "/edit",
-            "/admin/colors/" + variant.getColor().getColorId() + "/edit",
-            "/admin/suppliers/" + supplier.getSupplierId() + "/edit",
+            "/manage/sizes/" + variant.getSize().getSizeId() + "/edit",
+            "/manage/colors/" + variant.getColor().getColorId() + "/edit",
+            "/manage/suppliers/" + supplier.getSupplierId() + "/edit",
             voucherPath() + "/edit",
             promotionPath() + "/edit",
             promotionPath() + "/products"
@@ -726,7 +726,7 @@ class WebAdminTest {
     void adminListFiltersRenderAndQueryServerSide() throws Exception {
         mvc.perform(
             admin(
-                get("/admin/purchase-receipts")
+                get("/manage/purchase-receipts")
                     .param("keyword", "Web")
                     .param("status", "DRAFT")
             )
@@ -735,38 +735,38 @@ class WebAdminTest {
             .andExpect(content().string(containsString("Tìm phiếu nhập")));
         mvc.perform(
             admin(
-                get("/admin/suppliers")
+                get("/manage/suppliers")
                     .param("keyword", "Web")
                     .param("status", "ACTIVE")
             )
         ).andExpect(status().isOk());
         mvc.perform(
             admin(
-                get("/admin/customers")
+                get("/manage/customers")
                     .param("keyword", "Web")
                     .param("status", "ACTIVE")
             )
         ).andExpect(status().isOk());
         mvc.perform(
             admin(
-                get("/admin/vouchers")
+                get("/manage/vouchers")
                     .param("keyword", "WEB")
                     .param("discountType", "PERCENT")
             )
         ).andExpect(status().isOk());
         mvc.perform(
             admin(
-                get("/admin/promotions")
+                get("/manage/promotions")
                     .param("keyword", "Web")
                     .param("status", "ACTIVE")
             )
         ).andExpect(status().isOk());
         mvc.perform(
-            admin(get("/admin/orders").param("keyword", "Web"))
+            admin(get("/manage/orders").param("keyword", "Web"))
         ).andExpect(status().isOk());
         mvc.perform(
             admin(
-                get("/admin/inventory/transactions").param("keyword", "WEB-SKU")
+                get("/manage/inventory/transactions").param("keyword", "WEB-SKU")
             )
         )
             .andExpect(status().isOk())
@@ -800,7 +800,7 @@ class WebAdminTest {
     void productSearchStatusAndPaginationKeepFilters() throws Exception {
         mvc.perform(
             staff(
-                get("/admin/products")
+                get("/manage/products")
                     .param("keyword", "Web")
                     .param("status", "INACTIVE")
                     .param("size", "1")
@@ -827,7 +827,7 @@ class WebAdminTest {
         var result = mvc
             .perform(
                 admin(
-                    get("/admin/products")
+                    get("/manage/products")
                         .param("keyword", "Web")
                         .param("status", "INACTIVE")
                         .param("size", "1")
@@ -841,7 +841,7 @@ class WebAdminTest {
             "size=1",
             "page=1"
         );
-        mvc.perform(admin(get("/admin/products").param("keyword", "missing")))
+        mvc.perform(admin(get("/manage/products").param("keyword", "missing")))
             .andExpect(status().isOk())
             .andExpect(
                 content().string(containsString("Chưa có dữ liệu phù hợp"))
@@ -852,19 +852,19 @@ class WebAdminTest {
     void missingCsrfCannotCreateProduct() throws Exception {
         long count = products.count();
         mvc.perform(
-            admin(post("/admin/products").param("productName", "Blocked"))
+            admin(post("/manage/products").param("productName", "Blocked"))
         ).andExpect(status().isForbidden());
         assertThat(products.count()).isEqualTo(count);
     }
 
     @Test
     void validProductCreateEditAndStatusReuseServices() throws Exception {
-        mvc.perform(productForm("/admin/products", "New shirt"))
-            .andExpect(redirectedUrl("/admin/products"))
+        mvc.perform(productForm("/manage/products", "New shirt"))
+            .andExpect(redirectedUrl("/manage/products"))
             .andExpect(flash().attributeExists("successMessage"));
         assertThat(products.count()).isEqualTo(2);
         mvc.perform(productForm(productPath(), "Updated shirt")).andExpect(
-            redirectedUrl("/admin/products")
+            redirectedUrl("/manage/products")
         );
         mvc.perform(
             staff(
@@ -872,7 +872,7 @@ class WebAdminTest {
                     .with(csrf())
                     .param("status", "INACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/products"));
+        ).andExpect(redirectedUrl("/manage/products"));
         assertThat(
             products
                 .findById(product.getProductId())
@@ -887,9 +887,9 @@ class WebAdminTest {
     @Test
     void invalidProductRendersFieldErrorsAndRetainsInput() throws Exception {
         long count = products.count();
-        mvc.perform(productForm("/admin/products", "", "-10"))
+        mvc.perform(productForm("/manage/products", "", "-10"))
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/products/form"))
+            .andExpect(view().name("manage/products/form"))
             .andExpect(
                 model().attributeHasFieldErrors("form", "productName", "price")
             )
@@ -962,7 +962,7 @@ class WebAdminTest {
         var newForm = mvc
             .perform(staff(get(productPath() + "/variants/new")))
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/products/variant-bulk-form"))
+            .andExpect(view().name("manage/products/variant-bulk-form"))
             .andExpect(
                 content().string(containsString("data-select-all=\"sizeIds\""))
             )
@@ -999,7 +999,7 @@ class WebAdminTest {
 
         mvc.perform(request)
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/products/variant-bulk-form"))
+            .andExpect(view().name("manage/products/variant-bulk-form"))
             .andExpect(model().attributeHasErrors("form"));
     }
 
@@ -1070,7 +1070,7 @@ class WebAdminTest {
         mvc.perform(
             admin(
                 get(
-                    "/admin/products/999999/variants/" +
+                    "/manage/products/999999/variants/" +
                         variant.getVariantId() +
                         "/edit"
                 )
@@ -1082,7 +1082,7 @@ class WebAdminTest {
 
     @Test
     void inventoryShowsReadOnlyQuantityAndInactiveVariant() throws Exception {
-        mvc.perform(staff(get("/admin/inventory")))
+        mvc.perform(staff(get("/manage/inventory")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("WEB-SKU")))
             .andExpect(
@@ -1100,7 +1100,7 @@ class WebAdminTest {
         var result = mvc
             .perform(
                 staff(
-                    post("/admin/purchase-receipts")
+                    post("/manage/purchase-receipts")
                         .with(csrf())
                         .param(
                             "supplierId",
@@ -1169,7 +1169,7 @@ class WebAdminTest {
                 .orElseThrow()
                 .getQuantity()
         ).isEqualTo(5);
-        mvc.perform(staff(get("/admin/purchase-receipts")))
+        mvc.perform(staff(get("/manage/purchase-receipts")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Web shirt")))
             .andExpect(content().string(containsString("WEB-SKU")))
@@ -1204,7 +1204,7 @@ class WebAdminTest {
             "Complete receipt",
             "name=\"quantity\""
         );
-        mvc.perform(staff(get("/admin/inventory/transactions")))
+        mvc.perform(staff(get("/manage/inventory/transactions")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("IMPORT")));
     }
@@ -1242,7 +1242,7 @@ class WebAdminTest {
 
     @Test
     void invalidReceiptFormsRetainErrors() throws Exception {
-        mvc.perform(staff(post("/admin/purchase-receipts").with(csrf())))
+        mvc.perform(staff(post("/manage/purchase-receipts").with(csrf())))
             .andExpect(status().isOk())
             .andExpect(model().attributeHasFieldErrors("form", "supplierId"));
         String path = receipt();
@@ -1255,7 +1255,7 @@ class WebAdminTest {
             )
         )
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/purchase-receipts/detail"))
+            .andExpect(view().name("manage/purchase-receipts/detail"))
             .andExpect(model().attributeHasErrors("form"));
         mvc.perform(staff(post(path + "/complete").with(csrf()))).andExpect(
             flash().attributeExists("errorMessage")
@@ -1265,11 +1265,11 @@ class WebAdminTest {
     @Test
     void ordersRenderSnapshotsAndOnlyAllowedTransitions() throws Exception {
         Long id = checkout(true);
-        mvc.perform(staff(get("/admin/orders").param("status", "PENDING")))
+        mvc.perform(staff(get("/manage/orders").param("status", "PENDING")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Web customer")));
         String html = mvc
-            .perform(staff(get("/admin/orders/" + id)))
+            .perform(staff(get("/manage/orders/" + id)))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -1287,7 +1287,7 @@ class WebAdminTest {
     @Test
     void validAndInvalidOrderTransitionsDisplayFlash() throws Exception {
         Long id = checkout(false);
-        String path = "/admin/orders/" + id;
+        String path = "/manage/orders/" + id;
         mvc.perform(
             staff(
                 post(path + "/status")
@@ -1314,7 +1314,7 @@ class WebAdminTest {
     @Test
     void cancelOrderRestoresStockAndVoucherExactlyOnce() throws Exception {
         Long id = checkout(true);
-        String path = "/admin/orders/" + id;
+        String path = "/manage/orders/" + id;
         assertThat(
             variants
                 .findById(variant.getVariantId())
@@ -1358,11 +1358,11 @@ class WebAdminTest {
 
     @Test
     void voucherCreateEditAndStatusWork() throws Exception {
-        mvc.perform(voucherForm("/admin/vouchers", "NEWCODE")).andExpect(
-            redirectedUrl("/admin/vouchers")
+        mvc.perform(voucherForm("/manage/vouchers", "NEWCODE")).andExpect(
+            redirectedUrl("/manage/vouchers")
         );
         mvc.perform(voucherForm(voucherPath(), "WEB10")).andExpect(
-            redirectedUrl("/admin/vouchers")
+            redirectedUrl("/manage/vouchers")
         );
         mvc.perform(
             admin(
@@ -1370,7 +1370,7 @@ class WebAdminTest {
                     .with(csrf())
                     .param("status", "INACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/vouchers"));
+        ).andExpect(redirectedUrl("/manage/vouchers"));
         var v = vouchers.findById(voucher.getVoucherId()).orElseThrow();
         assertThat(v.getStatus()).isEqualTo(ActiveStatus.INACTIVE);
         assertThat(v.getQuantity()).isEqualTo(3);
@@ -1379,7 +1379,7 @@ class WebAdminTest {
 
     @Test
     void duplicateVoucherAndInvalidRangeRenderForm() throws Exception {
-        mvc.perform(voucherForm("/admin/vouchers", "WEB10"))
+        mvc.perform(voucherForm("/manage/vouchers", "WEB10"))
             .andExpect(status().isOk())
             .andExpect(model().attributeHasErrors("form"));
         mvc.perform(
@@ -1393,11 +1393,11 @@ class WebAdminTest {
     void promotionCreateEditStatusAndProductAssociationsWork()
         throws Exception {
         mvc.perform(
-            promotionForm("/admin/promotions", "New campaign")
-        ).andExpect(redirectedUrl("/admin/promotions"));
+            promotionForm("/manage/promotions", "New campaign")
+        ).andExpect(redirectedUrl("/manage/promotions"));
         mvc.perform(
             promotionForm(promotionPath(), "Updated campaign")
-        ).andExpect(redirectedUrl("/admin/promotions"));
+        ).andExpect(redirectedUrl("/manage/promotions"));
         mvc.perform(
             admin(
                 post(promotionPath() + "/products")
@@ -1435,7 +1435,7 @@ class WebAdminTest {
                     .with(csrf())
                     .param("status", "INACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/promotions"));
+        ).andExpect(redirectedUrl("/manage/promotions"));
         assertThat(
             promotions
                 .findById(promotion.getPromotionId())
@@ -1554,7 +1554,7 @@ class WebAdminTest {
 
     @Test
     void customerListHandlesUnlinkedAccount() throws Exception {
-        mvc.perform(staff(get("/admin/customers")))
+        mvc.perform(staff(get("/manage/customers")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Walk-in customer")))
             .andExpect(
@@ -1565,48 +1565,48 @@ class WebAdminTest {
     @Test
     void sizeColorSupplierFormsReuseServices() throws Exception {
         mvc.perform(
-            staff(post("/admin/sizes").with(csrf()).param("sizeName", "XL"))
-        ).andExpect(redirectedUrl("/admin/sizes"));
+            staff(post("/manage/sizes").with(csrf()).param("sizeName", "XL"))
+        ).andExpect(redirectedUrl("/manage/sizes"));
         mvc.perform(
-            staff(post("/admin/colors").with(csrf()).param("colorName", "Blue"))
-        ).andExpect(redirectedUrl("/admin/colors"));
+            staff(post("/manage/colors").with(csrf()).param("colorName", "Blue"))
+        ).andExpect(redirectedUrl("/manage/colors"));
         mvc.perform(
             staff(
-                post("/admin/sizes/" + variant.getSize().getSizeId())
+                post("/manage/sizes/" + variant.getSize().getSizeId())
                     .with(csrf())
                     .param("sizeName", "Medium")
             )
-        ).andExpect(redirectedUrl("/admin/sizes"));
+        ).andExpect(redirectedUrl("/manage/sizes"));
         mvc.perform(
             staff(
-                post("/admin/colors/" + variant.getColor().getColorId())
+                post("/manage/colors/" + variant.getColor().getColorId())
                     .with(csrf())
                     .param("colorName", "Forest")
             )
-        ).andExpect(redirectedUrl("/admin/colors"));
+        ).andExpect(redirectedUrl("/manage/colors"));
         mvc.perform(
             staff(
-                post("/admin/suppliers")
+                post("/manage/suppliers")
                     .with(csrf())
                     .param("supplierName", "New supplier")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/suppliers"));
+        ).andExpect(redirectedUrl("/manage/suppliers"));
         mvc.perform(
             staff(
-                post("/admin/suppliers/" + supplier.getSupplierId())
+                post("/manage/suppliers/" + supplier.getSupplierId())
                     .with(csrf())
                     .param("supplierName", "Updated supplier")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/suppliers"));
+        ).andExpect(redirectedUrl("/manage/suppliers"));
         mvc.perform(
             staff(
-                post("/admin/suppliers/" + supplier.getSupplierId() + "/status")
+                post("/manage/suppliers/" + supplier.getSupplierId() + "/status")
                     .with(csrf())
                     .param("status", "INACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/suppliers"));
+        ).andExpect(redirectedUrl("/manage/suppliers"));
         assertThat(
             suppliers
                 .findById(supplier.getSupplierId())
@@ -1617,11 +1617,11 @@ class WebAdminTest {
 
     @Test
     void errorsAreHtmlAndNotRestJson() throws Exception {
-        mvc.perform(admin(get("/admin/products/999999/edit")))
+        mvc.perform(admin(get("/manage/products/999999/edit")))
             .andExpect(status().isNotFound())
             .andExpect(view().name("error/404"))
             .andExpect(content().contentTypeCompatibleWith("text/html"));
-        mvc.perform(admin(get("/admin/products").param("page", "-1")))
+        mvc.perform(admin(get("/manage/products").param("page", "-1")))
             .andExpect(status().isBadRequest())
             .andExpect(view().name("error/400"));
         mvc.perform(get("/403"))
@@ -1646,7 +1646,7 @@ class WebAdminTest {
         });
         receipt();
         var result = mvc
-            .perform(staff(get("/admin")))
+            .perform(staff(get("/manage")))
             .andExpect(status().isOk())
             .andReturn();
         var summary = (DashboardService.Summary) result
@@ -1670,13 +1670,13 @@ class WebAdminTest {
 
     @Test
     void mappingErrorsKeepHtmlForWebAndJsonForApi() throws Exception {
-        mvc.perform(admin(post("/admin").with(csrf())))
+        mvc.perform(admin(post("/manage").with(csrf())))
             .andExpect(status().isMethodNotAllowed())
             .andExpect(content().contentTypeCompatibleWith("text/html"));
         mvc.perform(get("/api/sizes/unknown")).andExpect(
             status().isUnauthorized()
         );
-        mvc.perform(admin(get("/admin/unknown")))
+        mvc.perform(admin(get("/manage/unknown")))
             .andExpect(status().isNotFound())
             .andExpect(view().name("error/404"));
         mvc.perform(get("/assets/unknown.css"))
@@ -1724,7 +1724,7 @@ class WebAdminTest {
                     .with(csrf())
                     .param("status", "INACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/vouchers"));
+        ).andExpect(redirectedUrl("/manage/vouchers"));
         assertThat(
             vouchers
                 .findById(voucher.getVoucherId())
@@ -1741,7 +1741,7 @@ class WebAdminTest {
             v.setPrice(new BigDecimal("999999"));
             variants.saveAndFlush(v);
         });
-        mvc.perform(staff(get("/admin/orders/" + id)))
+        mvc.perform(staff(get("/manage/orders/" + id)))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("250.000")))
             .andExpect(
@@ -1758,7 +1758,7 @@ class WebAdminTest {
         var result = mvc
             .perform(
                 staff(
-                    get("/admin/orders")
+                    get("/manage/orders")
                         .param("status", "PENDING")
                         .param("size", "1")
                         .param(
@@ -1811,7 +1811,7 @@ class WebAdminTest {
         var result = mvc
             .perform(
                 admin(
-                    get("/admin/products")
+                    get("/manage/products")
                         .param("keyword", keyword)
                         .param("size", "1")
                 )
@@ -1839,56 +1839,56 @@ class WebAdminTest {
 
     @Test
     void categoryPagesCreateEditStatusAndProductFilterWork() throws Exception {
-        mvc.perform(staff(get("/admin/categories")))
+        mvc.perform(staff(get("/manage/categories")))
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/categories/list"))
+            .andExpect(view().name("manage/categories/list"))
             .andExpect(content().string(containsString("Clothing")));
-        mvc.perform(staff(get("/admin/categories/new")))
+        mvc.perform(staff(get("/manage/categories/new")))
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/categories/form"));
+            .andExpect(view().name("manage/categories/form"));
         mvc.perform(
             staff(
-                post("/admin/categories")
+                post("/manage/categories")
                     .with(csrf())
                     .param("categoryName", "Accessories")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/categories"));
+        ).andExpect(redirectedUrl("/manage/categories"));
         var created = categories
             .findByCategoryNameIgnoreCase("Accessories")
             .orElseThrow();
         mvc.perform(
-            staff(get("/admin/categories/" + created.getCategoryId() + "/edit"))
+            staff(get("/manage/categories/" + created.getCategoryId() + "/edit"))
         )
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Accessories")));
         mvc.perform(
             staff(
-                post("/admin/categories/" + created.getCategoryId())
+                post("/manage/categories/" + created.getCategoryId())
                     .with(csrf())
                     .param("categoryName", "Phụ kiện")
                     .param("status", "ACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/categories"));
+        ).andExpect(redirectedUrl("/manage/categories"));
         mvc.perform(
             staff(
-                post("/admin/categories/" + created.getCategoryId() + "/status")
+                post("/manage/categories/" + created.getCategoryId() + "/status")
                     .with(csrf())
                     .param("status", "INACTIVE")
             )
-        ).andExpect(redirectedUrl("/admin/categories"));
+        ).andExpect(redirectedUrl("/manage/categories"));
         assertThat(
             categories
                 .findById(created.getCategoryId())
                 .orElseThrow()
                 .getStatus()
         ).isEqualTo(ActiveStatus.INACTIVE);
-        mvc.perform(staff(get("/admin/products/new")))
+        mvc.perform(staff(get("/manage/products/new")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Clothing")));
         mvc.perform(
             staff(
-                get("/admin/products").param(
+                get("/manage/products").param(
                     "categoryId",
                     category.getCategoryId().toString()
                 )

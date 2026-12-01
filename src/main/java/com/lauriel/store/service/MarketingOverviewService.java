@@ -140,7 +140,7 @@ public class MarketingOverviewService {
                     "Giảm " + p.getDiscountPercent() + "%",
                     p.getStartDate(),
                     p.getEndDate(),
-                    "/admin/promotions/" + p.getPromotionId() + "/edit"
+                    "/manage/promotions/" + p.getPromotionId() + "/edit"
                 ));
             }
         }
@@ -156,7 +156,7 @@ public class MarketingOverviewService {
                     detail,
                     v.getStartDate(),
                     v.getEndDate(),
-                    "/admin/vouchers/" + v.getVoucherId() + "/edit"
+                    "/manage/vouchers/" + v.getVoucherId() + "/edit"
                 ));
             }
         }
@@ -169,7 +169,7 @@ public class MarketingOverviewService {
                     "Giảm " + op.getDiscountPercent() + "% cho đơn từ " + op.getMinOrderAmount() + "₫",
                     op.getStartDate(),
                     op.getEndDate(),
-                    "/admin/order-promotions/" + op.getOrderPromotionId() + "/edit"
+                    "/manage/order-promotions/" + op.getOrderPromotionId() + "/edit"
                 ));
             }
         }

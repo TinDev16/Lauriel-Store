@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/vouchers")
+@RequestMapping("/api/manage/vouchers")
 public class AdminVoucherController {
 
     private final VoucherService vouchers;

@@ -18,7 +18,7 @@ class WebRoutingExceptionHandlerTest {
 
     @Test
     void oversizedWebUploadRendersVietnamesePageWith413() {
-        var request = new MockHttpServletRequest("POST", "/admin/products/12");
+        var request = new MockHttpServletRequest("POST", "/manage/products/12");
         var response = new MockHttpServletResponse();
         Object result = handler.oversizedUpload(request, response);
         assertThat(result).isInstanceOf(ModelAndView.class);
@@ -31,7 +31,7 @@ class WebRoutingExceptionHandlerTest {
 
     @Test
     void oversizedApiUploadRemainsJsonWith413() {
-        var request = new MockHttpServletRequest("POST", "/api/admin/products");
+        var request = new MockHttpServletRequest("POST", "/api/manage/products");
         Object result = handler.oversizedUpload(
             request,
             new MockHttpServletResponse()

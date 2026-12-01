@@ -109,149 +109,134 @@ class SuperAdminAccountManagementTest {
     @Test
     void onlySuperAdminCanOpenAccountManagementAndCsrfProtectsMutations()
         throws Exception {
-        mvc.perform(get("/admin/accounts")).andExpect(
+        mvc.perform(get("/manage/accounts")).andExpect(
             status().is3xxRedirection()
         );
         for (StoreRole denied : new StoreRole[] {
             StoreRole.CUSTOMER,
-            StoreRole.STAFF,
-            StoreRole.ADMIN,
+            StoreRole.MANAGE,
         }) {
             mvc.perform(
-                get("/admin/accounts").with(user(details(denied)))
+                get("/manage/accounts").with(user(details(denied)))
             ).andExpect(status().isForbidden());
         }
-        mvc.perform(get("/admin/accounts").with(superAdmin()))
+        mvc.perform(get("/manage/accounts").with(superAdmin()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Quản lý tài khoản")))
             .andExpect(content().string(containsString("account-admin")));
-        Long adminId = fixtures.get(StoreRole.ADMIN).getUserId();
-        mvc.perform(get("/admin/accounts/" + adminId).with(superAdmin()))
+        Long adminId = fixtures.get(StoreRole.MANAGE).getUserId();
+        mvc.perform(get("/manage/accounts/" + adminId).with(superAdmin()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Đặt lại mật khẩu")));
-        mvc.perform(get("/admin/accounts/new").with(superAdmin()))
+        mvc.perform(get("/manage/accounts/new").with(superAdmin()))
             .andExpect(status().isOk())
             .andExpect(
                 content().string(containsString("Tạo tài khoản quản lý"))
             );
-        mvc.perform(post("/admin/accounts").with(superAdmin())).andExpect(
+        mvc.perform(post("/manage/accounts").with(superAdmin())).andExpect(
             status().isForbidden()
         );
         mvc.perform(
-            post("/admin/accounts")
+            post("/manage/accounts")
                 .with(superAdmin())
                 .with(csrf())
-                .param("username", "web-created-staff")
+                .param("username", "web-created-admin")
                 .param("password", "WebPassword@123")
                 .param("confirmPassword", "WebPassword@123")
-                .param("fullName", "Nhân viên từ web")
+                .param("fullName", "Quản lý từ web")
                 .param("email", "web-created@example.com")
                 .param("phone", "0900000001")
-                .param("role", "STAFF")
+                .param("role", "MANAGE")
                 .param("status", "ACTIVE")
         ).andExpect(status().is3xxRedirection());
-        assertThat(users.findByUsername("web-created-staff")).isPresent();
+        assertThat(users.findByUsername("web-created-admin")).isPresent();
     }
 
     @Test
-    void superAdminCreatesStaffAndAdminAndDuplicatesAreRejected() {
+    void superAdminCreatesAdminAndDuplicatesAreRejected() {
         Long actor = fixtures.get(StoreRole.SUPER_ADMIN).getUserId();
-        var staff = accounts.create(
-            actor,
-            request("new-staff", "new-staff@example.com", StoreRole.STAFF)
-        );
         var admin = accounts.create(
             actor,
-            request("new-admin", "new-admin@example.com", StoreRole.ADMIN)
+            request("new-admin", "new-admin@example.com", StoreRole.MANAGE)
         );
-        assertThat(staff.role()).isEqualTo(StoreRole.STAFF);
-        assertThat(admin.role()).isEqualTo(StoreRole.ADMIN);
+        assertThat(admin.role()).isEqualTo(StoreRole.MANAGE);
         assertThat(
             encoder.matches(
                 "NewPassword@123",
-                users.findById(staff.userId()).orElseThrow().getPasswordHash()
+                users.findById(admin.userId()).orElseThrow().getPasswordHash()
             )
         ).isTrue();
         assertThatThrownBy(() ->
             accounts.create(
                 actor,
-                request("new-staff", "unique@example.com", StoreRole.STAFF)
+                request("new-admin", "unique@example.com", StoreRole.MANAGE)
             )
         ).isInstanceOf(DuplicateResourceException.class);
         assertThatThrownBy(() ->
             accounts.create(
                 actor,
-                request("unique-user", "new-admin@example.com", StoreRole.ADMIN)
+                request("unique-user", "new-admin@example.com", StoreRole.MANAGE)
             )
         ).isInstanceOf(DuplicateResourceException.class);
     }
 
     @Test
     void lockUnlockAndPasswordResetAffectLoginImmediately() throws Exception {
-        User staff = fixtures.get(StoreRole.STAFF);
+        User admin = fixtures.get(StoreRole.MANAGE);
         Long actor = fixtures.get(StoreRole.SUPER_ADMIN).getUserId();
-        accounts.setStatus(actor, staff.getUserId(), UserStatus.LOCKED);
+        accounts.setStatus(actor, admin.getUserId(), UserStatus.LOCKED);
         mvc.perform(
-            formLogin().user(staff.getUsername()).password(OLD_PASSWORD)
+            formLogin().user(admin.getUsername()).password(OLD_PASSWORD)
         ).andExpect(redirectedUrl("/login?error"));
-        accounts.setStatus(actor, staff.getUserId(), UserStatus.ACTIVE);
+        accounts.setStatus(actor, admin.getUserId(), UserStatus.ACTIVE);
         mvc.perform(
-            formLogin().user(staff.getUsername()).password(OLD_PASSWORD)
-        ).andExpect(redirectedUrl("/admin"));
+            formLogin().user(admin.getUsername()).password(OLD_PASSWORD)
+        ).andExpect(redirectedUrl("/manage"));
 
         String oldHash = users
-            .findById(staff.getUserId())
+            .findById(admin.getUserId())
             .orElseThrow()
             .getPasswordHash();
         accounts.resetPassword(
             actor,
-            staff.getUserId(),
+            admin.getUserId(),
             new ResetPasswordRequest("NewPassword@456", "NewPassword@456")
         );
         String newHash = users
-            .findById(staff.getUserId())
+            .findById(admin.getUserId())
             .orElseThrow()
             .getPasswordHash();
         assertThat(newHash).isNotEqualTo(oldHash);
         mvc.perform(
-            formLogin().user(staff.getUsername()).password(OLD_PASSWORD)
+            formLogin().user(admin.getUsername()).password(OLD_PASSWORD)
         ).andExpect(redirectedUrl("/login?error"));
         mvc.perform(
-            formLogin().user(staff.getUsername()).password("NewPassword@456")
-        ).andExpect(redirectedUrl("/admin"));
+            formLogin().user(admin.getUsername()).password("NewPassword@456")
+        ).andExpect(redirectedUrl("/manage"));
     }
 
     @Test
-    void roleChangeRefreshesExistingWebSessionOnNextRequest() throws Exception {
-        User staff = fixtures.get(StoreRole.STAFF);
+    void adminCanAccessVouchersAndRoleIsPreserved() throws Exception {
+        User admin = fixtures.get(StoreRole.MANAGE);
         var login = mvc
             .perform(
-                formLogin().user(staff.getUsername()).password(OLD_PASSWORD)
+                formLogin().user(admin.getUsername()).password(OLD_PASSWORD)
             )
             .andExpect(status().is3xxRedirection())
             .andReturn();
         MockHttpSession session = (MockHttpSession) login
             .getRequest()
             .getSession(false);
-        mvc.perform(get("/admin/vouchers").session(session)).andExpect(
-            status().isForbidden()
-        );
-
-        accounts.changeRole(
-            fixtures.get(StoreRole.SUPER_ADMIN).getUserId(),
-            staff.getUserId(),
-            StoreRole.ADMIN
-        );
-        mvc.perform(get("/admin/vouchers").session(session)).andExpect(
+        mvc.perform(get("/manage/vouchers").session(session)).andExpect(
             status().isOk()
         );
         assertThat(
             users
-                .findById(staff.getUserId())
+                .findById(admin.getUserId())
                 .orElseThrow()
                 .getRole()
                 .getRoleName()
-        ).isEqualTo("ADMIN");
+        ).isEqualTo("MANAGE");
     }
 
     @Test
@@ -264,7 +249,7 @@ class SuperAdminAccountManagementTest {
             accounts.setStatus(ownerId, ownerId, UserStatus.INACTIVE)
         ).isInstanceOf(ResourceConflictException.class);
         assertThatThrownBy(() ->
-            accounts.changeRole(ownerId, ownerId, StoreRole.ADMIN)
+            accounts.changeRole(ownerId, ownerId, StoreRole.MANAGE)
         ).isInstanceOf(ResourceConflictException.class);
         assertThat(users.findById(ownerId).orElseThrow().getStatus()).isEqualTo(
             UserStatus.ACTIVE

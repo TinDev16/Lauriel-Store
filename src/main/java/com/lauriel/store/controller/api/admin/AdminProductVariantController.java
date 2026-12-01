@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/product-variants")
+@RequestMapping("/api/manage/product-variants")
 public class AdminProductVariantController {
 
     private final ProductVariantService service;

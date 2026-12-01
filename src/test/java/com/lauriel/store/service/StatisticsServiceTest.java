@@ -360,22 +360,22 @@ class StatisticsServiceTest {
     @Test
     void dateValidationAndSecurityAndChartModel() throws Exception {
         seed();
-        mvc.perform(get("/admin/statistics"))
+        mvc.perform(get("/manage/statistics"))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/login"));
         mvc.perform(
-            get("/admin/statistics").with(user("buyer").roles("CUSTOMER"))
+            get("/manage/statistics").with(user("buyer").roles("CUSTOMER"))
         ).andExpect(status().isForbidden());
-        mvc.perform(get("/admin/statistics").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/manage/statistics").with(user("admin").roles("MANAGE")))
             .andExpect(status().isOk())
             .andExpect(model().attributeExists("report"))
             .andExpect(content().string(containsString("revenue-point")));
         mvc.perform(
-            get("/admin/statistics").with(user("staff").roles("STAFF"))
+            get("/manage/statistics").with(user("staff").roles("STAFF"))
         ).andExpect(status().isOk());
         mvc.perform(
-            get("/admin/statistics")
-                .with(user("admin").roles("ADMIN"))
+            get("/manage/statistics")
+                .with(user("admin").roles("MANAGE"))
                 .param("fromDate", today.toString())
                 .param("toDate", today.minusDays(1).toString())
         ).andExpect(status().isBadRequest());
@@ -386,13 +386,13 @@ class StatisticsServiceTest {
         throws Exception {
         seed();
         for (String path : new String[] {
-            "/admin/statistics/sales",
-            "/admin/statistics/products",
-            "/admin/statistics/customers",
-            "/admin/statistics/promotions",
-            "/admin/statistics/inventory",
+            "/manage/statistics/sales",
+            "/manage/statistics/products",
+            "/manage/statistics/customers",
+            "/manage/statistics/promotions",
+            "/manage/statistics/inventory",
         }) {
-            mvc.perform(get(path).with(user("admin").roles("ADMIN")))
+            mvc.perform(get(path).with(user("admin").roles("MANAGE")))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("report", "section"))
                 .andExpect(content().string(containsString("stats-subnav")));
@@ -404,8 +404,8 @@ class StatisticsServiceTest {
             ).andExpect(status().isForbidden());
         }
         mvc.perform(
-            get("/admin/statistics/customers").with(
-                user("admin").roles("ADMIN")
+            get("/manage/statistics/customers").with(
+                user("admin").roles("MANAGE")
             )
         )
             .andExpect(status().isOk())
@@ -421,7 +421,7 @@ class StatisticsServiceTest {
     @Test
     void overviewUsesRealDrillDownLinksAndQuarterPreset() throws Exception {
         seed();
-        mvc.perform(get("/admin/statistics").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/manage/statistics").with(user("admin").roles("MANAGE")))
             .andExpect(status().isOk())
             .andExpect(
                 content().string(containsString("Tổng doanh thu đã giao"))
@@ -435,10 +435,10 @@ class StatisticsServiceTest {
                 )
             )
             .andExpect(
-                content().string(containsString("/admin/statistics/sales"))
+                content().string(containsString("/manage/statistics/sales"))
             )
             .andExpect(
-                content().string(containsString("/admin/statistics/inventory"))
+                content().string(containsString("/manage/statistics/inventory"))
             )
             .andExpect(
                 content().string(

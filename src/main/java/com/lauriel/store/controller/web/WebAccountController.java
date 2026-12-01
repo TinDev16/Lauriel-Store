@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/accounts")
+@RequestMapping("/manage/accounts")
 public class WebAccountController {
 
     private final AccountManagementService accounts;
@@ -50,7 +50,7 @@ public class WebAccountController {
         model.addAttribute("role", role);
         model.addAttribute("status", status);
         model.addAttribute("accountRoles", StoreRole.values());
-        return "admin/accounts/list";
+        return "manage/accounts/list";
     }
 
     @GetMapping("/{id}")
@@ -60,7 +60,15 @@ public class WebAccountController {
         model.addAttribute("roleForm", new ChangeRoleRequest(account.role()));
         model.addAttribute("passwordForm", new ResetPasswordRequest("", ""));
         model.addAttribute("editableRoles", editableRoles(account.role()));
-        return "admin/accounts/detail";
+        return "manage/accounts/detail";
+    }
+
+    @GetMapping("/{id}/preview")
+    public String preview(@PathVariable Long id, Model model) {
+        var account = accounts.get(id);
+        model.addAttribute("account", account);
+        model.addAttribute("editableRoles", editableRoles(account.role()));
+        return "manage/accounts/preview";
     }
 
     @GetMapping("/new")
@@ -75,7 +83,7 @@ public class WebAccountController {
                     "",
                     "",
                     "",
-                    StoreRole.STAFF,
+                    StoreRole.MANAGE,
                     UserStatus.ACTIVE
                 )
             );
@@ -83,7 +91,7 @@ public class WebAccountController {
         return accountForm(
             model,
             "Tạo tài khoản quản lý",
-            "/admin/accounts",
+            "/manage/accounts",
             false
         );
     }
@@ -109,12 +117,12 @@ public class WebAccountController {
             return accountForm(
                 model,
                 "Tạo tài khoản quản lý",
-                "/admin/accounts",
+                "/manage/accounts",
                 false
             );
         }
         flash.addFlashAttribute("successMessage", "Đã tạo tài khoản quản lý.");
-        return "redirect:/admin/accounts/" + createdId[0];
+        return "redirect:/manage/accounts/" + createdId[0];
     }
 
     @GetMapping("/{id}/edit")
@@ -136,7 +144,7 @@ public class WebAccountController {
         return accountForm(
             model,
             "Chỉnh sửa tài khoản",
-            "/admin/accounts/" + id,
+            "/manage/accounts/" + id,
             true
         );
     }
@@ -160,7 +168,7 @@ public class WebAccountController {
             return accountForm(
                 model,
                 "Chỉnh sửa tài khoản",
-                "/admin/accounts/" + id,
+                "/manage/accounts/" + id,
                 true
             );
         }
@@ -168,7 +176,7 @@ public class WebAccountController {
             "successMessage",
             "Đã cập nhật thông tin tài khoản."
         );
-        return "redirect:/admin/accounts/" + id;
+        return "redirect:/manage/accounts/" + id;
     }
 
     @PostMapping("/{id}/status")
@@ -181,11 +189,11 @@ public class WebAccountController {
     ) {
         if (errors.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/accounts/" + id;
+            return "redirect:/manage/accounts/" + id;
         }
         return WebActions.action(
             () -> accounts.setStatus(actor.getUserId(), id, request.status()),
-            "/admin/accounts/" + id,
+            "/manage/accounts/" + id,
             flash
         );
     }
@@ -200,11 +208,11 @@ public class WebAccountController {
     ) {
         if (errors.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Role không hợp lệ.");
-            return "redirect:/admin/accounts/" + id;
+            return "redirect:/manage/accounts/" + id;
         }
         return WebActions.action(
             () -> accounts.changeRole(actor.getUserId(), id, request.role()),
-            "/admin/accounts/" + id,
+            "/manage/accounts/" + id,
             flash
         );
     }
@@ -222,11 +230,11 @@ public class WebAccountController {
                 "errorMessage",
                 "Mật khẩu phải có từ 8 đến 72 ký tự."
             );
-            return "redirect:/admin/accounts/" + id;
+            return "redirect:/manage/accounts/" + id;
         }
         return WebActions.action(
             () -> accounts.resetPassword(actor.getUserId(), id, request),
-            "/admin/accounts/" + id,
+            "/manage/accounts/" + id,
             flash
         );
     }
@@ -242,21 +250,19 @@ public class WebAccountController {
         model.addAttribute("editing", editing);
         model.addAttribute(
             "managementRoles",
-            List.of(StoreRole.ADMIN, StoreRole.STAFF)
+            List.of(StoreRole.MANAGE, StoreRole.SUPER_ADMIN)
         );
         model.addAttribute("accountStatuses", UserStatus.values());
-        return "admin/accounts/form";
+        return "manage/accounts/form";
     }
 
     private List<StoreRole> editableRoles(StoreRole current) {
         return switch (current) {
             case CUSTOMER -> List.of(StoreRole.CUSTOMER);
-            case SUPER_ADMIN -> List.of(
-                StoreRole.SUPER_ADMIN,
-                StoreRole.ADMIN,
-                StoreRole.STAFF
+            case SUPER_ADMIN, MANAGE -> List.of(
+                StoreRole.MANAGE,
+                StoreRole.SUPER_ADMIN
             );
-            case ADMIN, STAFF -> List.of(StoreRole.ADMIN, StoreRole.STAFF);
         };
     }
 }

@@ -64,7 +64,7 @@ public class WebStatisticsController {
         return "date-range";
     }
 
-    @GetMapping("/admin/statistics/print")
+    @GetMapping("/manage/statistics/print")
     public String printReport(
         @RequestParam(required = false) String tab,
         @RequestParam(defaultValue = "date-range") String section,
@@ -101,10 +101,10 @@ public class WebStatisticsController {
         model.addAttribute("groupBy", groupBy);
         model.addAttribute("threshold", threshold);
         model.addAttribute("top", top);
-        return "admin/statistics-print";
+        return "manage/statistics-print";
     }
 
-    @GetMapping("/admin/statistics/export.pdf")
+    @GetMapping("/manage/statistics/export.pdf")
     public void exportPdf(
         @RequestParam(required = false) String tab,
         @RequestParam(defaultValue = "date-range") String section,
@@ -154,7 +154,7 @@ public class WebStatisticsController {
         response.flushBuffer();
     }
 
-    @GetMapping("/admin/statistics/export.xlsx")
+    @GetMapping("/manage/statistics/export.xlsx")
     public void exportExcel(
         @RequestParam(required = false) String tab,
         @RequestParam(required = false) String section,
@@ -194,7 +194,7 @@ public class WebStatisticsController {
         response.flushBuffer();
     }
 
-    @GetMapping("/admin/statistics")
+    @GetMapping("/manage/statistics")
     public String dashboard(
         @RequestParam(required = false) String tab,
         @RequestParam(required = false) String section,
@@ -237,10 +237,10 @@ public class WebStatisticsController {
         );
         model.addAttribute("custData", statistics.customerSection(custMode, custYear, custFromDate, custToDate, custLimit));
         model.addAttribute("prodData", statistics.productSection(prodMode, prodYear, prodFromDate, prodToDate, categoryId, prodLimit));
-        return "admin/statistics";
+        return "manage/statistics";
     }
 
-    @GetMapping("/admin/statistics/sales")
+    @GetMapping("/manage/statistics/sales")
     public String sales(
         @RequestParam(required = false) String preset,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -253,10 +253,10 @@ public class WebStatisticsController {
         Model model
     ) {
         addReport(model, "profit-loss", preset, fromDate, toDate, groupBy, year, periodType, "ALL", null, threshold, top);
-        return "admin/statistics";
+        return "manage/statistics";
     }
 
-    @GetMapping("/admin/statistics/products")
+    @GetMapping("/manage/statistics/products")
     public String products(
         @RequestParam(required = false) String preset,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -269,10 +269,10 @@ public class WebStatisticsController {
         Model model
     ) {
         addReport(model, "products-quarter", preset, fromDate, toDate, groupBy, year, "QUARTER", "ALL", categoryId, threshold, top);
-        return "admin/statistics";
+        return "manage/statistics";
     }
 
-    @GetMapping("/admin/statistics/customers")
+    @GetMapping("/manage/statistics/customers")
     public String customers(
         @RequestParam(required = false) String preset,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -285,10 +285,10 @@ public class WebStatisticsController {
         Model model
     ) {
         addReport(model, "customers", preset, fromDate, toDate, groupBy, year, "QUARTER", customerPeriod, null, threshold, top);
-        return "admin/statistics";
+        return "manage/statistics";
     }
 
-    @GetMapping("/admin/statistics/promotions")
+    @GetMapping("/manage/statistics/promotions")
     public String promotions(
         @RequestParam(required = false) String preset,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -301,7 +301,7 @@ public class WebStatisticsController {
         return detail(model, "promotions", preset, fromDate, toDate, groupBy, threshold, top);
     }
 
-    @GetMapping("/admin/statistics/inventory")
+    @GetMapping("/manage/statistics/inventory")
     public String inventory(
         @RequestParam(required = false) String preset,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -334,7 +334,7 @@ public class WebStatisticsController {
             "report",
             statistics.report(preset, fromDate, toDate, groupBy, threshold, top)
         );
-        return "admin/statistics-detail";
+        return "manage/statistics-detail";
     }
 
     private void addReport(

@@ -99,7 +99,7 @@
     } else if (!productSelect.value) {
       variantResult.textContent = "Chọn sản phẩm để xem kích cỡ và màu sắc hiện có.";
     } else if (productVariants().length === 0) {
-      variantResult.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Sản phẩm này chưa có biến thể size/màu nào. <a href="/admin/products/' + productSelect.value + '/variants/bulk" target="_blank" class="fw-bold text-decoration-underline">Thêm tổ hợp biến thể ngay</a></span>';
+      variantResult.innerHTML = '<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Sản phẩm này chưa có biến thể size/màu nào. <a href="/manage/products/' + productSelect.value + '/variants/bulk" target="_blank" class="fw-bold text-decoration-underline">Thêm tổ hợp biến thể ngay</a></span>';
     } else if (!sizeSelect.value) {
       variantResult.textContent = "Chọn kích cỡ để xem các màu sắc tương ứng.";
     } else {

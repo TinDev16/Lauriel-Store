@@ -411,7 +411,7 @@ class WebStorefrontTest {
             status().is3xxRedirection()
         );
         mvc.perform(
-            get("/admin").with(user("customer").roles("CUSTOMER"))
+            get("/manage").with(user("customer").roles("CUSTOMER"))
         ).andExpect(status().isForbidden());
     }
 

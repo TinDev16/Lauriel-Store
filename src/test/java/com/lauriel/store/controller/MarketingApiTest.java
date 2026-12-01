@@ -186,7 +186,7 @@ class MarketingApiTest {
             colors.deleteAllInBatch();
             customers.deleteAllInBatch();
             users.deleteAllInBatch();
-            for (String name : List.of("A", "B", "ADMIN", "STAFF")) {
+            for (String name : List.of("A", "B", "MANAGE", "STAFF")) {
                 var user = new User();
                 user.setUsername("marketing-" + name);
                 user.setFullName(name);
@@ -984,8 +984,8 @@ class MarketingApiTest {
     void adminCreatesReadsUpdatesAndDeactivatesMarketingAndNormalizesCodes()
         throws Exception {
         mvc.perform(
-            post("/api/admin/vouchers")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/vouchers")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(voucherRequest(" sale10 ", "PERCENT", "10", 3)))
         )
@@ -993,12 +993,12 @@ class MarketingApiTest {
             .andExpect(jsonPath("$.code").value("SALE10"));
         var voucher = vouchers.findByCodeIgnoreCase("SALE10").orElseThrow();
         mvc.perform(
-            get("/api/admin/vouchers").header("Authorization", token("ADMIN"))
+            get("/api/manage/vouchers").header("Authorization", token("MANAGE"))
         ).andExpect(status().isOk());
         mvc.perform(
-            get("/api/admin/vouchers/" + voucher.getVoucherId()).header(
+            get("/api/manage/vouchers/" + voucher.getVoucherId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isOk());
         var updated = new VoucherRequest(
@@ -1014,29 +1014,29 @@ class MarketingApiTest {
             ActiveStatus.INACTIVE
         );
         mvc.perform(
-            put("/api/admin/vouchers/" + voucher.getVoucherId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/vouchers/" + voucher.getVoucherId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(updated))
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("INACTIVE"));
         mvc.perform(
-            post("/api/admin/promotions")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/promotions")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(promotionRequest("10")))
         ).andExpect(status().isCreated());
         var promotion = promotions.findAll().getFirst();
         mvc.perform(
-            get("/api/admin/promotions/" + promotion.getPromotionId()).header(
+            get("/api/manage/promotions/" + promotion.getPromotionId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isOk());
         mvc.perform(
-            put("/api/admin/promotions/" + promotion.getPromotionId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/promotions/" + promotion.getPromotionId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(promotionRequest("20")))
         )
@@ -1049,14 +1049,14 @@ class MarketingApiTest {
         var one = voucher("SALE", DiscountType.PERCENT, "10", 1);
         var other = voucher("OTHER", DiscountType.FIXED, "10", 1);
         mvc.perform(
-            post("/api/admin/vouchers")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/vouchers")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(voucherRequest(" sale ", "PERCENT", "20", 1)))
         ).andExpect(status().isConflict());
         mvc.perform(
-            put("/api/admin/vouchers/" + other.getVoucherId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/vouchers/" + other.getVoucherId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(voucherRequest("sale", "PERCENT", "10", 1)))
         ).andExpect(status().isConflict());
@@ -1068,28 +1068,28 @@ class MarketingApiTest {
         throws Exception {
         var promotion = promotion("Campaign", "10", false);
         String path =
-            "/api/admin/promotions/" +
+            "/api/manage/promotions/" +
             promotion.getPromotionId() +
             "/products/";
         mvc.perform(
             post(path + product.getProductId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isCreated());
         mvc.perform(
             post(path + product.getProductId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isConflict());
         mvc.perform(
-            post(path + "999999").header("Authorization", token("ADMIN"))
+            post(path + "999999").header("Authorization", token("MANAGE"))
         ).andExpect(status().isNotFound());
         mvc.perform(
             get(path.substring(0, path.length() - 1)).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         )
             .andExpect(status().isOk())
@@ -1097,7 +1097,7 @@ class MarketingApiTest {
         mvc.perform(
             delete(path + product.getProductId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isNoContent());
         assertThat(products.existsById(product.getProductId())).isTrue();
@@ -1112,23 +1112,23 @@ class MarketingApiTest {
         var promotion = promotion("Existing", "10", false);
         var voucher = voucher("EXISTING", DiscountType.PERCENT, "10", 1);
         for (var builder : List.of(
-            post("/api/admin/promotions"),
-            put("/api/admin/promotions/" + promotion.getPromotionId())
+            post("/api/manage/promotions"),
+            put("/api/manage/promotions/" + promotion.getPromotionId())
         )) {
             mvc.perform(
                 builder
-                    .header("Authorization", token("ADMIN"))
+                    .header("Authorization", token("MANAGE"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(json(promotionRequest(percent)))
             ).andExpect(status().isBadRequest());
         }
         for (var builder : List.of(
-            post("/api/admin/vouchers"),
-            put("/api/admin/vouchers/" + voucher.getVoucherId())
+            post("/api/manage/vouchers"),
+            put("/api/manage/vouchers/" + voucher.getVoucherId())
         )) {
             mvc.perform(
                 builder
-                    .header("Authorization", token("ADMIN"))
+                    .header("Authorization", token("MANAGE"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         json(voucherRequest("EXISTING", "PERCENT", percent, 1))
@@ -1152,8 +1152,8 @@ class MarketingApiTest {
             ActiveStatus.ACTIVE
         );
         mvc.perform(
-            post("/api/admin/vouchers")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/vouchers")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(voucher))
         ).andExpect(status().isBadRequest());
@@ -1166,14 +1166,14 @@ class MarketingApiTest {
             ActiveStatus.ACTIVE
         );
         mvc.perform(
-            post("/api/admin/promotions")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/promotions")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(promotion))
         ).andExpect(status().isBadRequest());
         mvc.perform(
-            post("/api/admin/promotions")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/promotions")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"promotionName\":\"X\",\"discountType\":\"FIXED\"}")
         ).andExpect(status().isBadRequest());
@@ -1184,16 +1184,16 @@ class MarketingApiTest {
     void customerAndStaffCannotReadOrMutateAdminMarketing(String role)
         throws Exception {
         mvc.perform(
-            get("/api/admin/vouchers").header("Authorization", token(role))
+            get("/api/manage/vouchers").header("Authorization", token(role))
         ).andExpect(status().isForbidden());
         mvc.perform(
-            post("/api/admin/vouchers")
+            post("/api/manage/vouchers")
                 .header("Authorization", token(role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(voucherRequest("TEST", "FIXED", "10", 1)))
         ).andExpect(status().isForbidden());
         mvc.perform(
-            post("/api/admin/promotions")
+            post("/api/manage/promotions")
                 .header("Authorization", token(role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json(promotionRequest("10")))
@@ -1213,7 +1213,7 @@ class MarketingApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
         ).andExpect(status().isUnauthorized());
-        for (String role : List.of("STAFF", "ADMIN")) {
+        for (String role : List.of("STAFF", "MANAGE")) {
             mvc.perform(
                 post("/api/vouchers/validate")
                     .header("Authorization", token(role))
@@ -1221,7 +1221,7 @@ class MarketingApiTest {
                     .content(body)
             ).andExpect(status().isForbidden());
         }
-        mvc.perform(get("/api/admin/vouchers")).andExpect(
+        mvc.perform(get("/api/manage/vouchers")).andExpect(
             status().isUnauthorized()
         );
         mvc.perform(
@@ -1236,26 +1236,26 @@ class MarketingApiTest {
         var voucher = voucher("TEST", DiscountType.FIXED, "10", 1);
         var promotion = promotion("Test", "10", false);
         mvc.perform(
-            delete("/api/admin/vouchers/" + voucher.getVoucherId()).header(
+            delete("/api/manage/vouchers/" + voucher.getVoucherId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isMethodNotAllowed());
         mvc.perform(
             delete(
-                "/api/admin/promotions/" + promotion.getPromotionId()
-            ).header("Authorization", token("ADMIN"))
+                "/api/manage/promotions/" + promotion.getPromotionId()
+            ).header("Authorization", token("MANAGE"))
         ).andExpect(status().isMethodNotAllowed());
         mvc.perform(
-            get("/api/admin/vouchers/999999").header(
+            get("/api/manage/vouchers/999999").header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isNotFound());
         mvc.perform(
-            get("/api/admin/promotions/999999").header(
+            get("/api/manage/promotions/999999").header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isNotFound());
     }

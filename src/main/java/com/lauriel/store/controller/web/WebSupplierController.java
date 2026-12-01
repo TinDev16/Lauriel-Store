@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/suppliers")
+@RequestMapping("/manage/suppliers")
 public class WebSupplierController {
 
     private final SupplierService suppliers;
@@ -60,7 +60,7 @@ public class WebSupplierController {
         m.addAttribute("effectiveStatus", effectiveStatus);
         m.addAttribute("activeCount", suppliers.countByStatus(ActiveStatus.ACTIVE));
         m.addAttribute("inactiveCount", suppliers.countByStatus(ActiveStatus.INACTIVE));
-        return "admin/suppliers/list";
+        return "manage/suppliers/list";
     }
 
     @GetMapping("/inactive")
@@ -109,7 +109,7 @@ public class WebSupplierController {
             m,
             null
         );
-        return WebActions.saved("/admin/suppliers", flash);
+        return WebActions.saved("/manage/suppliers", flash);
     }
 
     @PostMapping("/{id}")
@@ -124,7 +124,7 @@ public class WebSupplierController {
             m,
             id
         );
-        return WebActions.saved("/admin/suppliers", flash);
+        return WebActions.saved("/manage/suppliers", flash);
     }
 
     @PostMapping("/{id}/status")
@@ -137,9 +137,9 @@ public class WebSupplierController {
     ) {
         if (e.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/suppliers";
+            return "redirect:/manage/suppliers";
         }
-        String redirect = (returnUrl != null && !returnUrl.isBlank()) ? returnUrl : "/admin/suppliers";
+        String redirect = (returnUrl != null && !returnUrl.isBlank()) ? returnUrl : "/manage/suppliers";
         return WebActions.action(
             () -> suppliers.updateStatus(id, f.status()),
             redirect,
@@ -151,8 +151,8 @@ public class WebSupplierController {
         m.addAttribute("id", id);
         m.addAttribute(
             "action",
-            "/admin/suppliers" + (id == null ? "" : "/" + id)
+            "/manage/suppliers" + (id == null ? "" : "/" + id)
         );
-        return "admin/suppliers/form";
+        return "manage/suppliers/form";
     }
 }

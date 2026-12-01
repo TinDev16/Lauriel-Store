@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/colors")
+@RequestMapping("/manage/colors")
 public class WebColorController {
 
     private final ColorService service;
@@ -25,7 +25,7 @@ public class WebColorController {
     @GetMapping
     public String list(Model m) {
         m.addAttribute("items", service.list());
-        return "admin/colors/list";
+        return "manage/colors/list";
     }
 
     @GetMapping("/new")
@@ -49,7 +49,7 @@ public class WebColorController {
         RedirectAttributes flash
     ) {
         if (!WebActions.save(() -> service.create(f), e)) return form(m, null);
-        return WebActions.saved("/admin/colors", flash);
+        return WebActions.saved("/manage/colors", flash);
     }
 
     @PostMapping("/{id}")
@@ -64,15 +64,15 @@ public class WebColorController {
             m,
             id
         );
-        return WebActions.saved("/admin/colors", flash);
+        return WebActions.saved("/manage/colors", flash);
     }
 
     private String form(Model m, Long id) {
         m.addAttribute(
             "action",
-            "/admin/colors" + (id == null ? "" : "/" + id)
+            "/manage/colors" + (id == null ? "" : "/" + id)
         );
         m.addAttribute("id", id);
-        return "admin/colors/form";
+        return "manage/colors/form";
     }
 }

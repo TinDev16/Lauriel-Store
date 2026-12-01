@@ -21,8 +21,8 @@ public class WebModelAdvice {
         binder.setDeclarativeBinding(true);
     }
 
-    @ModelAttribute("isAdmin")
-    boolean isAdmin(Authentication auth) {
+    @ModelAttribute("isManage")
+    boolean isManage(Authentication auth) {
         return (
             auth != null &&
             auth
@@ -30,7 +30,7 @@ public class WebModelAdvice {
                 .stream()
                 .anyMatch(
                     authority ->
-                        authority.getAuthority().equals("ROLE_ADMIN") ||
+                        authority.getAuthority().equals("ROLE_MANAGE") ||
                         authority.getAuthority().equals("ROLE_SUPER_ADMIN")
                 )
         );

@@ -11,7 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 @Controller
-@RequestMapping("/admin/inventory")
+@RequestMapping("/manage/inventory")
 public class WebInventoryController {
 
     private final InventoryService inventory;
@@ -69,7 +69,7 @@ public class WebInventoryController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("threshold", threshold);
         model.addAttribute("viewMode", view);
-        return "admin/inventory/list";
+        return "manage/inventory/list";
     }
 
     @GetMapping("/{productId}")
@@ -87,7 +87,7 @@ public class WebInventoryController {
             );
         model.addAttribute("detail", detail);
         model.addAttribute("variantGroups", groups);
-        return "admin/inventory/detail";
+        return "manage/inventory/detail";
     }
 
     @GetMapping("/transactions")
@@ -123,6 +123,6 @@ public class WebInventoryController {
         model.addAttribute("type", type);
         model.addAttribute("from", from);
         model.addAttribute("to", to);
-        return "admin/inventory/transactions";
+        return "manage/inventory/transactions";
     }
 }

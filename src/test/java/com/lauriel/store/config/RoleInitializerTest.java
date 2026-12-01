@@ -26,10 +26,10 @@ class RoleInitializerTest {
         new RoleInitializer(repository).run(new DefaultApplicationArguments());
 
         var captor = ArgumentCaptor.forClass(Role.class);
-        verify(repository, times(3)).save(captor.capture());
+        verify(repository, times(2)).save(captor.capture());
         assertThat(
             captor.getAllValues().stream().map(Role::getRoleName)
-        ).containsExactly("SUPER_ADMIN", "ADMIN", "STAFF");
+        ).containsExactly("SUPER_ADMIN", "MANAGE");
         assertThat(existing.getRoleId()).isEqualTo(99L);
         assertThat(existing.getRoleName()).isEqualTo("CUSTOMER");
     }
@@ -39,8 +39,7 @@ class RoleInitializerTest {
         RoleRepository repository = mock(RoleRepository.class);
         for (String name : new String[] {
             "SUPER_ADMIN",
-            "ADMIN",
-            "STAFF",
+            "MANAGE",
             "CUSTOMER",
         }) {
             Role role = new Role();

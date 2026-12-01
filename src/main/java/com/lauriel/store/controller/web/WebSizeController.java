@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/sizes")
+@RequestMapping("/manage/sizes")
 public class WebSizeController {
 
     private final SizeService service;
@@ -25,7 +25,7 @@ public class WebSizeController {
     @GetMapping
     public String list(Model m) {
         m.addAttribute("items", service.list());
-        return "admin/sizes/list";
+        return "manage/sizes/list";
     }
 
     @GetMapping("/new")
@@ -49,7 +49,7 @@ public class WebSizeController {
         RedirectAttributes flash
     ) {
         if (!WebActions.save(() -> service.create(f), e)) return form(m, null);
-        return WebActions.saved("/admin/sizes", flash);
+        return WebActions.saved("/manage/sizes", flash);
     }
 
     @PostMapping("/{id}")
@@ -64,12 +64,12 @@ public class WebSizeController {
             m,
             id
         );
-        return WebActions.saved("/admin/sizes", flash);
+        return WebActions.saved("/manage/sizes", flash);
     }
 
     private String form(Model m, Long id) {
-        m.addAttribute("action", "/admin/sizes" + (id == null ? "" : "/" + id));
+        m.addAttribute("action", "/manage/sizes" + (id == null ? "" : "/" + id));
         m.addAttribute("id", id);
-        return "admin/sizes/form";
+        return "manage/sizes/form";
     }
 }

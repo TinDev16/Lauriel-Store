@@ -31,13 +31,13 @@ class PortRoutingFilterTest {
 
     @Test
     void redirectsAdminFromStorefrontPort() throws Exception {
-        MockHttpServletRequest request = request(8081, "/admin/products", null);
+        MockHttpServletRequest request = request(8081, "/manage/products", null);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         filter.doFilter(request, response, unusedChain());
 
         assertThat(response.getRedirectedUrl()).isEqualTo(
-            "http://localhost:8080/admin/products"
+            "http://localhost:8080/manage/products"
         );
     }
 
@@ -47,7 +47,7 @@ class PortRoutingFilterTest {
         AtomicBoolean storeContinued = new AtomicBoolean();
 
         filter.doFilter(
-            request(8080, "/admin", null),
+            request(8080, "/manage", null),
             new MockHttpServletResponse(),
             (request, response) -> adminContinued.set(true)
         );

@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/products")
+@RequestMapping("/api/manage/products")
 public class AdminProductController {
 
     private final ProductService products;

@@ -54,7 +54,7 @@ public class StatisticsPdfExportService {
         context.setVariable("top", top);
         context.setVariable("view", viewSupport);
 
-        String html = templateEngine.process("admin/statistics-print", context);
+        String html = templateEngine.process("manage/statistics-print", context);
 
         PdfRendererBuilder builder = new PdfRendererBuilder();
         builder.useFastMode();

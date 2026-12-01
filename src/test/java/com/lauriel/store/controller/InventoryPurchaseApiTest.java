@@ -154,7 +154,7 @@ class InventoryPurchaseApiTest {
             colors.deleteAllInBatch();
             suppliers.deleteAllInBatch();
             users.deleteAllInBatch();
-            for (String role : List.of("ADMIN", "STAFF", "CUSTOMER")) {
+            for (String role : List.of("MANAGE", "STAFF", "CUSTOMER")) {
                 var user = new User();
                 user.setUsername("inventory-" + role);
                 user.setFullName(role);
@@ -270,7 +270,7 @@ class InventoryPurchaseApiTest {
         return mvc.perform(
             post(PREFIX + "/purchase-receipts/" + id + "/complete").header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         );
     }
@@ -288,7 +288,7 @@ class InventoryPurchaseApiTest {
         mvc.perform(
             get(PREFIX + "/suppliers/" + supplier.getSupplierId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         )
             .andExpect(status().isOk())
@@ -298,7 +298,7 @@ class InventoryPurchaseApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "ADMIN", "STAFF" })
+    @ValueSource(strings = { "MANAGE", "STAFF" })
     void authorizedRolesCreateSupplier(String role) throws Exception {
         mvc.perform(
             post(PREFIX + "/suppliers")
@@ -801,7 +801,7 @@ class InventoryPurchaseApiTest {
                     );
                     assertThat(row.getReferenceId()).isEqualTo(id);
                     assertThat(row.getUser().getUserId()).isEqualTo(
-                        actor("ADMIN")
+                        actor("MANAGE")
                     );
                 });
         });
@@ -1079,7 +1079,7 @@ class InventoryPurchaseApiTest {
         mvc.perform(
             get(PREFIX + "/inventory/" + second.getVariantId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         )
             .andExpect(status().isOk())
@@ -1120,7 +1120,7 @@ class InventoryPurchaseApiTest {
         Long id = draft();
         add(id, first, 3, "10");
         add(id, second, 4, "20");
-        service.complete(id, actor("ADMIN"));
+        service.complete(id, actor("MANAGE"));
         mvc.perform(
             get(PREFIX + "/inventory/transactions")
                 .header("Authorization", token("STAFF"))
@@ -1132,7 +1132,7 @@ class InventoryPurchaseApiTest {
             .andExpect(jsonPath("$.content[0].type").value("IMPORT"))
             .andExpect(
                 jsonPath("$.content[0].performedBy.userId").value(
-                    actor("ADMIN")
+                    actor("MANAGE")
                 )
             )
             .andExpect(

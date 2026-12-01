@@ -97,9 +97,9 @@ class WebStatisticsControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/statistics/print returns 200, view admin/statistics-print and model attributes")
+    @DisplayName("GET /manage/statistics/print returns 200, view admin/statistics-print and model attributes")
     void printReport_ShouldReturnPrintViewWithModel() throws Exception {
-        mockMvc.perform(get("/admin/statistics/print")
+        mockMvc.perform(get("/manage/statistics/print")
                 .param("section", "sales")
                 .param("preset", "THIS_MONTH")
                 .param("fromDate", "2026-11-01")
@@ -108,7 +108,7 @@ class WebStatisticsControllerTest {
                 .param("threshold", "5")
                 .param("top", "5"))
             .andExpect(status().isOk())
-            .andExpect(view().name("admin/statistics-print"))
+            .andExpect(view().name("manage/statistics-print"))
             .andExpect(model().attributeExists("report"))
             .andExpect(model().attribute("section", "profit-loss"))
             .andExpect(model().attribute("preset", "THIS_MONTH"))
@@ -126,7 +126,7 @@ class WebStatisticsControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/statistics/export.pdf returns 200, application/pdf and delegates to service")
+    @DisplayName("GET /manage/statistics/export.pdf returns 200, application/pdf and delegates to service")
     void exportPdf_ShouldReturnPdfStream() throws Exception {
         doAnswer(invocation -> {
             OutputStream os = invocation.getArgument(8);
@@ -144,7 +144,7 @@ class WebStatisticsControllerTest {
             any(OutputStream.class)
         );
 
-        var result = mockMvc.perform(get("/admin/statistics/export.pdf")
+        var result = mockMvc.perform(get("/manage/statistics/export.pdf")
                 .param("section", "overview")
                 .param("preset", "THIS_MONTH")
                 .param("threshold", "5")
@@ -161,7 +161,7 @@ class WebStatisticsControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/statistics/export.xlsx returns 200 and spreadsheet content type")
+    @DisplayName("GET /manage/statistics/export.xlsx returns 200 and spreadsheet content type")
     void exportExcel_ShouldReturnExcelStream() throws Exception {
         doAnswer(invocation -> {
             OutputStream os = invocation.getArgument(2);
@@ -169,7 +169,7 @@ class WebStatisticsControllerTest {
             return null;
         }).when(excelExportService).exportReport(eq(sampleReport), eq("profit-loss"), any(OutputStream.class));
 
-        var result = mockMvc.perform(get("/admin/statistics/export.xlsx")
+        var result = mockMvc.perform(get("/manage/statistics/export.xlsx")
                 .param("section", "sales"))
             .andExpect(status().isOk())
             .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/promotions")
+@RequestMapping("/manage/promotions")
 public class WebPromotionController {
 
     private final PromotionService promotions;
@@ -103,7 +103,7 @@ public class WebPromotionController {
                 orderPromotions.list(page, size, keyword, status, timeFilter, effectiveCampaignId)
             );
         }
-        return "admin/promotions/overview";
+        return "manage/promotions/overview";
     }
 
     @PostMapping("/campaigns/save")
@@ -121,10 +121,10 @@ public class WebPromotionController {
             var saved = campaignService.save(campaignId, code, name, createdDate, endDate, status);
             flash.addFlashAttribute("successMessage",
                 (campaignId == null ? "Đã tạo" : "Đã cập nhật") + " chương trình khuyến mãi \"" + saved.getName() + "\".");
-            return "redirect:/admin/promotions/overview?tab=" + tab + "&campaignId=" + saved.getCampaignId();
+            return "redirect:/manage/promotions/overview?tab=" + tab + "&campaignId=" + saved.getCampaignId();
         } catch (Exception ex) {
             flash.addFlashAttribute("errorMessage", ex.getMessage());
-            return "redirect:/admin/promotions/overview?tab=" + tab + (campaignId != null ? "&campaignId=" + campaignId : "");
+            return "redirect:/manage/promotions/overview?tab=" + tab + (campaignId != null ? "&campaignId=" + campaignId : "");
         }
     }
 
@@ -140,7 +140,7 @@ public class WebPromotionController {
         } catch (Exception ex) {
             flash.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/admin/promotions/overview?tab=" + tab;
+        return "redirect:/manage/promotions/overview?tab=" + tab;
     }
 
     @GetMapping("/{id}/preview")
@@ -150,7 +150,7 @@ public class WebPromotionController {
         m.addAttribute("promotion", promo);
         m.addAttribute("products", productList);
         m.addAttribute("totalProducts", productList.size());
-        return "admin/promotions/preview";
+        return "manage/promotions/preview";
     }
 
     @GetMapping
@@ -167,7 +167,7 @@ public class WebPromotionController {
             query += "&keyword=" + java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8);
         }
         if (status != null) query += "&status=" + status.name();
-        return "redirect:/admin/promotions/overview" + query;
+        return "redirect:/manage/promotions/overview" + query;
     }
 
     @GetMapping("/new")
@@ -222,7 +222,7 @@ public class WebPromotionController {
             campaignService.assignToPromotion(holder[0].promotionId(), campaignId);
         }
         String q = campaignId != null ? "&campaignId=" + campaignId : "";
-        return WebActions.saved("/admin/promotions/overview?tab=promotions" + q, flash);
+        return WebActions.saved("/manage/promotions/overview?tab=promotions" + q, flash);
     }
 
     @PostMapping("/{id}")
@@ -240,7 +240,7 @@ public class WebPromotionController {
         }
         campaignService.assignToPromotion(id, campaignId);
         String q = campaignId != null ? "&campaignId=" + campaignId : "";
-        return WebActions.saved("/admin/promotions/overview?tab=promotions" + q, flash);
+        return WebActions.saved("/manage/promotions/overview?tab=promotions" + q, flash);
     }
 
     @PostMapping("/{id}/status")
@@ -252,11 +252,11 @@ public class WebPromotionController {
     ) {
         if (e.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/promotions/overview?tab=promotions";
+            return "redirect:/manage/promotions/overview?tab=promotions";
         }
         return WebActions.action(
             () -> promotions.updateStatus(id, f.status()),
-            "/admin/promotions/overview?tab=promotions",
+            "/manage/promotions/overview?tab=promotions",
             flash
         );
     }
@@ -265,9 +265,9 @@ public class WebPromotionController {
         m.addAttribute("id", id);
         m.addAttribute(
             "action",
-            "/admin/promotions" + (id == null ? "" : "/" + id)
+            "/manage/promotions" + (id == null ? "" : "/" + id)
         );
-        return "admin/promotions/form";
+        return "manage/promotions/form";
     }
 
     @GetMapping("/{id}/products")
@@ -309,7 +309,7 @@ public class WebPromotionController {
         m.addAttribute("status", status);
         m.addAttribute("candidateKeyword", candidateKeyword);
         m.addAttribute("categoryId", categoryId);
-        return "admin/promotions/products";
+        return "manage/promotions/products";
     }
 
     @PostMapping("/{id}/products")
@@ -324,7 +324,7 @@ public class WebPromotionController {
         if (productIds != null) selected.addAll(productIds);
         if (productId != null) selected.add(productId);
         String redirect =
-            "/admin/promotions/" +
+            "/manage/promotions/" +
             id +
             "/products" +
             (categoryId == null ? "" : "?categoryId=" + categoryId);
@@ -342,7 +342,7 @@ public class WebPromotionController {
         Model model
     ) {
         model.addAttribute("scope", promotions.variantScope(id, productId));
-        return "admin/promotions/variant-scope";
+        return "manage/promotions/variant-scope";
     }
 
     @PostMapping("/{id}/products/{productId}/variants")
@@ -361,7 +361,7 @@ public class WebPromotionController {
                     "ALL".equalsIgnoreCase(scope),
                     variantIds
                 ),
-            "/admin/promotions/" + id + "/products/" + productId + "/variants",
+            "/manage/promotions/" + id + "/products/" + productId + "/variants",
             flash
         );
     }
@@ -374,7 +374,7 @@ public class WebPromotionController {
     ) {
         return WebActions.action(
             () -> promotions.removeProduct(id, productId),
-            "/admin/promotions/" + id + "/products",
+            "/manage/promotions/" + id + "/products",
             flash
         );
     }

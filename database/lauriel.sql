@@ -692,7 +692,7 @@ CREATE TABLE `roles` (
 
 LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` VALUES (1,'ADMIN'),(3,'CUSTOMER'),(2,'STAFF'),(4,'SUPER_ADMIN');
+INSERT INTO `roles` VALUES (1,'MANAGE'),(3,'CUSTOMER'),(4,'SUPER_ADMIN');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -781,7 +781,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,3,'letutin','$2a$10$YAUinqJGXo09HJeTsa8KL.BjIo8RQfnzWwncY8UrmyAe9OkStDWCq','Le Tin','0935991480','letutin@gmail.com','ACTIVE','2026-09-19 13:46:19'),(2,1,'QL','$2a$10$RxksS16sZo0dhdosZQAbpedSk/cawNn0XSbOWM2PFjvGcg0u5nNKK','Quản lý',NULL,NULL,'ACTIVE','2026-09-19 14:05:41'),(3,3,'thibro','$2a$10$l.2SEHkKaquOpTi8RTTpP.5XDwvQ.IU.JXhhRtoDb1pwZdi7sKIE2','Thi','0325986656','thibro@gmail.com','ACTIVE','2026-10-02 13:46:43'),(4,4,'ADMIN','$2a$10$kGSlsEel7GhQOVjsDX36PeVfSlf04ar9xQujrxfNLkyhCBb2kofl.','ADMIN',NULL,'ADMIN@lauriel.local','ACTIVE','2026-10-13 22:06:54'),(5,1,'runtime_staff_1791904063','$2a$10$cPwy5PI7m3FnjSJ0s2ajB.UnjqVBYaFBa5OiTS24m1f.jaqhWzIFG','Runtime Staff','0900000001','runtime_staff_1791904063@lauriel.local','INACTIVE','2026-10-13 22:07:43'),(6,1,'runtime_admin_1791904063','$2a$10$TGRRgcZzVNpCYciyUARxR.XZjLp1ctyQT/OXnqK4CMyvkJON6EmQO','Runtime Admin','0900000002','runtime_admin_1791904063@lauriel.local','INACTIVE','2026-10-13 22:07:43'),(7,3,'letutin1608','$2a$10$wePS8aayv/WRJvMPni5VluX8usK7vC707UD9OGxP8XPQ1ekivLgjC','Tự Tin Lê','0935991480','letutin1608@gmail.com','ACTIVE','2026-10-16 22:40:44');
+INSERT INTO `users` VALUES (1,3,'letutin','$2a$10$YAUinqJGXo09HJeTsa8KL.BjIo8RQfnzWwncY8UrmyAe9OkStDWCq','Le Tin','0935991480','letutin@gmail.com','ACTIVE','2026-09-19 13:46:19'),(2,1,'QL','$2a$10$RxksS16sZo0dhdosZQAbpedSk/cawNn0XSbOWM2PFjvGcg0u5nNKK','Quản lý',NULL,NULL,'ACTIVE','2026-09-19 14:05:41'),(3,3,'thibro','$2a$10$l.2SEHkKaquOpTi8RTTpP.5XDwvQ.IU.JXhhRtoDb1pwZdi7sKIE2','Thi','0325986656','thibro@gmail.com','ACTIVE','2026-10-02 13:46:43'),(4,4,'MANAGE','$2a$10$kGSlsEel7GhQOVjsDX36PeVfSlf04ar9xQujrxfNLkyhCBb2kofl.','MANAGE',NULL,'MANAGE@lauriel.local','ACTIVE','2026-10-13 22:06:54'),(5,1,'runtime_staff_1791904063','$2a$10$cPwy5PI7m3FnjSJ0s2ajB.UnjqVBYaFBa5OiTS24m1f.jaqhWzIFG','Runtime Staff','0900000001','runtime_staff_1791904063@lauriel.local','INACTIVE','2026-10-13 22:07:43'),(6,1,'runtime_admin_1791904063','$2a$10$TGRRgcZzVNpCYciyUARxR.XZjLp1ctyQT/OXnqK4CMyvkJON6EmQO','Runtime Admin','0900000002','runtime_admin_1791904063@lauriel.local','INACTIVE','2026-10-13 22:07:43'),(7,3,'letutin1608','$2a$10$wePS8aayv/WRJvMPni5VluX8usK7vC707UD9OGxP8XPQ1ekivLgjC','Tự Tin Lê','0935991480','letutin1608@gmail.com','ACTIVE','2026-10-16 22:40:44');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 

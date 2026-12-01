@@ -175,7 +175,7 @@ class OrderCheckoutApiTest {
                 "A",
                 "B",
                 "NO_PROFILE",
-                "ADMIN",
+                "MANAGE",
                 "STAFF"
             )) {
                 var user = new User();
@@ -185,7 +185,7 @@ class OrderCheckoutApiTest {
                 user.setRole(
                     roles
                         .findByRoleName(
-                            name.equals("ADMIN") || name.equals("STAFF")
+                            name.equals("MANAGE") || name.equals("STAFF")
                                 ? name
                                 : "CUSTOMER"
                         )
@@ -415,7 +415,7 @@ class OrderCheckoutApiTest {
             .andExpect(
                 content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
             );
-        for (String role : List.of("ADMIN", "STAFF")) {
+        for (String role : List.of("MANAGE", "STAFF")) {
             checkout(json(request(item(first, 1))), role).andExpect(
                 status().isForbidden()
             );
@@ -896,7 +896,7 @@ class OrderCheckoutApiTest {
         );
         cancel(confirmed, "A").andExpect(status().isOk());
         Long processing = buy("A", item(first, 2));
-        changeStatus(processing, "CONFIRMED", "ADMIN").andExpect(
+        changeStatus(processing, "CONFIRMED", "MANAGE").andExpect(
             status().isOk()
         );
         changeStatus(processing, "PROCESSING", "STAFF").andExpect(
@@ -925,7 +925,7 @@ class OrderCheckoutApiTest {
                 .andExpect(jsonPath("$.status").value(next));
         }
         cancel(id, "A").andExpect(status().isConflict());
-        changeStatus(id, "CANCELLED", "ADMIN").andExpect(status().isConflict());
+        changeStatus(id, "CANCELLED", "MANAGE").andExpect(status().isConflict());
         changeStatus(id, "PENDING", "STAFF").andExpect(status().isConflict());
         assertThat(quantity(first)).isEqualTo(4);
         assertThat(history.count()).isEqualTo(1);
@@ -982,9 +982,9 @@ class OrderCheckoutApiTest {
         throws Exception {
         Long id = buy("A", item(first, 1));
         changeStatus(id, "CONFIRMED", "A").andExpect(status().isForbidden());
-        changeStatus(id, "CANCELLED", "ADMIN").andExpect(status().isOk());
+        changeStatus(id, "CANCELLED", "MANAGE").andExpect(status().isOk());
         changeStatus(id, "CONFIRMED", "STAFF").andExpect(status().isConflict());
-        changeStatus(id, "CANCELLED", "ADMIN").andExpect(status().isConflict());
+        changeStatus(id, "CANCELLED", "MANAGE").andExpect(status().isConflict());
         assertThat(quantity(first)).isEqualTo(5);
         assertThat(movements(InventoryTransactionType.RETURN)).isEqualTo(1);
     }
@@ -1050,7 +1050,7 @@ class OrderCheckoutApiTest {
             .andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(
             get("/api/staff/orders")
-                .header("Authorization", token("ADMIN"))
+                .header("Authorization", token("MANAGE"))
                 .param("status", "PENDING")
                 .param("from", "2000-01-01T00:00:00")
                 .param("to", "2100-01-01T00:00:00")
@@ -1251,7 +1251,7 @@ class OrderCheckoutApiTest {
                     service.updateStatus(
                         id,
                         OrderStatus.CANCELLED,
-                        actor("ADMIN")
+                        actor("MANAGE")
                     );
                     return 200;
                 } catch (ResourceConflictException conflict) {
@@ -1488,13 +1488,13 @@ class OrderCheckoutApiTest {
             put("/api/customers/me")
                 .header("Authorization", token("A"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"fullName\":\"A\",\"role\":\"ADMIN\"}")
+                .content("{\"fullName\":\"A\",\"role\":\"MANAGE\"}")
         ).andExpect(status().isBadRequest());
         mvc.perform(get("/api/customers/me")).andExpect(
             status().isUnauthorized()
         );
         mvc.perform(
-            get("/api/customers/me").header("Authorization", token("ADMIN"))
+            get("/api/customers/me").header("Authorization", token("MANAGE"))
         ).andExpect(status().isForbidden());
     }
 }

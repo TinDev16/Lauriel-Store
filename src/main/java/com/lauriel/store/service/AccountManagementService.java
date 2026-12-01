@@ -122,11 +122,11 @@ public class AccountManagementService {
     ) {
         requireSuperAdmin(actorId);
         if (
-            request.role() != StoreRole.ADMIN &&
-            request.role() != StoreRole.STAFF
+            request.role() != StoreRole.MANAGE &&
+            request.role() != StoreRole.SUPER_ADMIN
         ) {
             throw new BadRequestException(
-                "Chỉ được tạo tài khoản ADMIN hoặc STAFF từ màn hình quản trị."
+                "Chỉ được tạo tài khoản quản lý (MANAGE hoặc SUPER_ADMIN) từ màn hình quản trị."
             );
         }
         validatePassword(request.password());
@@ -262,9 +262,9 @@ public class AccountManagementService {
         requireSuperAdmin(actorId);
         User target = find(targetId);
         StoreRole targetRole = role(target);
-        if (targetRole != StoreRole.ADMIN && targetRole != StoreRole.STAFF) {
+        if (targetRole != StoreRole.MANAGE) {
             throw new BadRequestException(
-                "Chỉ hỗ trợ đặt lại mật khẩu cho ADMIN hoặc STAFF."
+                "Chỉ hỗ trợ đặt lại mật khẩu cho MANAGE."
             );
         }
         validatePassword(request.password());
@@ -306,14 +306,6 @@ public class AccountManagementService {
         ) {
             throw new BadRequestException(
                 "Không thể đổi tài khoản quản lý thành CUSTOMER."
-            );
-        }
-        if (
-            currentRole != StoreRole.SUPER_ADMIN &&
-            newRole == StoreRole.SUPER_ADMIN
-        ) {
-            throw new BadRequestException(
-                "Không cấp role SUPER_ADMIN từ giao diện quản trị."
             );
         }
     }
@@ -362,9 +354,11 @@ public class AccountManagementService {
     }
 
     private static StoreRole role(User user) {
-        return StoreRole.valueOf(
-            user.getRole().getRoleName().toUpperCase(Locale.ROOT)
-        );
+        String name = user.getRole().getRoleName().toUpperCase(Locale.ROOT);
+        if ("ADMIN".equals(name) || "STAFF".equals(name)) {
+            return StoreRole.MANAGE;
+        }
+        return StoreRole.valueOf(name);
     }
 
     private static AccountSummaryResponse summary(User user) {

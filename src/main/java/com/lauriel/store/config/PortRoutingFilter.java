@@ -63,8 +63,8 @@ public class PortRoutingFilter extends OncePerRequestFilter {
 
     private boolean isBackOfficePath(String path) {
         return (
-            path.equals("/admin") ||
-            path.startsWith("/admin/") ||
+            path.equals("/manage") ||
+            path.startsWith("/manage/") ||
             path.equals("/staff") ||
             path.startsWith("/staff/")
         );

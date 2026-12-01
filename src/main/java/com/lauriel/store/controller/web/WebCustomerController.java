@@ -25,7 +25,7 @@ public class WebCustomerController {
         this.exportService = exportService;
     }
 
-    @GetMapping("/admin/customers/export.xlsx")
+    @GetMapping("/manage/customers/export.xlsx")
     public void exportExcel(
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) com.lauriel.store.entity.enums.UserStatus status,
@@ -46,7 +46,7 @@ public class WebCustomerController {
         response.flushBuffer();
     }
 
-    @GetMapping("/admin/customers")
+    @GetMapping("/manage/customers")
     public String list(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "12") int size,
@@ -64,10 +64,10 @@ public class WebCustomerController {
         m.addAttribute("effectiveStatus", effectiveStatus);
         m.addAttribute("activeCount", customers.countByStatus(com.lauriel.store.entity.enums.UserStatus.ACTIVE));
         m.addAttribute("inactiveCount", customers.countByStatus(com.lauriel.store.entity.enums.UserStatus.INACTIVE));
-        return "admin/customers/list";
+        return "manage/customers/list";
     }
 
-    @GetMapping("/admin/customers/inactive")
+    @GetMapping("/manage/customers/inactive")
     public String listInactive(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "12") int size,

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/vouchers")
+@RequestMapping("/manage/vouchers")
 public class WebVoucherController {
 
     private final VoucherService vouchers;
@@ -39,7 +39,7 @@ public class WebVoucherController {
         }
         if (status != null) query += "&status=" + status.name();
         if (discountType != null) query += "&discountType=" + discountType.name();
-        return "redirect:/admin/promotions/overview" + query;
+        return "redirect:/manage/promotions/overview" + query;
     }
 
     @GetMapping("/new")
@@ -102,7 +102,7 @@ public class WebVoucherController {
             campaignService.assignToVoucher(holder[0].voucherId(), campaignId);
         }
         String q = campaignId != null ? "&campaignId=" + campaignId : "";
-        return WebActions.saved("/admin/promotions/overview?tab=vouchers" + q, flash);
+        return WebActions.saved("/manage/promotions/overview?tab=vouchers" + q, flash);
     }
 
     @PostMapping("/{id}")
@@ -120,7 +120,7 @@ public class WebVoucherController {
         }
         campaignService.assignToVoucher(id, campaignId);
         String q = campaignId != null ? "&campaignId=" + campaignId : "";
-        return WebActions.saved("/admin/promotions/overview?tab=vouchers" + q, flash);
+        return WebActions.saved("/manage/promotions/overview?tab=vouchers" + q, flash);
     }
 
     @PostMapping("/{id}/status")
@@ -132,11 +132,11 @@ public class WebVoucherController {
     ) {
         if (e.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/promotions/overview?tab=vouchers";
+            return "redirect:/manage/promotions/overview?tab=vouchers";
         }
         return WebActions.action(
             () -> vouchers.updateStatus(id, f.status()),
-            "/admin/promotions/overview?tab=vouchers",
+            "/manage/promotions/overview?tab=vouchers",
             flash
         );
     }
@@ -147,15 +147,15 @@ public class WebVoucherController {
         m.addAttribute("voucher", voucher);
         m.addAttribute("discountTypes", DiscountType.values());
         m.addAttribute("statuses", ActiveStatus.values());
-        return "admin/vouchers/preview";
+        return "manage/vouchers/preview";
     }
 
     private String form(Model m, Long id) {
         m.addAttribute("id", id);
         m.addAttribute(
             "action",
-            "/admin/vouchers" + (id == null ? "" : "/" + id)
+            "/manage/vouchers" + (id == null ? "" : "/" + id)
         );
-        return "admin/vouchers/form";
+        return "manage/vouchers/form";
     }
 }

@@ -34,7 +34,7 @@ public class LoginController {
     @GetMapping("/")
     public String root(HttpServletRequest request) {
         return request.getLocalPort() == adminPort
-            ? "redirect:/admin"
+            ? "redirect:/manage"
             : "redirect:/shop";
     }
 }

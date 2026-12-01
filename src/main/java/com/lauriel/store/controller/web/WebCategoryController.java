@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/categories")
+@RequestMapping("/manage/categories")
 public class WebCategoryController {
 
     private final CategoryService service;
@@ -32,7 +32,7 @@ public class WebCategoryController {
         model.addAttribute("status", status);
         model.addAttribute("activeCount", service.countByStatus(ActiveStatus.ACTIVE));
         model.addAttribute("inactiveCount", service.countByStatus(ActiveStatus.INACTIVE));
-        return "admin/categories/list";
+        return "manage/categories/list";
     }
 
     @GetMapping("/inactive")
@@ -69,7 +69,7 @@ public class WebCategoryController {
         if (
             !WebActions.save(() -> service.create(request), errors)
         ) return form(model, null);
-        return WebActions.saved("/admin/categories", flash);
+        return WebActions.saved("/manage/categories", flash);
     }
 
     @PostMapping("/{id}")
@@ -83,7 +83,7 @@ public class WebCategoryController {
         if (
             !WebActions.save(() -> service.update(id, request), errors)
         ) return form(model, id);
-        return WebActions.saved("/admin/categories", flash);
+        return WebActions.saved("/manage/categories", flash);
     }
 
     @PostMapping("/{id}/status")
@@ -96,9 +96,9 @@ public class WebCategoryController {
     ) {
         if (errors.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/categories";
+            return "redirect:/manage/categories";
         }
-        String redirect = (returnUrl != null && !returnUrl.isBlank()) ? returnUrl : "/admin/categories";
+        String redirect = (returnUrl != null && !returnUrl.isBlank()) ? returnUrl : "/manage/categories";
         return WebActions.action(
             () -> service.updateStatus(id, request.status()),
             redirect,
@@ -110,8 +110,8 @@ public class WebCategoryController {
         model.addAttribute("id", id);
         model.addAttribute(
             "action",
-            id == null ? "/admin/categories" : "/admin/categories/" + id
+            id == null ? "/manage/categories" : "/manage/categories/" + id
         );
-        return "admin/categories/form";
+        return "manage/categories/form";
     }
 }

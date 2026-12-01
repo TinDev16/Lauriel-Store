@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/products/{productId}/variants")
+@RequestMapping("/manage/products/{productId}/variants")
 public class WebVariantController {
 
     private final ProductService products;
@@ -71,7 +71,7 @@ public class WebVariantController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("status", status);
         model.addAttribute("colorId", colorId);
-        return "admin/products/variants";
+        return "manage/products/variants";
     }
 
     @GetMapping("/new")
@@ -134,7 +134,7 @@ public class WebVariantController {
             message += " Bỏ qua " + result[0].skipped() + " tổ hợp đã tồn tại.";
         }
         flash.addFlashAttribute("successMessage", message);
-        return "redirect:/admin/products/" + productId + "/variants";
+        return "redirect:/manage/products/" + productId + "/variants";
     }
 
     @PostMapping("/{id}")
@@ -158,7 +158,7 @@ public class WebVariantController {
             return editForm(productId, id, model);
         }
         return WebActions.saved(
-            "/admin/products/" + productId + "/variants",
+            "/manage/products/" + productId + "/variants",
             flash
         );
     }
@@ -169,9 +169,9 @@ public class WebVariantController {
         model.addAttribute("colors", colors.list());
         model.addAttribute(
             "action",
-            "/admin/products/" + productId + "/variants"
+            "/manage/products/" + productId + "/variants"
         );
-        return "admin/products/variant-bulk-form";
+        return "manage/products/variant-bulk-form";
     }
 
     private String editForm(Long productId, Long id, Model model) {
@@ -181,8 +181,8 @@ public class WebVariantController {
         model.addAttribute("colors", colors.list());
         model.addAttribute(
             "action",
-            "/admin/products/" + productId + "/variants/" + id
+            "/manage/products/" + productId + "/variants/" + id
         );
-        return "admin/products/variant-form";
+        return "manage/products/variant-form";
     }
 }

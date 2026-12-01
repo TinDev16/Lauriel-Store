@@ -219,7 +219,7 @@ class CatalogApiTest {
             4,
             ActiveStatus.ACTIVE
         );
-        for (String role : new String[] { "ADMIN", "STAFF", "CUSTOMER" }) {
+        for (String role : new String[] { "MANAGE", "STAFF", "CUSTOMER" }) {
             User user = new User();
             user.setUsername("catalog-" + role);
             user.setFullName(role);
@@ -563,10 +563,10 @@ class CatalogApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "ADMIN", "STAFF" })
+    @ValueSource(strings = { "MANAGE", "STAFF" })
     void adminAndStaffCanCreateProduct(String role) throws Exception {
         mvc.perform(
-            post("/api/admin/products")
+            post("/api/manage/products")
                 .header("Authorization", token(role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(productJson("New Product", "10", "ACTIVE"))
@@ -580,14 +580,14 @@ class CatalogApiTest {
     void anonymousWriteIs401AndCustomerWriteIs403() throws Exception {
         String body = productJson("Blocked", "10", "ACTIVE");
         mvc.perform(
-            post("/api/admin/products")
+            post("/api/manage/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
         )
             .andExpect(status().isUnauthorized())
             .andExpect(header().doesNotExist("Location"));
         mvc.perform(
-            post("/api/admin/products")
+            post("/api/manage/products")
                 .header("Authorization", token("CUSTOMER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
@@ -608,7 +608,7 @@ class CatalogApiTest {
             status().isUnauthorized()
         );
         mvc.perform(
-            get("/api/admin/unrelated").header("Authorization", token("STAFF"))
+            get("/api/manage/unrelated").header("Authorization", token("STAFF"))
         ).andExpect(status().isForbidden());
     }
 
@@ -619,8 +619,8 @@ class CatalogApiTest {
             ? productJson(" ", "1", "ACTIVE")
             : productJson("Invalid", value, "ACTIVE");
         mvc.perform(
-            post("/api/admin/products")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
         ).andExpect(status().isBadRequest());
@@ -629,8 +629,8 @@ class CatalogApiTest {
     @Test
     void invalidStatusAndOversizedTextAre400() throws Exception {
         mvc.perform(
-            post("/api/admin/products")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(productJson("Invalid", "10", "DELETED"))
         ).andExpect(status().isBadRequest());
@@ -647,8 +647,8 @@ class CatalogApiTest {
             )
         );
         mvc.perform(
-            post("/api/admin/products")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
         ).andExpect(status().isBadRequest());
@@ -657,7 +657,7 @@ class CatalogApiTest {
     @Test
     void zeroPriceIsValidAccordingToSchema() throws Exception {
         mvc.perform(
-            post("/api/admin/products")
+            post("/api/manage/products")
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(productJson("Free", "0", "ACTIVE"))
@@ -667,7 +667,7 @@ class CatalogApiTest {
     @Test
     void updatingProductDoesNotChangeItsVariants() throws Exception {
         mvc.perform(
-            put("/api/admin/products/" + shirt.getProductId())
+            put("/api/manage/products/" + shirt.getProductId())
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(productJson("Updated Shirt", "250", "ACTIVE"))
@@ -696,8 +696,8 @@ class CatalogApiTest {
             ",\"" + field + "\":1}"
         );
         mvc.perform(
-            put("/api/admin/products/" + shirt.getProductId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/products/" + shirt.getProductId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
         ).andExpect(status().isBadRequest());
@@ -713,7 +713,7 @@ class CatalogApiTest {
     void deactivateHidesProductButPreservesRowsAndStock() throws Exception {
         long variantCount = variants.count();
         mvc.perform(
-            patch("/api/admin/products/" + shirt.getProductId() + "/status")
+            patch("/api/manage/products/" + shirt.getProductId() + "/status")
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"INACTIVE\"}")
@@ -742,8 +742,8 @@ class CatalogApiTest {
     @Test
     void missingProductUpdateIs404() throws Exception {
         mvc.perform(
-            put("/api/admin/products/999999")
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/products/999999")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(productJson("Missing", "10", "ACTIVE"))
         ).andExpect(status().isNotFound());
@@ -752,7 +752,7 @@ class CatalogApiTest {
     @Test
     void creatingVariantStartsAtZeroStock() throws Exception {
         mvc.perform(
-            post("/api/admin/products/" + shirt.getProductId() + "/variants")
+            post("/api/manage/products/" + shirt.getProductId() + "/variants")
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -787,8 +787,8 @@ class CatalogApiTest {
         Long sizeId = reference.equals("size") ? 999999L : large.getSizeId();
         Long colorId = reference.equals("color") ? 999999L : white.getColorId();
         mvc.perform(
-            post("/api/admin/products/" + productId + "/variants")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products/" + productId + "/variants")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     variantJson(sizeId, colorId, "MISSING-REFERENCE", "150")
@@ -800,8 +800,8 @@ class CatalogApiTest {
     void duplicateAttributesAreRejectedAndClientSkuIsIgnored()
         throws Exception {
         mvc.perform(
-            post("/api/admin/products/" + shirt.getProductId() + "/variants")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products/" + shirt.getProductId() + "/variants")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     variantJson(
@@ -813,8 +813,8 @@ class CatalogApiTest {
                 )
         ).andExpect(status().isConflict());
         mvc.perform(
-            post("/api/admin/products/" + shirt.getProductId() + "/variants")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products/" + shirt.getProductId() + "/variants")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     variantJson(
@@ -855,9 +855,9 @@ class CatalogApiTest {
         var result = mvc
             .perform(
                 post(
-                    "/api/admin/products/" + shirt.getProductId() + "/variants"
+                    "/api/manage/products/" + shirt.getProductId() + "/variants"
                 )
-                    .header("Authorization", token("ADMIN"))
+                    .header("Authorization", token("MANAGE"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         variantJson(
@@ -884,7 +884,7 @@ class CatalogApiTest {
     void updatingVariantPreservesQuantityAndProductBasePrice()
         throws Exception {
         mvc.perform(
-            put("/api/admin/product-variants/" + editableVariant.getVariantId())
+            put("/api/manage/product-variants/" + editableVariant.getVariantId())
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -915,10 +915,10 @@ class CatalogApiTest {
         for (String field : new String[] { "quantity", "productId", "id" }) {
             mvc.perform(
                 put(
-                    "/api/admin/product-variants/" +
+                    "/api/manage/product-variants/" +
                         editableVariant.getVariantId()
                 )
-                    .header("Authorization", token("ADMIN"))
+                    .header("Authorization", token("MANAGE"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(base.replace("}", ",\"" + field + "\":99}"))
             ).andExpect(status().isBadRequest());
@@ -940,8 +940,8 @@ class CatalogApiTest {
             "10"
         ).replace("}", ",\"quantity\":20}");
         mvc.perform(
-            post("/api/admin/products/" + shirt.getProductId() + "/variants")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products/" + shirt.getProductId() + "/variants")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
         ).andExpect(status().isBadRequest());
@@ -950,8 +950,8 @@ class CatalogApiTest {
     @Test
     void variantUpdateDetectsDuplicatesAndMissingId() throws Exception {
         mvc.perform(
-            put("/api/admin/product-variants/" + editableVariant.getVariantId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/product-variants/" + editableVariant.getVariantId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     variantJson(
@@ -963,8 +963,8 @@ class CatalogApiTest {
                 )
         ).andExpect(status().isConflict());
         mvc.perform(
-            put("/api/admin/product-variants/" + editableVariant.getVariantId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/product-variants/" + editableVariant.getVariantId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     variantJson(
@@ -978,8 +978,8 @@ class CatalogApiTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.sku").value("SHIRT-S-BLACK"));
         mvc.perform(
-            put("/api/admin/product-variants/999999")
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/product-variants/999999")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     variantJson(
@@ -1003,16 +1003,16 @@ class CatalogApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "ADMIN", "STAFF" })
+    @ValueSource(strings = { "MANAGE", "STAFF" })
     void adminAndStaffCanCreateSizeAndColor(String role) throws Exception {
         mvc.perform(
-            post("/api/admin/sizes")
+            post("/api/manage/sizes")
                 .header("Authorization", token(role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sizeName\":\"XL\"}")
         ).andExpect(status().isCreated());
         mvc.perform(
-            post("/api/admin/colors")
+            post("/api/manage/colors")
                 .header("Authorization", token(role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\"Red\"}")
@@ -1022,7 +1022,7 @@ class CatalogApiTest {
     @Test
     void customerCannotWriteVariantsSizesColorsOrStatus() throws Exception {
         mvc.perform(
-            post("/api/admin/products/" + shirt.getProductId() + "/variants")
+            post("/api/manage/products/" + shirt.getProductId() + "/variants")
                 .header("Authorization", token("CUSTOMER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -1035,7 +1035,7 @@ class CatalogApiTest {
                 )
         ).andExpect(status().isForbidden());
         mvc.perform(
-            put("/api/admin/product-variants/" + editableVariant.getVariantId())
+            put("/api/manage/product-variants/" + editableVariant.getVariantId())
                 .header("Authorization", token("CUSTOMER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -1048,19 +1048,19 @@ class CatalogApiTest {
                 )
         ).andExpect(status().isForbidden());
         mvc.perform(
-            post("/api/admin/sizes")
+            post("/api/manage/sizes")
                 .header("Authorization", token("CUSTOMER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sizeName\":\"XL\"}")
         ).andExpect(status().isForbidden());
         mvc.perform(
-            post("/api/admin/colors")
+            post("/api/manage/colors")
                 .header("Authorization", token("CUSTOMER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\"Red\"}")
         ).andExpect(status().isForbidden());
         mvc.perform(
-            patch("/api/admin/products/" + shirt.getProductId() + "/status")
+            patch("/api/manage/products/" + shirt.getProductId() + "/status")
                 .header("Authorization", token("CUSTOMER"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"INACTIVE\"}")
@@ -1071,13 +1071,13 @@ class CatalogApiTest {
     void updatingSizeAndColorKeepsTheirIdentifiersAndVariantReferences()
         throws Exception {
         mvc.perform(
-            put("/api/admin/sizes/" + small.getSizeId())
+            put("/api/manage/sizes/" + small.getSizeId())
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sizeName\":\"XS\"}")
         ).andExpect(status().isOk());
         mvc.perform(
-            put("/api/admin/colors/" + black.getColorId())
+            put("/api/manage/colors/" + black.getColorId())
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\"Jet Black\"}")
@@ -1095,26 +1095,26 @@ class CatalogApiTest {
     @Test
     void duplicateSizeAndColorNamesReturn409() throws Exception {
         mvc.perform(
-            post("/api/admin/sizes")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/sizes")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sizeName\":\"s\"}")
         ).andExpect(status().isConflict());
         mvc.perform(
-            post("/api/admin/colors")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/colors")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\"black\"}")
         ).andExpect(status().isConflict());
         mvc.perform(
-            put("/api/admin/sizes/" + small.getSizeId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/sizes/" + small.getSizeId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sizeName\":\"M\"}")
         ).andExpect(status().isConflict());
         mvc.perform(
-            put("/api/admin/colors/" + black.getColorId())
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/colors/" + black.getColorId())
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\"White\"}")
         ).andExpect(status().isConflict());
@@ -1123,20 +1123,20 @@ class CatalogApiTest {
     @Test
     void missingLookupUpdateIs404AndInvalidLookupBodyIs400() throws Exception {
         mvc.perform(
-            put("/api/admin/sizes/999999")
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/sizes/999999")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sizeName\":\"XL\"}")
         ).andExpect(status().isNotFound());
         mvc.perform(
-            put("/api/admin/colors/999999")
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/colors/999999")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\"Red\"}")
         ).andExpect(status().isNotFound());
         mvc.perform(
-            post("/api/admin/sizes")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/sizes")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     mapper.writeValueAsString(
@@ -1145,8 +1145,8 @@ class CatalogApiTest {
                 )
         ).andExpect(status().isBadRequest());
         mvc.perform(
-            post("/api/admin/colors")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/colors")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"colorName\":\" \"}")
         ).andExpect(status().isBadRequest());
@@ -1155,15 +1155,15 @@ class CatalogApiTest {
     @Test
     void noHardDeleteRouteExists() throws Exception {
         mvc.perform(
-            delete("/api/admin/products/" + shirt.getProductId()).header(
+            delete("/api/manage/products/" + shirt.getProductId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isMethodNotAllowed());
         mvc.perform(
-            delete("/api/admin/sizes/" + small.getSizeId()).header(
+            delete("/api/manage/sizes/" + small.getSizeId()).header(
                 "Authorization",
-                token("ADMIN")
+                token("MANAGE")
             )
         ).andExpect(status().isMethodNotAllowed());
         assertThat(products.existsById(shirt.getProductId())).isTrue();
@@ -1180,7 +1180,7 @@ class CatalogApiTest {
             .setParameter("id", variantId)
             .executeUpdate();
         mvc.perform(
-            put("/api/admin/product-variants/" + variantId)
+            put("/api/manage/product-variants/" + variantId)
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -1247,7 +1247,7 @@ class CatalogApiTest {
         );
         var result = mvc
             .perform(
-                post("/api/admin/categories")
+                post("/api/manage/categories")
                     .header("Authorization", token("STAFF"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(body)
@@ -1260,19 +1260,19 @@ class CatalogApiTest {
             .get("categoryId")
             .asLong();
         mvc.perform(
-            put("/api/admin/categories/" + id)
-                .header("Authorization", token("ADMIN"))
+            put("/api/manage/categories/" + id)
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
         ).andExpect(status().isOk());
         mvc.perform(
-            post("/api/admin/categories")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/categories")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
         ).andExpect(status().isConflict());
         mvc.perform(
-            patch("/api/admin/categories/" + id + "/status")
+            patch("/api/manage/categories/" + id + "/status")
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"INACTIVE\"}")
@@ -1283,17 +1283,17 @@ class CatalogApiTest {
 
     @Test
     void categoryAdminSecurityUsesCatalogPolicy() throws Exception {
-        mvc.perform(get("/api/admin/categories")).andExpect(
+        mvc.perform(get("/api/manage/categories")).andExpect(
             status().isUnauthorized()
         );
         mvc.perform(
-            get("/api/admin/categories").header(
+            get("/api/manage/categories").header(
                 "Authorization",
                 token("CUSTOMER")
             )
         ).andExpect(status().isForbidden());
         mvc.perform(
-            get("/api/admin/categories").header("Authorization", token("STAFF"))
+            get("/api/manage/categories").header("Authorization", token("STAFF"))
         ).andExpect(status().isOk());
     }
 
@@ -1305,8 +1305,8 @@ class CatalogApiTest {
             "ACTIVE"
         ).replace(category.getCategoryId().toString(), "999999");
         mvc.perform(
-            post("/api/admin/products")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(missing)
         ).andExpect(status().isNotFound());
@@ -1323,8 +1323,8 @@ class CatalogApiTest {
             inactive.getCategoryId().toString()
         );
         mvc.perform(
-            post("/api/admin/products")
-                .header("Authorization", token("ADMIN"))
+            post("/api/manage/products")
+                .header("Authorization", token("MANAGE"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(disabled)
         ).andExpect(status().isBadRequest());
@@ -1374,7 +1374,7 @@ class CatalogApiTest {
             next.getCategoryId().toString()
         );
         mvc.perform(
-            put("/api/admin/products/" + shirt.getProductId())
+            put("/api/manage/products/" + shirt.getProductId())
                 .header("Authorization", token("STAFF"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)

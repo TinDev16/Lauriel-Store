@@ -4,7 +4,7 @@
 <i class="bi bi-list">
 </i>
 </button>
-<span class="fw-semibold" th:text="${isSuperAdmin ? 'Quản trị cửa hàng' : (isAdmin ? 'Quản lý cửa hàng' : 'Nhân viên cửa hàng')}">Quản lý cửa hàng</span>
+<span class="fw-semibold" th:text="${isSuperAdmin ? 'Quản trị cửa hàng' : 'Quản lý cửa hàng'}">Quản lý cửa hàng</span>
 </div>
 <form method="post" th:action="@{/logout}">
 <button class="btn btn-outline-secondary btn-sm">Đăng xuất</button>

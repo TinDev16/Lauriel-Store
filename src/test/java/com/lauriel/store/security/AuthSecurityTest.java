@@ -205,12 +205,12 @@ class AuthSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "role", "roleId", "status", "isAdmin" })
+    @ValueSource(strings = { "role", "roleId", "status", "isManage" })
     void publicRegistrationRejectsPrivilegeFields(String field)
         throws Exception {
         String payload = registerJson().replace(
             "}",
-            ",\"" + field + "\":\"ADMIN\"}"
+            ",\"" + field + "\":\"MANAGE\"}"
         );
         mvc.perform(
             post("/api/auth/register")
@@ -475,10 +475,10 @@ class AuthSecurityTest {
         String forgedRole = signedToken(
             Instant.now().minusSeconds(5),
             Instant.now().plusSeconds(3600),
-            "ADMIN"
+            "MANAGE"
         );
         mvc.perform(
-            get("/api/admin/probe").header(
+            get("/api/manage/probe").header(
                 "Authorization",
                 "Bearer " + forgedRole
             )
@@ -489,7 +489,7 @@ class AuthSecurityTest {
     void customerIsForbiddenFromAdminAndStaffEndpoints() throws Exception {
         String value = token();
         mvc.perform(
-            get("/api/admin/probe").header("Authorization", "Bearer " + value)
+            get("/api/manage/probe").header("Authorization", "Bearer " + value)
         )
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.status").value(403));
@@ -512,7 +512,7 @@ class AuthSecurityTest {
             get("/api/staff/probe").header("Authorization", "Bearer " + value)
         ).andExpect(status().isOk());
         mvc.perform(
-            get("/api/admin/probe").header("Authorization", "Bearer " + value)
+            get("/api/manage/probe").header("Authorization", "Bearer " + value)
         ).andExpect(status().isForbidden());
         mvc.perform(
             get("/api/customer/probe").header(
@@ -524,10 +524,10 @@ class AuthSecurityTest {
 
     @Test
     void adminCanUseAdminAndStaffEndpoints() throws Exception {
-        customerRole.setRoleName("ADMIN");
+        customerRole.setRoleName("MANAGE");
         String value = token();
         mvc.perform(
-            get("/api/admin/probe").header("Authorization", "Bearer " + value)
+            get("/api/manage/probe").header("Authorization", "Bearer " + value)
         ).andExpect(status().isOk());
         mvc.perform(
             get("/api/staff/probe").header("Authorization", "Bearer " + value)
@@ -539,7 +539,7 @@ class AuthSecurityTest {
         customerRole.setRoleName("SUPER_ADMIN");
         String value = token();
         mvc.perform(
-            get("/api/admin/probe").header("Authorization", "Bearer " + value)
+            get("/api/manage/probe").header("Authorization", "Bearer " + value)
         ).andExpect(status().isOk());
         mvc.perform(
             get("/api/staff/probe").header("Authorization", "Bearer " + value)
@@ -548,7 +548,7 @@ class AuthSecurityTest {
 
     @Test
     void apiDoesNotAcceptWebSessionAuthentication() throws Exception {
-        customerRole.setRoleName("ADMIN");
+        customerRole.setRoleName("MANAGE");
         var principal = new StoreUserDetails(account);
         var authentication = UsernamePasswordAuthenticationToken.authenticated(
             principal,
@@ -567,7 +567,7 @@ class AuthSecurityTest {
 
     @Test
     void webAnonymousRequestRedirectsToDefaultLoginPage() throws Exception {
-        mvc.perform(get("/admin/probe"))
+        mvc.perform(get("/manage/probe"))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/login"));
         mvc.perform(get("/login")).andExpect(status().isOk());
@@ -575,7 +575,7 @@ class AuthSecurityTest {
 
     @Test
     void webFormLoginUsesDatabaseAndPersistsSession() throws Exception {
-        customerRole.setRoleName("ADMIN");
+        customerRole.setRoleName("MANAGE");
         var result = mvc
             .perform(formLogin().user("customer01").password(PASSWORD))
             .andExpect(status().is3xxRedirection())
@@ -589,7 +589,7 @@ class AuthSecurityTest {
             new java.util.LinkedHashMap<>(Map.of(201L, 2))
         );
         session.setAttribute("storeVoucher", "PRIVATE");
-        mvc.perform(get("/admin/probe").session(session)).andExpect(
+        mvc.perform(get("/manage/probe").session(session)).andExpect(
             status().isOk()
         );
         mvc.perform(get("/api/auth/me").session(session)).andExpect(
@@ -610,7 +610,7 @@ class AuthSecurityTest {
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY
             )
         ).isNull();
-        mvc.perform(get("/admin/probe").session(session))
+        mvc.perform(get("/manage/probe").session(session))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/login"));
     }
@@ -694,10 +694,10 @@ class AuthSecurityTest {
     static class ProbeController {
 
         @GetMapping({
-            "/api/admin/probe",
+            "/api/manage/probe",
             "/api/staff/probe",
             "/api/customer/probe",
-            "/admin/probe",
+            "/manage/probe",
         })
         Map<String, Boolean> probe() {
             return Map.of("ok", true);

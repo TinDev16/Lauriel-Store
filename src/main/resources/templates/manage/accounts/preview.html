@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div class="account-preview-content">
+        <!-- Account Header Summary -->
+        <div class="card mb-3 border shadow-sm">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-dark text-white d-grid place-items-center fw-bold flex-shrink-0"
+                         style="width: 46px; height: 46px; font-size: 1.15rem; display: grid; place-items: center;"
+                         th:text="${account.fullName != null and !#strings.isEmpty(account.fullName) ? #strings.substring(account.fullName,0,1) : 'U'}">U</div>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="fw-bold text-dark text-truncate" th:text="${account.fullName}">Họ tên</div>
+                        <div class="small text-muted" th:text="|@${account.username} · ID #${account.userId}|">@user</div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
+                    <span class="account-role" th:classappend="| role-${#strings.toLowerCase(account.role.name())}|" th:text="${account.role}">ROLE</span>
+                    <span class="account-status" th:classappend="| status-${#strings.toLowerCase(account.status.name())}|" th:text="${account.status}">ACTIVE</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Basic Info -->
+        <div class="card mb-3 border shadow-sm">
+            <div class="card-header bg-white py-2 px-3">
+                <strong class="small text-uppercase text-secondary"><i class="bi bi-person-vcard me-1"></i>Thông tin tài khoản</strong>
+            </div>
+            <div class="card-body p-3 small">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Email</span>
+                    <strong class="text-dark text-end" th:text="${account.email ?: 'Chưa cập nhật'}"></strong>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Số điện thoại</span>
+                    <strong class="text-dark text-end" th:text="${account.phone ?: 'Chưa cập nhật'}"></strong>
+                </div>
+                <div class="d-flex justify-content-between pt-1">
+                    <span class="text-muted">Ngày tạo</span>
+                    <strong class="text-dark text-end" th:text="${@view.date(account.createdAt)}"></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Linked Customer Profile -->
+        <div class="card mb-3 border shadow-sm" th:if="${account.customerProfile != null}">
+            <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                <strong class="small text-uppercase text-secondary"><i class="bi bi-people me-1"></i>Hồ sơ khách hàng</strong>
+                <span class="badge text-bg-light border" th:text="|#${account.customerProfile.customerId}|">#1</span>
+            </div>
+            <div class="card-body p-3 small">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Tên khách hàng</span>
+                    <strong class="text-dark" th:text="${account.customerProfile.customerName}"></strong>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">SĐT giao nhận</span>
+                    <strong class="text-dark" th:text="${account.customerProfile.phone ?: 'Chưa cập nhật'}"></strong>
+                </div>
+                <div class="pt-1">
+                    <span class="text-muted d-block">Địa chỉ</span>
+                    <strong class="text-dark" th:text="${account.customerProfile.address ?: 'Chưa cập nhật'}"></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Control: Role & Status -->
+        <div class="card mb-3 border shadow-sm">
+            <div class="card-header bg-white py-2 px-3">
+                <strong class="small text-uppercase text-secondary"><i class="bi bi-shield-check me-1"></i>Kiểm soát truy cập nhanh</strong>
+            </div>
+            <div class="card-body p-3">
+                <form class="mb-3" method="post" th:action="@{/manage/accounts/{id}/status(id=${account.userId})}">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Trạng thái tài khoản</label>
+                    <div class="input-group input-group-sm">
+                        <select class="form-select" name="status" required>
+                            <option th:each="item : ${userStatuses}" th:value="${item}" th:text="${item}" th:selected="${item == account.status}"></option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary">Cập nhật</button>
+                    </div>
+                </form>
+
+                <div th:if="${account.role.name() == 'MANAGE' or account.role.name() == 'SUPER_ADMIN'}">
+                    <form method="post" th:action="@{/manage/accounts/{id}/role(id=${account.userId})}">
+                        <label class="form-label small fw-semibold text-secondary mb-1">Loại tài khoản quản lý</label>
+                        <div class="input-group input-group-sm">
+                            <select class="form-select" name="role" required>
+                                <option th:each="item : ${editableRoles}" th:value="${item}" th:text="|${item} — ${@view.label(item)}|" th:selected="${item == account.role}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-dark">Đổi role</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="small text-muted bg-light border rounded-2 p-2" th:if="${account.role.name() == 'CUSTOMER'}">
+                    <i class="bi bi-info-circle me-1"></i>Tài khoản <strong>CUSTOMER</strong> liên kết trực tiếp với hồ sơ khách hàng &amp; đơn hàng nên không thể đổi sang vai trò khác.
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex flex-column gap-2 mb-2">
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary flex-grow-1 btn-sm py-2" th:href="@{/manage/accounts/{id}/edit(id=${account.userId})}">
+                    <i class="bi bi-pencil me-1"></i>Chỉnh sửa
+                </a>
+                <a class="btn btn-primary flex-grow-1 btn-sm py-2" th:href="@{/manage/accounts/{id}(id=${account.userId})}">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Trang chi tiết
+                </a>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-2 btn-quickview-close">
+                <i class="bi bi-x-lg me-1"></i>Đóng
+            </button>
+        </div>
+    </div>
+</body>
+</html>

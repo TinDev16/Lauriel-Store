@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/orders")
+@RequestMapping("/manage/orders")
 public class WebOrderController {
 
     private final OrderService orders;
@@ -103,7 +103,7 @@ public class WebOrderController {
                 // Customer details optional for filter badge
             }
         }
-        return "admin/orders/list";
+        return "manage/orders/list";
     }
 
     @GetMapping("/{id}")
@@ -115,7 +115,7 @@ public class WebOrderController {
             "transitions",
             orders.allowedStaffTransitions(order.status())
         );
-        return "admin/orders/detail";
+        return "manage/orders/detail";
     }
 
     @GetMapping("/{id}/preview")
@@ -127,7 +127,7 @@ public class WebOrderController {
             "transitions",
             orders.allowedStaffTransitions(order.status())
         );
-        return "admin/orders/preview";
+        return "manage/orders/preview";
     }
 
     @PostMapping("/{id}/status")
@@ -160,11 +160,11 @@ public class WebOrderController {
         }
         if (errors.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/orders/" + id;
+            return "redirect:/manage/orders/" + id;
         }
         return WebActions.action(
             () -> orders.updateStatus(id, form.status(), actor.getUserId()),
-            "/admin/orders/" + id,
+            "/manage/orders/" + id,
             flash
         );
     }

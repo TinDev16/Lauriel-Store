@@ -45,8 +45,7 @@ public class RoleAwareAuthenticationSuccessHandler
             .anyMatch(
                 authority ->
                     authority.getAuthority().equals("ROLE_SUPER_ADMIN") ||
-                    authority.getAuthority().equals("ROLE_ADMIN") ||
-                    authority.getAuthority().equals("ROLE_STAFF")
+                    authority.getAuthority().equals("ROLE_MANAGE")
             );
 
         if (staff) {
@@ -60,8 +59,12 @@ public class RoleAwareAuthenticationSuccessHandler
                 response.sendRedirect(request.getContextPath() + "/login?admin_only");
                 return;
             }
+            boolean isSuperAdmin = authentication
+                .getAuthorities()
+                .stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPER_ADMIN"));
             requestCache.removeRequest(request, response);
-            response.sendRedirect(target(request, adminPort, "/admin"));
+            response.sendRedirect(target(request, adminPort, isSuperAdmin ? "/manage/accounts" : "/manage"));
             return;
         }
 

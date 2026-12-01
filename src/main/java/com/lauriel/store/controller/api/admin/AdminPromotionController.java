@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/promotions")
+@RequestMapping("/api/manage/promotions")
 public class AdminPromotionController {
 
     private final PromotionService promotions;

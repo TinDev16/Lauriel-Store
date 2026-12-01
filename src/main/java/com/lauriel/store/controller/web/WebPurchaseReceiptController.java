@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/purchase-receipts")
+@RequestMapping("/manage/purchase-receipts")
 public class WebPurchaseReceiptController {
 
     private final PurchaseReceiptService receipts;
@@ -98,7 +98,7 @@ public class WebPurchaseReceiptController {
         model.addAttribute("inactiveCount", inactiveCount);
         model.addAttribute("from", from);
         model.addAttribute("to", to);
-        return "admin/purchase-receipts/list";
+        return "manage/purchase-receipts/list";
     }
 
     @GetMapping("/inactive")
@@ -148,7 +148,7 @@ public class WebPurchaseReceiptController {
             return form(page, size, model);
         }
         return WebActions.saved(
-            "/admin/purchase-receipts/" + result[0].receiptId(),
+            "/manage/purchase-receipts/" + result[0].receiptId(),
             flash
         );
     }
@@ -167,7 +167,7 @@ public class WebPurchaseReceiptController {
     @GetMapping("/{id}/preview")
     public String preview(@PathVariable Long id, Model model) {
         model.addAttribute("receipt", receipts.detail(id));
-        return "admin/purchase-receipts/preview";
+        return "manage/purchase-receipts/preview";
     }
 
     @PostMapping("/{id}/items")
@@ -181,7 +181,7 @@ public class WebPurchaseReceiptController {
         if (!WebActions.save(() -> receipts.addItem(id, request), errors)) {
             return detailModel(id, model);
         }
-        return WebActions.saved("/admin/purchase-receipts/" + id, flash);
+        return WebActions.saved("/manage/purchase-receipts/" + id, flash);
     }
 
     @PostMapping("/{id}/items/{variantId}")
@@ -197,11 +197,11 @@ public class WebPurchaseReceiptController {
                 "errorMessage",
                 "Số lượng và đơn giá phải là số dương hợp lệ."
             );
-            return "redirect:/admin/purchase-receipts/" + id;
+            return "redirect:/manage/purchase-receipts/" + id;
         }
         return WebActions.action(
             () -> receipts.updateItem(id, variantId, request),
-            "/admin/purchase-receipts/" + id,
+            "/manage/purchase-receipts/" + id,
             flash
         );
     }
@@ -214,7 +214,7 @@ public class WebPurchaseReceiptController {
     ) {
         return WebActions.action(
             () -> receipts.deleteItem(id, variantId),
-            "/admin/purchase-receipts/" + id,
+            "/manage/purchase-receipts/" + id,
             flash
         );
     }
@@ -227,7 +227,7 @@ public class WebPurchaseReceiptController {
         @AuthenticationPrincipal StoreUserDetails actor,
         RedirectAttributes flash
     ) {
-        String target = resolveRedirect(redirect, referer, "/admin/purchase-receipts/" + id);
+        String target = resolveRedirect(redirect, referer, "/manage/purchase-receipts/" + id);
         return WebActions.action(
             () -> receipts.complete(id, actor.getUserId()),
             target,
@@ -242,7 +242,7 @@ public class WebPurchaseReceiptController {
         @RequestHeader(value = "Referer", required = false) String referer,
         RedirectAttributes flash
     ) {
-        String target = resolveRedirect(redirect, referer, "/admin/purchase-receipts/" + id);
+        String target = resolveRedirect(redirect, referer, "/manage/purchase-receipts/" + id);
         return WebActions.action(
             () -> receipts.cancel(id),
             target,
@@ -258,7 +258,7 @@ public class WebPurchaseReceiptController {
             try {
                 var uri = java.net.URI.create(referer);
                 String path = uri.getPath();
-                if (path != null && path.startsWith("/admin")) {
+                if (path != null && path.startsWith("/manage")) {
                     String query = uri.getQuery();
                     return path + (query != null ? "?" + query : "");
                 }
@@ -278,11 +278,11 @@ public class WebPurchaseReceiptController {
         }
         model.addAttribute("receiptProducts", productMap);
         model.addAttribute("variants", variants);
-        return "admin/purchase-receipts/detail";
+        return "manage/purchase-receipts/detail";
     }
 
     private String form(int page, int size, Model model) {
         model.addAttribute("page", suppliers.list(page, size));
-        return "admin/purchase-receipts/form";
+        return "manage/purchase-receipts/form";
     }
 }

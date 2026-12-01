@@ -65,7 +65,7 @@ class WebProductExportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/products/export.xlsx returns 200, correct headers, and delegates to service")
+    @DisplayName("GET /manage/products/export.xlsx returns 200, correct headers, and delegates to service")
     void exportExcelEndpointSuccess() throws Exception {
         doAnswer(invocation -> {
             OutputStream os = invocation.getArgument(3);
@@ -73,7 +73,7 @@ class WebProductExportControllerTest {
             return null;
         }).when(exportService).exportProducts(eq("ao"), eq(2L), eq(ActiveStatus.ACTIVE), any(OutputStream.class));
 
-        var result = mockMvc.perform(get("/admin/products/export.xlsx")
+        var result = mockMvc.perform(get("/manage/products/export.xlsx")
                 .param("keyword", "ao")
                 .param("categoryId", "2")
                 .param("status", "ACTIVE"))
@@ -91,7 +91,7 @@ class WebProductExportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/products/import-template.xlsx returns 200, attachment filename, and delegates to service")
+    @DisplayName("GET /manage/products/import-template.xlsx returns 200, attachment filename, and delegates to service")
     void downloadTemplateEndpoint() throws Exception {
         doAnswer(invocation -> {
             OutputStream os = invocation.getArgument(0);
@@ -99,7 +99,7 @@ class WebProductExportControllerTest {
             return null;
         }).when(importService).generateTemplate(any(OutputStream.class));
 
-        var result = mockMvc.perform(get("/admin/products/import-template.xlsx"))
+        var result = mockMvc.perform(get("/manage/products/import-template.xlsx"))
             .andExpect(status().isOk())
             .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
             .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"products_import_template.xlsx\""))
@@ -110,7 +110,7 @@ class WebProductExportControllerTest {
     }
 
     @Test
-    @DisplayName("POST /admin/products/import redirects to /admin/products and sets flash attributes")
+    @DisplayName("POST /manage/products/import redirects to /manage/products and sets flash attributes")
     void importExcelEndpointSuccess() throws Exception {
         when(importService.importProducts(any()))
             .thenReturn(com.lauriel.store.dto.excel.ProductImportResult.success(3, 6));
@@ -119,20 +119,20 @@ class WebProductExportControllerTest {
             "file", "products.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "content".getBytes()
         );
 
-        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/admin/products/import").file(file))
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/manage/products/import").file(file))
             .andExpect(status().is3xxRedirection())
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/admin/products"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/manage/products"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attribute("importSuccess", true));
 
         verify(importService, times(1)).importProducts(any());
     }
 
     @Test
-    @DisplayName("GET /admin/products/import-errors.xlsx downloads error file if session contains error bytes")
+    @DisplayName("GET /manage/products/import-errors.xlsx downloads error file if session contains error bytes")
     void downloadErrorReportEndpoint() throws Exception {
         byte[] errorContent = "error-excel-content".getBytes();
 
-        mockMvc.perform(get("/admin/products/import-errors.xlsx")
+        mockMvc.perform(get("/manage/products/import-errors.xlsx")
                 .sessionAttr("LAST_IMPORT_ERROR_BYTES", errorContent))
             .andExpect(status().isOk())
             .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -140,14 +140,14 @@ class WebProductExportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/products defaults to ACTIVE products (hiding INACTIVE from main page)")
+    @DisplayName("GET /manage/products defaults to ACTIVE products (hiding INACTIVE from main page)")
     void listProducts_DefaultsToActive() throws Exception {
         when(productService.countByStatus(ActiveStatus.ACTIVE)).thenReturn(25L);
         when(productService.countByStatus(ActiveStatus.INACTIVE)).thenReturn(5L);
 
-        mockMvc.perform(get("/admin/products"))
+        mockMvc.perform(get("/manage/products"))
             .andExpect(status().isOk())
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view().name("admin/products/list"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view().name("manage/products/list"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("effectiveStatus", ActiveStatus.ACTIVE))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("activeCount", 25L))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("inactiveCount", 5L));
@@ -156,9 +156,9 @@ class WebProductExportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/products?status=INACTIVE lists inactive products")
+    @DisplayName("GET /manage/products?status=INACTIVE lists inactive products")
     void listProducts_ShowsInactiveWhenRequested() throws Exception {
-        mockMvc.perform(get("/admin/products").param("status", "INACTIVE"))
+        mockMvc.perform(get("/manage/products").param("status", "INACTIVE"))
             .andExpect(status().isOk())
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("effectiveStatus", ActiveStatus.INACTIVE));
 
@@ -166,9 +166,9 @@ class WebProductExportControllerTest {
     }
 
     @Test
-    @DisplayName("GET /admin/products/inactive endpoint directly lists inactive products")
+    @DisplayName("GET /manage/products/inactive endpoint directly lists inactive products")
     void listInactiveEndpoint() throws Exception {
-        mockMvc.perform(get("/admin/products/inactive"))
+        mockMvc.perform(get("/manage/products/inactive"))
             .andExpect(status().isOk())
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("effectiveStatus", ActiveStatus.INACTIVE));
 

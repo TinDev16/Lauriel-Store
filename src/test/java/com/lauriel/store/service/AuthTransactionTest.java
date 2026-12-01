@@ -157,8 +157,7 @@ class AuthTransactionTest {
                 .toList()
         ).containsExactlyInAnyOrder(
             "SUPER_ADMIN",
-            "ADMIN",
-            "STAFF",
+            "MANAGE",
             "CUSTOMER"
         );
         assertThat(users.count()).isEqualTo(usersBefore);

@@ -29,7 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/products")
+@RequestMapping("/manage/products")
 public class WebProductController {
 
     private static final String SESSION_IMPORT_ERROR_BYTES = "LAST_IMPORT_ERROR_BYTES";
@@ -104,14 +104,14 @@ public class WebProductController {
             }
         }
 
-        return "redirect:/admin/products";
+        return "redirect:/manage/products";
     }
 
     @GetMapping("/import-errors.xlsx")
     public void downloadErrorReport(HttpSession session, HttpServletResponse response) throws IOException {
         byte[] errorBytes = (byte[]) session.getAttribute(SESSION_IMPORT_ERROR_BYTES);
         if (errorBytes == null || errorBytes.length == 0) {
-            response.sendRedirect("/admin/products");
+            response.sendRedirect("/manage/products");
             return;
         }
 
@@ -183,7 +183,7 @@ public class WebProductController {
         model.addAttribute("effectiveStatus", effectiveStatus);
         model.addAttribute("activeCount", activeCount);
         model.addAttribute("inactiveCount", inactiveCount);
-        return "admin/products/list";
+        return "manage/products/list";
     }
 
     @GetMapping("/inactive")
@@ -261,7 +261,7 @@ public class WebProductController {
             imageFiles,
             imageColorIds
         );
-        return WebActions.saved("/admin/products", flash);
+        return WebActions.saved("/manage/products", flash);
     }
 
     @PostMapping("/{id}")
@@ -296,7 +296,7 @@ public class WebProductController {
             return form(model, id, request.categoryId());
         }
         addImages(id, legacyFile, imageFiles, imageColorIds);
-        return WebActions.saved("/admin/products", flash);
+        return WebActions.saved("/manage/products", flash);
     }
 
     @PostMapping("/{id}/images")
@@ -311,7 +311,7 @@ public class WebProductController {
     ) {
         return WebActions.action(
             () -> galleries.add(id, imageFiles, imageColorIds),
-            "/admin/products/" + id + "/edit",
+            "/manage/products/" + id + "/edit",
             flash
         );
     }
@@ -324,7 +324,7 @@ public class WebProductController {
     ) {
         return WebActions.action(
             () -> galleries.setPrimary(id, imageId),
-            "/admin/products/" + id + "/edit",
+            "/manage/products/" + id + "/edit",
             flash
         );
     }
@@ -337,7 +337,7 @@ public class WebProductController {
     ) {
         return WebActions.action(
             () -> galleries.delete(id, imageId),
-            "/admin/products/" + id + "/edit",
+            "/manage/products/" + id + "/edit",
             flash
         );
     }
@@ -352,9 +352,9 @@ public class WebProductController {
     ) {
         if (errors.hasErrors()) {
             flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
-            return "redirect:/admin/products";
+            return "redirect:/manage/products";
         }
-        String redirect = (returnUrl != null && !returnUrl.isBlank()) ? returnUrl : "/admin/products";
+        String redirect = (returnUrl != null && !returnUrl.isBlank()) ? returnUrl : "/manage/products";
         return WebActions.action(
             () -> products.updateStatus(id, request.status()),
             redirect,
@@ -422,7 +422,7 @@ public class WebProductController {
         model.addAttribute("id", id);
         model.addAttribute(
             "action",
-            id == null ? "/admin/products" : "/admin/products/" + id
+            id == null ? "/manage/products" : "/manage/products/" + id
         );
         model.addAttribute(
             "categories",
@@ -433,6 +433,6 @@ public class WebProductController {
             id == null ? java.util.List.of() : galleries.list(id)
         );
         model.addAttribute("colors", colors.list());
-        return "admin/products/form";
+        return "manage/products/form";
     }
 }

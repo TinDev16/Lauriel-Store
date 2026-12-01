@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/admin/sizes")
+@RequestMapping("/api/manage/sizes")
 public class AdminSizeController {
 
     private final SizeService service;

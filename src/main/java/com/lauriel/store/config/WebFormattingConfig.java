@@ -14,7 +14,7 @@ public class WebFormattingConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry
             .addInterceptor(new WebPaginationInterceptor())
-            .addPathPatterns("/admin", "/admin/**");
+            .addPathPatterns("/manage", "/manage/**");
     }
 
     @Override

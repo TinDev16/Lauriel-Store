@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/admin/order-promotions")
+@RequestMapping("/manage/order-promotions")
 public class WebOrderPromotionController {
 
     private final OrderPromotionService service;
@@ -37,7 +37,7 @@ public class WebOrderPromotionController {
             query += "&keyword=" + java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8);
         }
         if (status != null) query += "&status=" + status.name();
-        return "redirect:/admin/promotions/overview" + query;
+        return "redirect:/manage/promotions/overview" + query;
     }
 
     @GetMapping("/new")
@@ -96,7 +96,7 @@ public class WebOrderPromotionController {
             campaignService.assignToOrderPromotion(holder[0].orderPromotionId(), campaignId);
         }
         String q = campaignId != null ? "&campaignId=" + campaignId : "";
-        return WebActions.saved("/admin/promotions/overview?tab=order-promotions" + q, f);
+        return WebActions.saved("/manage/promotions/overview?tab=order-promotions" + q, f);
     }
 
     @PostMapping("/{id}")
@@ -114,7 +114,7 @@ public class WebOrderPromotionController {
         }
         campaignService.assignToOrderPromotion(id, campaignId);
         String q = campaignId != null ? "&campaignId=" + campaignId : "";
-        return WebActions.saved("/admin/promotions/overview?tab=order-promotions" + q, f);
+        return WebActions.saved("/manage/promotions/overview?tab=order-promotions" + q, f);
     }
 
     @PostMapping("/{id}/status")
@@ -125,7 +125,7 @@ public class WebOrderPromotionController {
     ) {
         return WebActions.action(
             () -> service.updateStatus(id, status),
-            "/admin/promotions/overview?tab=order-promotions",
+            "/manage/promotions/overview?tab=order-promotions",
             f
         );
     }
@@ -135,15 +135,15 @@ public class WebOrderPromotionController {
         var orderPromotion = service.detail(id);
         m.addAttribute("orderPromotion", orderPromotion);
         m.addAttribute("statuses", ActiveStatus.values());
-        return "admin/order-promotions/preview";
+        return "manage/order-promotions/preview";
     }
 
     private String form(Model m, Long id) {
         m.addAttribute("id", id);
         m.addAttribute(
             "action",
-            "/admin/order-promotions" + (id == null ? "" : "/" + id)
+            "/manage/order-promotions" + (id == null ? "" : "/" + id)
         );
-        return "admin/order-promotions/form";
+        return "manage/order-promotions/form";
     }
 }

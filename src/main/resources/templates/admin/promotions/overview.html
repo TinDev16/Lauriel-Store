@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::section},'Quản lý Khuyến mãi & Voucher','promotions-overview')}">
+<body>
+<section class="marketing-overview-page">
+    <!-- Top Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h2 class="h4 mb-1">Khuyến mãi &amp; Voucher</h2>
+            <p class="text-muted mb-0">Quản lý các chương trình khuyến mãi sản phẩm, mã giảm giá và ưu đãi đơn hàng.</p>
+        </div>
+    </div>
+
+    <!-- Navigation Pills / Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2">
+        <li class="nav-item">
+            <a class="nav-link fw-semibold"
+               th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/promotions/overview(tab='promotions')}">
+                <i class="bi bi-megaphone"></i> Khuyến mãi sản phẩm
+                <span class="badge ms-1"
+                      th:classappend="${currentTab == 'promotions' or currentTab == null} ? 'text-bg-light text-dark' : 'text-bg-success'"
+                      th:text="${overview.activeProductPromotionsCount}">0</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fw-semibold"
+               th:classappend="${currentTab == 'vouchers'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/promotions/overview(tab='vouchers')}">
+                <i class="bi bi-ticket-perforated"></i> Mã giảm giá
+                <span class="badge ms-1"
+                      th:classappend="${currentTab == 'vouchers'} ? 'text-bg-light text-dark' : 'text-bg-primary'"
+                      th:text="${overview.activeVouchersCount}">0</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fw-semibold"
+               th:classappend="${currentTab == 'order-promotions'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/promotions/overview(tab='order-promotions')}">
+                <i class="bi bi-cash-coin"></i> Khuyến mãi đơn hàng
+                <span class="badge ms-1"
+                      th:classappend="${currentTab == 'order-promotions'} ? 'text-bg-light text-dark' : 'text-bg-warning text-dark'"
+                      th:text="${overview.activeOrderPromotionsCount}">0</span>
+            </a>
+        </li>
+    </ul>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: KHUYẾN MÃI SẢN PHẨM                                                -->
+    <!-- ========================================================================= -->
+    <div th:if="${currentTab == 'promotions' or currentTab == null}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="h5 mb-1 fw-bold">Khuyến mãi sản phẩm</h3>
+                <p class="text-muted small mb-0">Quản lý các chương trình chiết khấu trực tiếp trên giá bán sản phẩm.</p>
+            </div>
+            <a class="btn btn-primary" th:href="@{/admin/promotions/new}">
+                <i class="bi bi-plus-lg"></i> Thêm khuyến mãi sản phẩm
+            </a>
+        </div>
+
+        <form class="card card-body mb-3 border-0 shadow-sm" method="get" th:action="@{/admin/promotions/overview}" data-live-filter>
+            <input type="hidden" name="tab" value="promotions">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-5">
+                    <label class="form-label small fw-semibold">Tìm khuyến mãi</label>
+                    <input class="form-control" type="search" name="keyword" placeholder="Tên hoặc mô tả khuyến mãi..." th:value="${keyword}">
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label small fw-semibold">Thời gian</label>
+                    <select class="form-select" name="timeFilter">
+                        <option value="">Tất cả thời gian</option>
+                        <option value="RUNNING" th:selected="${timeFilter == 'RUNNING'}">Đang diễn ra</option>
+                        <option value="UPCOMING" th:selected="${timeFilter == 'UPCOMING'}">Sắp diễn ra</option>
+                        <option value="EXPIRED" th:selected="${timeFilter == 'EXPIRED'}">Đã kết thúc</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small fw-semibold">Trạng thái</label>
+                    <select class="form-select" name="status">
+                        <option value="">Tất cả</option>
+                        <option th:each="item : ${statuses}" th:value="${item}" th:text="${@view.label(item)}" th:selected="${item == status}"></option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <a class="btn btn-outline-secondary w-100" th:href="@{/admin/promotions/overview(tab='promotions')}">Đặt lại</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tên chương trình</th>
+                            <th>Mức giảm %</th>
+                            <th>Thời gian bắt đầu</th>
+                            <th>Thời gian kết thúc</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${page.content}" th:id="|promo-row-${r.promotionId}|"
+                            th:data-quickview-url="@{/admin/promotions/{id}/preview(id=${r.promotionId})}"
+                            th:data-quickview-title="|Khuyến mãi: ${r.promotionName}|"
+                            th:data-quickview-subtitle="Xem nhanh thông tin khuyến mãi sản phẩm"
+                            th:data-quickview-icon="bi-megaphone"
+                            th:data-quickview-full-link="@{/admin/promotions/{id}/products(id=${r.promotionId})}"
+                            class="promotion-row quickview-row">
+                            <td>
+                                <strong th:text="${r.promotionName}">Tên</strong>
+                                <div class="small text-muted" th:if="${r.description}" th:text="${r.description}"></div>
+                            </td>
+                            <td>
+                                <span class="badge text-bg-danger fs-6" th:text="|-${@view.number(r.discountPercent)}%|">-10%</span>
+                            </td>
+                            <td th:text="${@view.date(r.startDate)}"></td>
+                            <td th:text="${@view.date(r.endDate)}"></td>
+                            <td>
+                                <span class="badge" th:classappend="${r.status.name() == 'ACTIVE'} ? 'text-bg-success' : 'text-bg-secondary'"
+                                      th:text="${@view.label(r.status)}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-soft-primary btn-sm btn-quickview"
+                                        th:data-quickview-url="@{/admin/promotions/{id}/preview(id=${r.promotionId})}"
+                                        th:data-quickview-title="|Khuyến mãi: ${r.promotionName}|"
+                                        th:data-quickview-subtitle="Xem nhanh thông tin khuyến mãi sản phẩm"
+                                        th:data-quickview-icon="bi-megaphone"
+                                        th:data-quickview-full-link="@{/admin/promotions/{id}/products(id=${r.promotionId})}"
+                                        title="Xem nhanh chi tiết">
+                                    <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Chi tiết
+                                </button>
+                                <a class="btn btn-outline-primary btn-sm" th:href="@{/admin/promotions/{id}/products(id=${r.promotionId})}">
+                                    <i class="bi bi-box-seam"></i> Sản phẩm
+                                </a>
+                                <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/promotions/{id}/edit(id=${r.promotionId})}">
+                                    <i class="bi bi-pencil"></i> Sửa
+                                </a>
+                                <form class="d-inline" method="post" th:action="@{/admin/promotions/{id}/status(id=${r.promotionId})}"
+                                      data-confirm="Thay đổi trạng thái khuyến mãi này?">
+                                    <input type="hidden" name="status" th:value="${r.status.name() == 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
+                                    <button class="btn btn-sm" th:classappend="${r.status.name() == 'ACTIVE'} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:text="${r.status.name() == 'ACTIVE' ? 'Ngừng' : 'Bật'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(page.content)}">
+                            <td colspan="6" class="text-muted text-center py-4">Chưa có dữ liệu khuyến mãi phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:replace="~{fragments/pagination :: pagination}"></div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: MÃ GIẢM GIÁ (VOUCHERS)                                             -->
+    <!-- ========================================================================= -->
+    <div th:if="${currentTab == 'vouchers'}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="h5 mb-1 fw-bold">Mã giảm giá (Vouchers)</h3>
+                <p class="text-muted small mb-0">Quản lý mã coupon nhập tại trang thanh toán theo số lượng và điều kiện đơn.</p>
+            </div>
+            <a class="btn btn-primary" th:href="@{/admin/vouchers/new}">
+                <i class="bi bi-plus-lg"></i> Thêm mã giảm giá
+            </a>
+        </div>
+
+        <form class="card card-body mb-3 border-0 shadow-sm" method="get" th:action="@{/admin/promotions/overview}" data-live-filter>
+            <input type="hidden" name="tab" value="vouchers">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label small fw-semibold">Tìm mã giảm giá</label>
+                    <input class="form-control" type="search" name="keyword" placeholder="Mã code hoặc tên voucher..." th:value="${keyword}">
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small fw-semibold">Loại giảm</label>
+                    <select class="form-select" name="discountType">
+                        <option value="">Tất cả</option>
+                        <option th:each="item : ${discountTypes}" th:value="${item}" th:text="${@view.label(item)}" th:selected="${item == discountType}"></option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small fw-semibold">Thời gian</label>
+                    <select class="form-select" name="timeFilter">
+                        <option value="">Tất cả</option>
+                        <option value="RUNNING" th:selected="${timeFilter == 'RUNNING'}">Đang khả dụng</option>
+                        <option value="OUT_OF_STOCK" th:selected="${timeFilter == 'OUT_OF_STOCK'}">Hết lượt dùng</option>
+                        <option value="UPCOMING" th:selected="${timeFilter == 'UPCOMING'}">Sắp diễn ra</option>
+                        <option value="EXPIRED" th:selected="${timeFilter == 'EXPIRED'}">Đã kết thúc</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small fw-semibold">Trạng thái</label>
+                    <select class="form-select" name="status">
+                        <option value="">Tất cả</option>
+                        <option th:each="item : ${statuses}" th:value="${item}" th:text="${@view.label(item)}" th:selected="${item == status}"></option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <a class="btn btn-outline-secondary w-100" th:href="@{/admin/promotions/overview(tab='vouchers')}">Đặt lại</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã Code</th>
+                            <th>Tên Voucher</th>
+                            <th>Loại</th>
+                            <th>Giá trị</th>
+                            <th>Đơn tối thiểu</th>
+                            <th>Giảm tối đa</th>
+                            <th>Còn lại</th>
+                            <th>Thời hạn</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${page.content}" th:id="|voucher-row-${r.voucherId}|"
+                            th:data-quickview-url="@{/admin/vouchers/{id}/preview(id=${r.voucherId})}"
+                            th:data-quickview-title="|Voucher: ${r.code}|"
+                            th:data-quickview-subtitle="Xem nhanh thông tin mã giảm giá"
+                            th:data-quickview-icon="bi-ticket-perforated"
+                            th:data-quickview-full-link="@{/admin/vouchers/{id}/edit(id=${r.voucherId})}"
+                            class="promotion-row quickview-row">
+                            <td>
+                                <code class="fs-6 fw-bold text-primary bg-light px-2 py-1 rounded" th:text="${r.code}">CODE</code>
+                            </td>
+                            <td class="fw-semibold" th:text="${r.voucherName}">Tên</td>
+                            <td>
+                                <span class="badge text-bg-light border" th:text="${@view.label(r.discountType)}">Loại</span>
+                            </td>
+                            <td class="fw-bold text-danger">
+                                <span th:if="${r.discountType.name() == 'PERCENT'}" th:text="|-${@view.number(r.discountValue)}%|"></span>
+                                <span th:if="${r.discountType.name() == 'FIXED_AMOUNT'}" th:text="|-${@view.money(r.discountValue)}|"></span>
+                            </td>
+                            <td th:text="${@view.money(r.minOrderAmount)}"></td>
+                            <td th:text="${r.maxDiscountAmount != null ? @view.money(r.maxDiscountAmount) : '—'}"></td>
+                            <td>
+                                <span class="badge" th:classappend="${r.quantity <= 10} ? 'text-bg-warning' : 'text-bg-success'"
+                                      th:text="|Còn ${r.quantity}|"></span>
+                            </td>
+                            <td>
+                                <div class="small text-muted">
+                                    <span th:text="${@view.date(r.startDate)}"></span><br>
+                                    đến <strong th:text="${@view.date(r.endDate)}"></strong>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${r.status.name() == 'ACTIVE'} ? 'text-bg-success' : 'text-bg-secondary'"
+                                      th:text="${@view.label(r.status)}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-soft-primary btn-sm btn-quickview"
+                                        th:data-quickview-url="@{/admin/vouchers/{id}/preview(id=${r.voucherId})}"
+                                        th:data-quickview-title="|Voucher: ${r.code}|"
+                                        th:data-quickview-subtitle="Xem nhanh thông tin mã giảm giá"
+                                        th:data-quickview-icon="bi-ticket-perforated"
+                                        th:data-quickview-full-link="@{/admin/vouchers/{id}/edit(id=${r.voucherId})}"
+                                        title="Xem nhanh chi tiết">
+                                    <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Chi tiết
+                                </button>
+                                <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/vouchers/{id}/edit(id=${r.voucherId})}">
+                                    <i class="bi bi-pencil"></i> Sửa
+                                </a>
+                                <form class="d-inline" method="post" th:action="@{/admin/vouchers/{id}/status(id=${r.voucherId})}"
+                                      data-confirm="Thay đổi trạng thái mã giảm giá này?">
+                                    <input type="hidden" name="status" th:value="${r.status.name() == 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
+                                    <button class="btn btn-sm" th:classappend="${r.status.name() == 'ACTIVE'} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:text="${r.status.name() == 'ACTIVE' ? 'Ngừng' : 'Bật'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(page.content)}">
+                            <td colspan="10" class="text-muted text-center py-4">Chưa có dữ liệu mã giảm giá phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:replace="~{fragments/pagination :: pagination}"></div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: KHUYẾN MÃI ĐƠN HÀNG                                                -->
+    <!-- ========================================================================= -->
+    <div th:if="${currentTab == 'order-promotions'}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="h5 mb-1 fw-bold">Khuyến mãi đơn hàng</h3>
+                <p class="text-muted small mb-0">Chương trình tự động chiết khấu theo tổng giá trị giỏ hàng khi đạt mốc tối thiểu.</p>
+            </div>
+            <a class="btn btn-primary" th:href="@{/admin/order-promotions/new}">
+                <i class="bi bi-plus-lg"></i> Thêm khuyến mãi đơn hàng
+            </a>
+        </div>
+
+        <form class="card card-body mb-3 border-0 shadow-sm" method="get" th:action="@{/admin/promotions/overview}" data-live-filter>
+            <input type="hidden" name="tab" value="order-promotions">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-5">
+                    <label class="form-label small fw-semibold">Tìm kiếm</label>
+                    <input class="form-control" type="search" name="keyword" placeholder="Tên hoặc mô tả ưu đãi đơn hàng..." th:value="${keyword}">
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label small fw-semibold">Thời gian</label>
+                    <select class="form-select" name="timeFilter">
+                        <option value="">Tất cả thời gian</option>
+                        <option value="RUNNING" th:selected="${timeFilter == 'RUNNING'}">Đang áp dụng</option>
+                        <option value="UPCOMING" th:selected="${timeFilter == 'UPCOMING'}">Sắp diễn ra</option>
+                        <option value="EXPIRED" th:selected="${timeFilter == 'EXPIRED'}">Đã kết thúc</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label small fw-semibold">Trạng thái</label>
+                    <select class="form-select" name="status">
+                        <option value="">Tất cả</option>
+                        <option th:each="item : ${statuses}" th:value="${item}" th:text="${@view.label(item)}" th:selected="${item == status}"></option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <a class="btn btn-outline-secondary w-100" th:href="@{/admin/promotions/overview(tab='order-promotions')}">Đặt lại</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tên chương trình</th>
+                            <th>Đơn tối thiểu</th>
+                            <th>Mức giảm %</th>
+                            <th>Giảm tối đa</th>
+                            <th>Thời gian áp dụng</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${page.content}" th:id="|order-promo-row-${r.orderPromotionId}|"
+                            th:data-quickview-url="@{/admin/order-promotions/{id}/preview(id=${r.orderPromotionId})}"
+                            th:data-quickview-title="|Ưu đãi: ${r.promotionName}|"
+                            th:data-quickview-subtitle="Xem nhanh thông tin khuyến mãi đơn hàng"
+                            th:data-quickview-icon="bi-cash-coin"
+                            th:data-quickview-full-link="@{/admin/order-promotions/{id}/edit(id=${r.orderPromotionId})}"
+                            class="promotion-row quickview-row">
+                            <td>
+                                <strong th:text="${r.promotionName}">Tên ưu đãi</strong>
+                                <div class="small text-muted" th:if="${r.description}" th:text="${r.description}"></div>
+                            </td>
+                            <td>
+                                <span class="fw-semibold text-primary" th:text="${@view.money(r.minOrderAmount)}">0 đ</span>
+                            </td>
+                            <td>
+                                <span class="badge text-bg-danger fs-6" th:text="|-${@view.number(r.discountPercent)}%|">-5%</span>
+                            </td>
+                            <td th:text="${r.maxDiscountAmount == null ? 'Không giới hạn' : @view.money(r.maxDiscountAmount)}"></td>
+                            <td>
+                                <div class="small text-muted">
+                                    <span th:text="${@view.date(r.startDate)}"></span><br>
+                                    đến <strong th:text="${@view.date(r.endDate)}"></strong>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${r.status.name() == 'ACTIVE'} ? 'text-bg-success' : 'text-bg-secondary'"
+                                      th:text="${@view.label(r.status)}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-soft-primary btn-sm btn-quickview"
+                                        th:data-quickview-url="@{/admin/order-promotions/{id}/preview(id=${r.orderPromotionId})}"
+                                        th:data-quickview-title="|Ưu đãi: ${r.promotionName}|"
+                                        th:data-quickview-subtitle="Xem nhanh thông tin khuyến mãi đơn hàng"
+                                        th:data-quickview-icon="bi-cash-coin"
+                                        th:data-quickview-full-link="@{/admin/order-promotions/{id}/edit(id=${r.orderPromotionId})}"
+                                        title="Xem nhanh chi tiết">
+                                    <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Chi tiết
+                                </button>
+                                <a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/order-promotions/{id}/edit(id=${r.orderPromotionId})}">
+                                    <i class="bi bi-pencil"></i> Sửa
+                                </a>
+                                <form class="d-inline" method="post" th:action="@{/admin/order-promotions/{id}/status(id=${r.orderPromotionId})}"
+                                      data-confirm="Thay đổi trạng thái ưu đãi này?">
+                                    <input type="hidden" name="status" th:value="${r.status.name() == 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
+                                    <button class="btn btn-sm" th:classappend="${r.status.name() == 'ACTIVE'} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:text="${r.status.name() == 'ACTIVE' ? 'Ngừng' : 'Bật'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(page.content)}">
+                            <td colspan="7" class="text-muted text-center py-4">Chưa có dữ liệu khuyến mãi đơn hàng phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:replace="~{fragments/pagination :: pagination}"></div>
+    </div>
+</section>
+</body>
+</html>

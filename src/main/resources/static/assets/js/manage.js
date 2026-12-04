@@ -500,13 +500,15 @@ document.addEventListener('DOMContentLoaded', () => {
     || document.getElementById('promotionQuickviewClose');
 
   let currentQuickviewUrl = null;
+  const dashboardLowStock = document.getElementById('dashboard-low-stock');
 
   const syncQuickviewTop = (force = false) => {
     if (!quickviewPanel) return;
     const isForce = force === true;
     if (!isForce && !quickviewPanel.classList.contains('is-open')) return;
     if (window.innerWidth >= 992) {
-      const listForm = document.querySelector('.order-filter-card')
+      const listForm = dashboardLowStock
+        || document.querySelector('.order-filter-card')
         || document.querySelector('.receipt-filter-card')
         || document.querySelector('form[data-live-filter]')
         || document.querySelector('form.card')
@@ -515,6 +517,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const navbarBottom = navbar ? Math.max(0, Math.round(navbar.getBoundingClientRect().bottom)) : 70;
       if (listForm) {
         const rect = listForm.getBoundingClientRect();
+        if (dashboardLowStock) {
+          quickviewPanel.style.setProperty('--dashboard-quickview-right', `${document.documentElement.clientWidth - rect.right}px`);
+          quickviewPanel.style.setProperty('--dashboard-quickview-width', `${rect.width}px`);
+        }
         const targetTop = Math.max(navbarBottom, Math.round(rect.top));
         quickviewPanel.style.top = `${targetTop}px`;
       } else {

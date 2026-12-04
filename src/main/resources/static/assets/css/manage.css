@@ -239,15 +239,19 @@
     box-shadow: 0 20px 48px -6px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(6, 78, 59, 0.14);
     background: #f8fafc;
   }
-  body.has-quickview-open .main-wrapper {
+  body.has-quickview-open:not(:has(#dashboard-low-stock)) .main-wrapper {
     padding-right: calc(min(760px, 52vw) + 20px);
+  }
+  body:has(#dashboard-low-stock) .app-quickview-panel {
+    right: var(--dashboard-quickview-right, 16px);
+    width: var(--dashboard-quickview-width, min(760px, 52vw));
   }
   body.has-quickview-open #ordersTable th,
   body.has-quickview-open #ordersTable td {
     padding-left: 0.45rem;
     padding-right: 0.45rem;
   }
-  body.has-quickview-open .order-status-badge,
+  body.has-quickview-open:not(:has(#dashboard-low-stock)) .order-status-badge,
   body.has-quickview-open .badge-status {
     font-size: 0.68rem;
     padding: 0.22em 0.42em;

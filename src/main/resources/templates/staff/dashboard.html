@@ -99,15 +99,31 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="o : ${recentOrders}">
+                        <tr th:each="o : ${recentOrders}" th:id="|order-row-${o.orderId}|"
+                            class="order-row quickview-row"
+                            th:data-quickview-url="@{/staff/orders/{id}/preview(id=${o.orderId})}"
+                            th:data-quickview-title="|Đơn hàng #${o.orderId}|"
+                            data-quickview-subtitle="Thông tin chi tiết hóa đơn"
+                            data-quickview-icon="bi-receipt"
+                            th:data-quickview-full-link="@{/staff/orders/{id}(id=${o.orderId})}">
                             <td class="fw-semibold" th:text="|#${o.orderId}|">#1</td>
                             <td th:text="${customerNames[o.customerId] ?: 'Khách hàng'}">Khách hàng</td>
                             <td class="fw-semibold" th:text="${@view.money(o.finalAmount)}">0 ₫</td>
                             <td>
-                                <span class="badge text-bg-light border" th:text="${@view.label(o.status)}">PENDING</span>
+                                <span class="order-status-badge badge"
+                                      th:classappend="${o.status.name() == 'DELIVERED' ? 'bg-success' : (o.status.name() == 'CANCELLED' || o.status.name() == 'RETURNED' ? 'bg-danger' : (o.status.name() == 'PENDING' ? 'bg-warning text-dark' : (o.status.name() == 'CONFIRMED' ? 'bg-info text-dark' : 'bg-primary')))}"
+                                      th:text="${@view.label(o.status)}">PENDING</span>
                             </td>
                             <td class="text-end">
-                                <a class="btn btn-sm btn-outline-primary" th:href="@{/staff/orders/{id}(id=${o.orderId})}">Chi tiết</a>
+                                <button type="button" class="btn btn-outline-primary btn-sm btn-quickview"
+                                        th:data-quickview-url="@{/staff/orders/{id}/preview(id=${o.orderId})}"
+                                        th:data-quickview-title="|Đơn hàng #${o.orderId}|"
+                                        data-quickview-subtitle="Thông tin chi tiết hóa đơn"
+                                        data-quickview-icon="bi-receipt"
+                                        th:data-quickview-full-link="@{/staff/orders/{id}(id=${o.orderId})}"
+                                        title="Xem nhanh bên phải">
+                                    <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Chi tiết
+                                </button>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(recentOrders)}">
@@ -120,7 +136,7 @@
         </div>
 
         <div class="col-lg-5">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card border-0 shadow-sm h-100" id="dashboard-low-stock">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
                     <h6 class="mb-0 fw-bold">Cảnh báo tồn kho thấp (&le; 5)</h6>
                     <a class="small text-decoration-none" th:href="@{/staff/inventory(view='variant',threshold=5)}">Xem tất cả &rarr;</a>

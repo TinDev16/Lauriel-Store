@@ -48,7 +48,7 @@ public class RoleInitializer implements ApplicationRunner {
         var manageOpt = roleRepository.findByRoleName(StoreRole.MANAGE.name());
         if (manageOpt.isEmpty()) return;
         Long manageId = manageOpt.get().getRoleId();
-        for (String legacy : new String[] { "ADMIN", "STAFF" }) {
+        for (String legacy : new String[] { "ADMIN" }) {
             roleRepository.findByRoleName(legacy).ifPresent(oldRole -> {
                 jdbc.update("UPDATE users SET role_id = ? WHERE role_id = ?", manageId, oldRole.getRoleId());
                 roleRepository.delete(oldRole);

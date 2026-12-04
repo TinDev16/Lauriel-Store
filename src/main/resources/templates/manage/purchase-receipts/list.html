@@ -10,10 +10,10 @@
                 <p class="text-muted mb-0">Theo dõi nhà cung cấp, người tạo và toàn bộ hàng hóa trong từng phiếu.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary" th:href="@{/manage/purchase-receipts/export.xlsx(keyword=${keyword},status=${status},from=${from},to=${to})}" title="Xuất dữ liệu Excel">
+                <a th:if="${!isStaff}" class="btn btn-outline-secondary" th:href="@{/manage/purchase-receipts/export.xlsx(keyword=${keyword},status=${status},from=${from},to=${to})}" title="Xuất dữ liệu Excel">
                     <i class="bi bi-file-earmark-excel text-success me-1"></i>Xuất Excel
                 </a>
-                <a class="btn btn-primary fw-semibold shadow-sm" th:href="@{/manage/purchase-receipts/new}"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu nhập</a>
+                <a class="btn btn-primary fw-semibold shadow-sm" th:href="@{|${basePath}/purchase-receipts/new|}"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu nhập</a>
             </div>
         </div>
 
@@ -22,7 +22,7 @@
             <li class="nav-item">
                 <a class="nav-link d-flex align-items-center gap-2"
                    th:classappend="${!isCancelledTab} ? 'active' : ''"
-                   th:href="@{/manage/purchase-receipts(keyword=${keyword},from=${from},to=${to})}">
+                   th:href="@{|${basePath}/purchase-receipts|(keyword=${keyword},from=${from},to=${to})}">
                     <i class="bi bi-check-circle-fill text-success"></i>
                     <span>Phiếu nhập hiệu lực</span>
                     <span class="badge rounded-pill"
@@ -33,7 +33,7 @@
             <li class="nav-item">
                 <a class="nav-link d-flex align-items-center gap-2 tab-inactive"
                    th:classappend="${isCancelledTab} ? 'active' : ''"
-                   th:href="@{/manage/purchase-receipts(status='CANCELLED',keyword=${keyword},from=${from},to=${to})}">
+                   th:href="@{|${basePath}/purchase-receipts|(status='CANCELLED',keyword=${keyword},from=${from},to=${to})}">
                     <i class="bi bi-x-circle-fill text-danger"></i>
                     <span>Phiếu nhập đã hủy</span>
                     <span class="badge rounded-pill"
@@ -52,7 +52,7 @@
             </div>
         </div>
 
-        <form class="card card-body mb-4" method="get" th:action="@{/manage/purchase-receipts}" data-live-filter>
+        <form class="card card-body mb-4" method="get" th:action="@{|${basePath}/purchase-receipts|}" data-live-filter>
             <input th:if="${isCancelledTab}" type="hidden" name="status" value="CANCELLED">
             <div class="row g-3 align-items-end">
                 <div class="col-lg-4"><label class="form-label" for="receipt-keyword">Tìm phiếu nhập</label>
@@ -74,7 +74,7 @@
                 </div>
                 <div class="col-lg-2 d-flex flex-wrap gap-2">
                     <button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Lọc</button>
-                    <a class="btn btn-outline-secondary" th:href="@{/manage/purchase-receipts(status=${isCancelledTab ? 'CANCELLED' : null})}" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</a>
+                    <a class="btn btn-outline-secondary" th:href="@{|${basePath}/purchase-receipts|(status=${isCancelledTab ? 'CANCELLED' : null})}" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</a>
                 </div>
             </div>
         </form>
@@ -96,11 +96,11 @@
                     <tbody>
                         <tr th:each="r:${page.content}" th:id="|receipt-row-${r.receiptId}|"
                             th:data-receipt-id="${r.receiptId}"
-                            th:data-quickview-url="@{/manage/purchase-receipts/{id}/preview(id=${r.receiptId})}"
+                            th:data-quickview-url="@{|${basePath}/purchase-receipts/${r.receiptId}/preview|}"
                             th:data-quickview-title="|Phiếu nhập #PN-${r.receiptId}|"
                             data-quickview-subtitle="Xem nhanh thông tin nhập hàng"
                             data-quickview-icon="bi-box-seam"
-                            th:data-quickview-full-link="@{/manage/purchase-receipts/{id}(id=${r.receiptId})}"
+                            th:data-quickview-full-link="@{|${basePath}/purchase-receipts/${r.receiptId}|}"
                             class="receipt-row quickview-row">
         <td class="fw-semibold text-nowrap" th:text="|#PN-${r.receiptId}|"></td>
         <td><span class="fw-semibold" th:text="${r.supplier.supplierName}"></span></td>
@@ -124,11 +124,11 @@
         <td class="text-center text-nowrap">
             <div class="table-actions justify-content-center">
                 <button type="button" class="btn btn-soft-primary btn-sm btn-quickview"
-                    th:data-quickview-url="@{/manage/purchase-receipts/{id}/preview(id=${r.receiptId})}"
+                    th:data-quickview-url="@{|${basePath}/purchase-receipts/${r.receiptId}/preview|}"
                     th:data-quickview-title="|Phiếu nhập #PN-${r.receiptId}|"
                     data-quickview-subtitle="Xem nhanh thông tin nhập hàng"
                     data-quickview-icon="bi-box-seam"
-                    th:data-quickview-full-link="@{/manage/purchase-receipts/{id}(id=${r.receiptId})}"
+                    th:data-quickview-full-link="@{|${basePath}/purchase-receipts/${r.receiptId}|}"
                     title="Xem nhanh chi tiết bên phải">
                     <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Chi tiết
                 </button>

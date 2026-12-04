@@ -292,7 +292,9 @@ public class PurchaseReceiptService {
                     new ResourceNotFoundException("Không tìm thấy nhà cung cấp")
                 )
         );
-        receipt.setUser(requireActor(actorId));
+        var actor = requireActor(actorId);
+        receipt.setUser(actor);
+        receipt.setCreatedByName(resolveDisplayName(actor));
         receipt.setStatus(PurchaseReceiptStatus.DRAFT); // Exact SQL enum: there is no PENDING.
         receipt.setTotalAmount(BigDecimal.ZERO);
         receipts.saveAndFlush(receipt);
@@ -377,11 +379,22 @@ public class PurchaseReceiptService {
             apply(item, item.getQuantity(), item.getUnitPrice()); // Recompute server-owned amounts.
             total = checkedTotal(total.add(item.getSubtotal()));
         }
-        inventory.importReceipt(id, details, requireActor(actorId));
+        var actor = requireActor(actorId);
+        inventory.importReceipt(id, details, actor);
         receipt.setTotalAmount(total);
+        receipt.setCompletedBy(actor);
+        receipt.setCompletedByName(resolveDisplayName(actor));
+        receipt.setCompletedAt(java.time.LocalDateTime.now());
         receipt.setStatus(PurchaseReceiptStatus.COMPLETED);
         receipts.saveAndFlush(receipt);
         return response(receipt);
+    }
+
+    private String resolveDisplayName(User actor) {
+        if (actor.getFullName() != null && !actor.getFullName().isBlank()) {
+            return actor.getFullName().strip();
+        }
+        return actor.getUsername();
     }
 
     @Transactional

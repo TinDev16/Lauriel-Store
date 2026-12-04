@@ -5,11 +5,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-final class WebActions {
+public final class WebActions {
 
     private WebActions() {}
 
-    static String action(
+    public static String action(
         Runnable action,
         String location,
         RedirectAttributes flash
@@ -32,7 +32,7 @@ final class WebActions {
         return "redirect:" + location;
     }
 
-    static boolean save(Runnable action, BindingResult errors) {
+    public static boolean save(Runnable action, BindingResult errors) {
         if (errors.hasErrors()) return false;
         try {
             action.run();
@@ -50,7 +50,7 @@ final class WebActions {
         }
     }
 
-    static String saved(String location, RedirectAttributes flash) {
+    public static String saved(String location, RedirectAttributes flash) {
         flash.addFlashAttribute("successMessage", "Đã lưu thành công.");
         return "redirect:" + location;
     }

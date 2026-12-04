@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::section},'Chi tiết sản phẩm','products')}">
+<body>
+<section>
+    <div class="mb-3">
+        <a class="btn btn-light border" th:href="@{/staff/products}">
+            <i class="bi bi-arrow-left me-1"></i> Danh sách sản phẩm
+        </a>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h2 class="h4 mb-1" th:text="${product.productName}"></h2>
+                    <div class="text-muted small mb-2">
+                        <span th:text="|Mã SP: #${product.productId}|"></span>
+                        <span th:if="${product.category != null}" th:text="| · ${product.category.categoryName}|"></span>
+                    </div>
+                    <p class="mb-0 preserve-lines" th:text="${product.description ?: 'Chưa có mô tả.'}"></p>
+                </div>
+                <div class="text-end">
+                    <span class="text-muted small d-block">Giá bán niêm yết</span>
+                    <strong class="fs-4 text-primary" th:text="${@view.money(product.price)}"></strong>
+                    <div class="mt-2">
+                        <span class="badge text-bg-light border" th:text="${@view.label(product.status)}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Danh sách biến thể &amp; Tồn kho</h5>
+            <a class="btn btn-sm btn-outline-secondary" th:href="@{/staff/inventory/{id}(id=${product.productId})}">
+                Xem tồn kho chi tiết
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Kích cỡ</th>
+                    <th>Màu sắc</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Tồn kho</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${variants}">
+                    <td class="font-monospace small" th:text="${v.sku}"></td>
+                    <td th:text="${v.size.sizeName}"></td>
+                    <td th:text="${v.color.colorName}"></td>
+                    <td class="text-end fw-semibold" th:text="${@view.money(v.price ?: product.price)}"></td>
+                    <td class="text-center">
+                        <span class="badge"
+                              th:classappend="${v.quantity <= 5} ? ' text-bg-danger' : ' text-bg-light border'"
+                              th:text="${v.quantity}">0</span>
+                    </td>
+                    <td class="text-center" th:text="${@view.label(v.status)}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(variants)}">
+                    <td colspan="6" class="text-center text-muted py-4">Sản phẩm chưa có biến thể.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

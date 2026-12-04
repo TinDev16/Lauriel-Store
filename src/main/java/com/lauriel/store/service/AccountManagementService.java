@@ -123,10 +123,11 @@ public class AccountManagementService {
         requireSuperAdmin(actorId);
         if (
             request.role() != StoreRole.MANAGE &&
+            request.role() != StoreRole.STAFF &&
             request.role() != StoreRole.SUPER_ADMIN
         ) {
             throw new BadRequestException(
-                "Chỉ được tạo tài khoản quản lý (MANAGE hoặc SUPER_ADMIN) từ màn hình quản trị."
+                "Chỉ được tạo tài khoản nội bộ (STAFF, MANAGE hoặc SUPER_ADMIN) từ màn hình quản trị."
             );
         }
         validatePassword(request.password());
@@ -262,9 +263,9 @@ public class AccountManagementService {
         requireSuperAdmin(actorId);
         User target = find(targetId);
         StoreRole targetRole = role(target);
-        if (targetRole != StoreRole.MANAGE) {
+        if (targetRole != StoreRole.MANAGE && targetRole != StoreRole.STAFF) {
             throw new BadRequestException(
-                "Chỉ hỗ trợ đặt lại mật khẩu cho MANAGE."
+                "Chỉ hỗ trợ đặt lại mật khẩu cho MANAGE hoặc STAFF."
             );
         }
         validatePassword(request.password());
@@ -278,6 +279,50 @@ public class AccountManagementService {
             actorId,
             targetId
         );
+    }
+
+    @Transactional
+    public AccountDetailResponse updateOwnProfile(
+        Long userId,
+        String fullName,
+        String email,
+        String phone
+    ) {
+        User target = find(userId);
+        if (fullName == null || fullName.isBlank()) {
+            throw new BadRequestException("Họ và tên không được để trống.");
+        }
+        String cleanEmail = optional(email);
+        checkUnique(target.getUsername(), cleanEmail, userId);
+        target.setFullName(fullName.strip());
+        target.setEmail(cleanEmail);
+        target.setPhone(optional(phone));
+        users.saveAndFlush(target);
+        log.info("USER {} updated own profile", userId);
+        return get(userId);
+    }
+
+    @Transactional
+    public void changeOwnPassword(
+        Long userId,
+        String currentPassword,
+        String newPassword,
+        String confirmPassword
+    ) {
+        User target = find(userId);
+        if (
+            currentPassword == null ||
+            !passwordEncoder.matches(currentPassword, target.getPasswordHash())
+        ) {
+            throw new BadRequestException("Mật khẩu hiện tại không đúng.");
+        }
+        validatePassword(newPassword);
+        if (!newPassword.equals(confirmPassword)) {
+            throw new BadRequestException("Mật khẩu xác nhận không khớp.");
+        }
+        target.setPasswordHash(passwordEncoder.encode(newPassword));
+        users.saveAndFlush(target);
+        log.info("USER {} changed own password", userId);
     }
 
     private User requireSuperAdmin(Long actorId) {
@@ -355,7 +400,7 @@ public class AccountManagementService {
 
     private static StoreRole role(User user) {
         String name = user.getRole().getRoleName().toUpperCase(Locale.ROOT);
-        if ("ADMIN".equals(name) || "STAFF".equals(name)) {
+        if ("ADMIN".equals(name)) {
             return StoreRole.MANAGE;
         }
         return StoreRole.valueOf(name);

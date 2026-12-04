@@ -200,6 +200,10 @@
                     <span class="badge bg-dark text-white rounded-pill">III</span>
                     <span>Sản phẩm theo quý</span>
                 </a>
+                <a class="stats-toc-pill" href="#section-staff-activity">
+                    <span class="badge bg-dark text-white rounded-pill">IV</span>
+                    <span>Hoạt động nhân viên</span>
+                </a>
             </div>
             <div class="d-none d-md-flex align-items-center gap-2 text-muted small">
                 <span class="badge bg-light text-dark border"><i class="bi bi-calendar3 me-1"></i>Năm: <strong
@@ -483,6 +487,64 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- MỤC IV: THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO                        -->
+        <!-- ========================================================================= -->
+        <section class="stats-section-container mt-4" id="section-staff-activity">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-dark text-white rounded-pill">IV</span>
+                    <h2 class="h5 mb-0 fw-bold text-dark">Thống kê nhân viên xác nhận đơn &amp; nhập kho</h2>
+                </div>
+                <span class="badge bg-light text-dark border small">
+                    <i class="bi bi-calendar-range me-1"></i>
+                    <span th:text="${#temporals.format(report.range.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></span>
+                </span>
+            </div>
+            <div class="stats-table-scroll">
+                <table class="table stats-table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;" class="text-center">STT</th>
+                            <th>Nhân viên</th>
+                            <th>Tài khoản / Vai trò</th>
+                            <th class="text-end">Đơn đã xác nhận</th>
+                            <th class="text-end">Giá trị đơn xác nhận</th>
+                            <th class="text-end">Phiếu nhập hoàn tất</th>
+                            <th class="text-end">SL hàng nhập</th>
+                            <th class="text-end">Giá trị nhập kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="st, iter : ${report.staffActivities}">
+                            <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar-initials" th:text="${st.staffName != null and !#strings.isEmpty(st.staffName) ? #strings.substring(st.staffName, 0, 1).toUpperCase() : 'N'}">N</span>
+                                    <span class="fw-semibold text-dark" th:text="${st.staffName}">Nhân viên</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="font-monospace small" th:text="${st.username != null ? st.username : '—'}">username</span>
+                                <span th:if="${st.roleName != null}" class="badge bg-light text-dark border ms-1" th:text="${@view.label(st.roleName)}">Nhân viên</span>
+                            </td>
+                            <td class="text-end fw-semibold" th:text="${st.confirmedOrders}">0</td>
+                            <td class="text-end text-primary fw-semibold" th:text="${@view.money(st.confirmedOrderAmount)}">0 ₫</td>
+                            <td class="text-end fw-semibold" th:text="${st.completedReceipts}">0</td>
+                            <td class="text-end" th:text="${st.importedQuantity}">0</td>
+                            <td class="text-end text-success fw-semibold" th:text="${@view.money(st.completedReceiptAmount)}">0 ₫</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(report.staffActivities)}">
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                <i class="bi bi-person-badge fs-4 d-block mb-1"></i>
+                                Chưa có dữ liệu nhân viên xác nhận đơn hoặc nhập kho trong khoảng thời gian này.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -871,6 +933,64 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- MỤC IV: THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO                        -->
+        <!-- ========================================================================= -->
+        <section class="stats-section-container mt-4" id="section-staff-activity">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-dark text-white rounded-pill">IV</span>
+                    <h2 class="h5 mb-0 fw-bold text-dark">Thống kê nhân viên xác nhận đơn &amp; nhập kho</h2>
+                </div>
+                <span class="badge bg-light text-dark border small">
+                    <i class="bi bi-calendar-range me-1"></i>
+                    <span th:text="${#temporals.format(report.range.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></span>
+                </span>
+            </div>
+            <div class="stats-table-scroll">
+                <table class="table stats-table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;" class="text-center">STT</th>
+                            <th>Nhân viên</th>
+                            <th>Tài khoản / Vai trò</th>
+                            <th class="text-end">Đơn đã xác nhận</th>
+                            <th class="text-end">Giá trị đơn xác nhận</th>
+                            <th class="text-end">Phiếu nhập hoàn tất</th>
+                            <th class="text-end">SL hàng nhập</th>
+                            <th class="text-end">Giá trị nhập kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="st, iter : ${report.staffActivities}">
+                            <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar-initials" th:text="${st.staffName != null and !#strings.isEmpty(st.staffName) ? #strings.substring(st.staffName, 0, 1).toUpperCase() : 'N'}">N</span>
+                                    <span class="fw-semibold text-dark" th:text="${st.staffName}">Nhân viên</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="font-monospace small" th:text="${st.username != null ? st.username : '—'}">username</span>
+                                <span th:if="${st.roleName != null}" class="badge bg-light text-dark border ms-1" th:text="${@view.label(st.roleName)}">Nhân viên</span>
+                            </td>
+                            <td class="text-end fw-semibold" th:text="${st.confirmedOrders}">0</td>
+                            <td class="text-end text-primary fw-semibold" th:text="${@view.money(st.confirmedOrderAmount)}">0 ₫</td>
+                            <td class="text-end fw-semibold" th:text="${st.completedReceipts}">0</td>
+                            <td class="text-end" th:text="${st.importedQuantity}">0</td>
+                            <td class="text-end text-success fw-semibold" th:text="${@view.money(st.completedReceiptAmount)}">0 ₫</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(report.staffActivities)}">
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                <i class="bi bi-person-badge fs-4 d-block mb-1"></i>
+                                Chưa có dữ liệu nhân viên xác nhận đơn hoặc nhập kho trong khoảng thời gian này.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -1276,6 +1396,64 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- MỤC IV: THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO                        -->
+        <!-- ========================================================================= -->
+        <section class="stats-section-container mt-4" id="section-staff-activity">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-dark text-white rounded-pill">IV</span>
+                    <h2 class="h5 mb-0 fw-bold text-dark">Thống kê nhân viên xác nhận đơn &amp; nhập kho</h2>
+                </div>
+                <span class="badge bg-light text-dark border small">
+                    <i class="bi bi-calendar-range me-1"></i>
+                    <span th:text="${#temporals.format(report.range.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></span>
+                </span>
+            </div>
+            <div class="stats-table-scroll">
+                <table class="table stats-table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;" class="text-center">STT</th>
+                            <th>Nhân viên</th>
+                            <th>Tài khoản / Vai trò</th>
+                            <th class="text-end">Đơn đã xác nhận</th>
+                            <th class="text-end">Giá trị đơn xác nhận</th>
+                            <th class="text-end">Phiếu nhập hoàn tất</th>
+                            <th class="text-end">SL hàng nhập</th>
+                            <th class="text-end">Giá trị nhập kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="st, iter : ${report.staffActivities}">
+                            <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar-initials" th:text="${st.staffName != null and !#strings.isEmpty(st.staffName) ? #strings.substring(st.staffName, 0, 1).toUpperCase() : 'N'}">N</span>
+                                    <span class="fw-semibold text-dark" th:text="${st.staffName}">Nhân viên</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="font-monospace small" th:text="${st.username != null ? st.username : '—'}">username</span>
+                                <span th:if="${st.roleName != null}" class="badge bg-light text-dark border ms-1" th:text="${@view.label(st.roleName)}">Nhân viên</span>
+                            </td>
+                            <td class="text-end fw-semibold" th:text="${st.confirmedOrders}">0</td>
+                            <td class="text-end text-primary fw-semibold" th:text="${@view.money(st.confirmedOrderAmount)}">0 ₫</td>
+                            <td class="text-end fw-semibold" th:text="${st.completedReceipts}">0</td>
+                            <td class="text-end" th:text="${st.importedQuantity}">0</td>
+                            <td class="text-end text-success fw-semibold" th:text="${@view.money(st.completedReceiptAmount)}">0 ₫</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(report.staffActivities)}">
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                <i class="bi bi-person-badge fs-4 d-block mb-1"></i>
+                                Chưa có dữ liệu nhân viên xác nhận đơn hoặc nhập kho trong khoảng thời gian này.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 

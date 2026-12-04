@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::section},'Hồ sơ cá nhân','profile')}">
+<body>
+<section>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Thông tin cá nhân</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/staff/profile}" th:object="${form}">
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"
+                             th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Tên đăng nhập</label>
+                                <input class="form-control" th:value="${account.username}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Vai trò</label>
+                                <input class="form-control" th:value="|${account.role} — ${@view.label(account.role)}|" disabled>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label">Họ và tên</label>
+                                <input class="form-control" th:field="*{fullName}" maxlength="150" required>
+                                <div class="text-danger small" th:errors="*{fullName}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input class="form-control" type="email" th:field="*{email}" maxlength="150">
+                                <div class="text-danger small" th:errors="*{email}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Số điện thoại</label>
+                                <input class="form-control" th:field="*{phone}" maxlength="20">
+                                <div class="text-danger small" th:errors="*{phone}"></div>
+                            </div>
+                        </div>
+                        <div class="mt-4 d-flex justify-content-end">
+                            <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Lưu thông tin</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-2">Bảo mật tài khoản</h6>
+                    <p class="text-muted small">Bạn có thể đổi mật khẩu đăng nhập tại đây. Role và trạng thái tài khoản do SUPER_ADMIN quản lý.</p>
+                    <a class="btn btn-outline-warning w-100" th:href="@{/staff/profile/change-password}">
+                        <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

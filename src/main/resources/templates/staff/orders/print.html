@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="|In đơn hàng #${order.orderId}|">In đơn hàng</title>
+    <link rel="stylesheet" th:href="@{/assets/libs/bootstrap/css/bootstrap.min.css}">
+    <style>
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body class="p-4">
+<div class="container" style="max-width: 780px;">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/staff/orders/{id}(id=${order.orderId})}">Quay lại</a>
+        <button class="btn btn-primary btn-sm" onclick="window.print()">In ngay</button>
+    </div>
+    <div class="border p-4 rounded">
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+                <h3 class="mb-1">LAURIEL STORE</h3>
+                <div class="text-muted small">Phiếu thông tin đơn hàng</div>
+            </div>
+            <div class="text-end">
+                <div class="fw-bold fs-5" th:text="|Đơn #${order.orderId}|"></div>
+                <div class="small text-muted" th:text="${@view.date(order.createdAt)}"></div>
+                <div class="badge text-bg-light border mt-1" th:text="${@view.label(order.status)}"></div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <div><strong>Khách hàng:</strong> <span th:text="${customer.fullName}"></span></div>
+            <div><strong>Điện thoại:</strong> <span th:text="${customer.phone ?: '—'}"></span></div>
+            <div><strong>Địa chỉ giao hàng:</strong> <span th:text="${order.shippingAddress}"></span></div>
+        </div>
+        <table class="table table-bordered table-sm mb-3">
+            <thead>
+            <tr>
+                <th>Sản phẩm</th>
+                <th>Phân loại</th>
+                <th class="text-center">SL</th>
+                <th class="text-end">Đơn giá</th>
+                <th class="text-end">Thành tiền</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r:${order.items}">
+                <td th:text="|${r.productName} (${r.sku})|"></td>
+                <td th:text="|${r.size.sizeName} / ${r.color.colorName}|"></td>
+                <td class="text-center" th:text="${r.quantity}"></td>
+                <td class="text-end" th:text="${@view.money(r.unitPrice)}"></td>
+                <td class="text-end" th:text="${@view.money(r.subtotal)}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="text-end">
+            <div>Tổng tiền hàng: <strong th:text="${@view.money(order.totalAmount)}"></strong></div>
+            <div>Giảm giá: <strong th:text="${@view.money((order.discountAmount ?: 0) + (order.orderPromotionDiscount ?: 0))}"></strong></div>
+            <div class="fs-5 mt-1">Tổng thanh toán: <strong th:text="${@view.money(order.finalAmount)}"></strong></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

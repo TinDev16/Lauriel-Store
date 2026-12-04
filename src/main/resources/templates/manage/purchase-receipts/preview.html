@@ -101,7 +101,7 @@
                 <span>In phiếu nhập</span>
             </button>
             <a class="btn btn-primary flex-grow-1 d-flex align-items-center justify-content-center gap-1"
-               th:href="@{/manage/purchase-receipts/{id}(id=${receipt.receiptId})}">
+               th:href="@{|${basePath}/purchase-receipts/${receipt.receiptId}|}">
                 <i class="bi bi-pencil-square"></i>
                 <span>Chi tiết</span>
             </a>
@@ -109,7 +109,7 @@
 
         <div class="d-flex gap-2" th:if="${receipt.status.name() == 'DRAFT'}">
             <form class="flex-grow-1" method="post"
-                  th:action="@{/manage/purchase-receipts/{id}/complete(id=${receipt.receiptId})}"
+                  th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/complete|}"
                   data-confirm="Xác nhận hoàn tất phiếu nhập này và cập nhật số lượng tồn kho?">
                 <button class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-1">
                     <i class="bi bi-check-circle"></i>
@@ -117,7 +117,7 @@
                 </button>
             </form>
             <form class="flex-grow-1" method="post"
-                  th:action="@{/manage/purchase-receipts/{id}/cancel(id=${receipt.receiptId})}"
+                  th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/cancel|}"
                   data-confirm="Xác nhận hủy phiếu nhập này?">
                 <button class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-1">
                     <i class="bi bi-x-circle"></i>

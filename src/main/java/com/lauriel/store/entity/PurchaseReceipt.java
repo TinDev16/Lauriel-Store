@@ -30,6 +30,19 @@ public class PurchaseReceipt {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(name = "created_by_name", length = 150)
+    private String createdByName;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "completed_by_user_id")
+    private User completedBy;
+
+    @Column(name = "completed_by_name", length = 150)
+    private String completedByName;
+
+    @Column(name = "completed_at", columnDefinition = "datetime")
+    private LocalDateTime completedAt;
+
     @Column(name = "total_amount", precision = 14, scale = 2, nullable = false)
     private BigDecimal totalAmount = BigDecimal.ZERO;
 

@@ -80,7 +80,7 @@
                     </div>
                 </form>
 
-                <div th:if="${account.role.name() == 'MANAGE' or account.role.name() == 'SUPER_ADMIN'}">
+                <div th:if="${account.role.name() == 'MANAGE' or account.role.name() == 'STAFF' or account.role.name() == 'SUPER_ADMIN'}">
                     <form method="post" th:action="@{/manage/accounts/{id}/role(id=${account.userId})}">
                         <label class="form-label small fw-semibold text-secondary mb-1">Loại tài khoản quản lý</label>
                         <div class="input-group input-group-sm">

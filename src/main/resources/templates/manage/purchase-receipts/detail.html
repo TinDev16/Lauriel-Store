@@ -5,7 +5,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
 <div>
 <a class="btn btn-light border d-inline-flex align-items-center gap-2 mb-3"
-   th:href="@{/manage/purchase-receipts}">
+   th:href="@{|${basePath}/purchase-receipts|}">
 <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Danh sách phiếu nhập</span>
 </a>
 <h2 class="h4 mb-1" th:text="|Phiếu nhập #${receipt.receiptId}|"></h2>
@@ -50,7 +50,7 @@
 <td class="text-end" th:if="${receipt.status.name() == 'DRAFT'}">
 <div class="d-flex flex-column align-items-end gap-2">
 <form class="d-flex gap-2 justify-content-end" method="post"
-      th:action="@{/manage/purchase-receipts/{id}/items/{variantId}(id=${receipt.receiptId},variantId=${item.variantId})}">
+      th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/items/${item.variantId}|}">
 <input class="form-control form-control-sm number-input" style="width:90px" name="quantity" type="text"
        inputmode="numeric" data-number-scale="0" required th:value="${item.quantity}" aria-label="Số lượng">
 <input class="form-control form-control-sm number-input" style="width:140px" name="unitPrice" type="text"
@@ -58,7 +58,7 @@
 <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check2 me-1"></i>Lưu</button>
 </form>
 <form method="post"
-      th:action="@{/manage/purchase-receipts/{id}/items/{variantId}/remove(id=${receipt.receiptId},variantId=${item.variantId})}"
+      th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/items/${item.variantId}/remove|}"
       data-confirm="Bỏ mặt hàng khỏi phiếu?">
 <button class="btn btn-link text-danger btn-sm p-0"><i class="bi bi-trash me-1"></i>Bỏ dòng</button>
 </form>
@@ -82,7 +82,7 @@
 <p class="text-muted small mb-0">Chọn sản phẩm trước, sau đó chọn đúng thuộc tính màu và kích cỡ.</p>
 </div>
 <div class="card-body">
-<form method="post" th:action="@{/manage/purchase-receipts/{id}/items(id=${receipt.receiptId})}" th:object="${form}">
+<form method="post" th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/items|}" th:object="${form}">
 <div th:replace="~{fragments/fields :: errors}"></div>
 <div class="row g-4">
 <div class="col-lg-6">
@@ -157,11 +157,11 @@
 </div>
 
 <div class="d-flex flex-wrap gap-2 mb-3">
-<form method="post" th:action="@{/manage/purchase-receipts/{id}/complete(id=${receipt.receiptId})}"
+<form method="post" th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/complete|}"
       data-confirm="Hoàn tất phiếu và cập nhật số lượng hàng?">
 <button class="btn btn-success"><i class="bi bi-check-circle me-1"></i>Hoàn tất và cập nhật số lượng</button>
 </form>
-<form method="post" th:action="@{/manage/purchase-receipts/{id}/cancel(id=${receipt.receiptId})}"
+<form method="post" th:action="@{|${basePath}/purchase-receipts/${receipt.receiptId}/cancel|}"
       data-confirm="Hủy phiếu nhập?">
 <button class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Hủy phiếu</button>
 </form>

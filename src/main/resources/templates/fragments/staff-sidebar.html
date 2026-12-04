@@ -1,0 +1,82 @@
+<aside class="sidebar-wrapper" id="sidebar" xmlns:th="http://www.thymeleaf.org" th:fragment="sidebar(menu)">
+<a class="sidebar-brand" th:href="@{/staff/dashboard}">
+<i class="bi bi-asterisk"></i>
+<span>Lauriel Store</span>
+</a>
+<div class="flex-grow-1 overflow-y-auto">
+<div class="sidebar-menu-section">
+<div class="sidebar-menu-title">Tổng quan</div>
+<ul class="sidebar-menu-list">
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'dashboard'} ? 'active'" th:href="@{/staff/dashboard}">
+<i class="bi bi-grid"></i>
+<span>Bảng điều khiển</span>
+</a>
+</li>
+</ul>
+</div>
+<div class="sidebar-menu-section">
+<div class="sidebar-menu-title">Bán hàng &amp; Đơn hàng</div>
+<ul class="sidebar-menu-list">
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'orders'} ? 'active'" th:href="@{/staff/orders}">
+<i class="bi bi-cart-check"></i>
+<span>Đơn hàng</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'products'} ? 'active'" th:href="@{/staff/products}">
+<i class="bi bi-bag"></i>
+<span>Tra cứu sản phẩm</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'customers'} ? 'active'" th:href="@{/staff/customers}">
+<i class="bi bi-people"></i>
+<span>Khách hàng</span>
+</a>
+</li>
+</ul>
+</div>
+<div class="sidebar-menu-section">
+<div class="sidebar-menu-title">Kho &amp; Nhập hàng</div>
+<ul class="sidebar-menu-list">
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'inventory'} ? 'active'" th:href="@{/staff/inventory}">
+<i class="bi bi-boxes"></i>
+<span>Tồn kho</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'inventory/transactions'} ? 'active'" th:href="@{/staff/inventory/transactions}">
+<i class="bi bi-clock-history"></i>
+<span>Lịch sử nhập xuất</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'purchase-receipts'} ? 'active'" th:href="@{/staff/purchase-receipts}">
+<i class="bi bi-receipt"></i>
+<span>Phiếu nhập hàng</span>
+</a>
+</li>
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'suppliers'} ? 'active'" th:href="@{/staff/suppliers}">
+<i class="bi bi-truck"></i>
+<span>Nhà cung cấp</span>
+</a>
+</li>
+</ul>
+</div>
+<div class="sidebar-menu-section">
+<div class="sidebar-menu-title">Tài khoản</div>
+<ul class="sidebar-menu-list">
+<li class="sidebar-menu-item">
+<a class="sidebar-menu-link" th:classappend="${menu == 'profile'} ? 'active'" th:href="@{/staff/profile}">
+<i class="bi bi-person-badge"></i>
+<span>Hồ sơ cá nhân</span>
+</a>
+</li>
+</ul>
+</div>
+</div>
+</aside>

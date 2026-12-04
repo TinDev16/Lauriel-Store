@@ -107,7 +107,7 @@
             <label class="form-label small fw-bold mb-2 text-primary">
                 <i class="bi bi-arrow-repeat me-1"></i>Chuyển trạng thái đơn:
             </label>
-            <form class="order-status-quick-form" method="post" th:action="@{/manage/orders/{id}/status(id=${order.orderId})}" th:data-order-id="${order.orderId}">
+            <form class="order-status-quick-form" method="post" th:action="@{|${basePath}/orders/${order.orderId}/status|}" th:data-order-id="${order.orderId}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div class="input-group input-group-sm">
                     <select name="status" class="form-select">
@@ -127,7 +127,7 @@
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.print()">
                 <i class="bi bi-printer me-1"></i>In đơn hàng
             </button>
-            <a class="btn btn-outline-primary btn-sm" th:href="@{/manage/orders/{id}(id=${order.orderId})}" target="_blank">
+            <a class="btn btn-outline-primary btn-sm" th:href="@{|${basePath}/orders/${order.orderId}|}" target="_blank">
                 <i class="bi bi-box-arrow-up-right me-1"></i>Mở trang chi tiết riêng
             </a>
         </div>

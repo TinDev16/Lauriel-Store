@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head(${title})}">
 </head>
 <body>
-<aside th:replace="~{fragments/sidebar :: sidebar(${menu})}">
+<aside th:replace="${isStaff} ? ~{fragments/staff-sidebar :: sidebar(${menu})} : ~{fragments/sidebar :: sidebar(${menu})}">
 </aside>
 <div class="sidebar-overlay" id="sidebarOverlay">
 </div>

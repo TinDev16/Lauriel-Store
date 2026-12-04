@@ -2,7 +2,7 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Lịch sử điều chỉnh','inventory/transactions')}">
 <body>
 <section>
-<form class="card card-body mb-3" method="get" th:action="@{/manage/inventory/transactions}"
+<form class="card card-body mb-3" method="get" th:action="@{|${basePath}/inventory/transactions|}"
       data-live-filter data-inventory-variant-filter>
 <div class="row g-3 align-items-end">
 <div class="col-lg-4"><label class="form-label" for="transaction-keyword">Tìm giao dịch</label>
@@ -46,8 +46,8 @@
 <input id="transaction-to" class="form-control" type="datetime-local" name="to" th:value="${to}"></div>
 <div class="col-md-4 d-flex flex-wrap gap-2">
 <button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Lọc lịch sử</button>
-<a class="btn btn-outline-secondary" th:href="@{/manage/inventory/transactions}" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</a>
-<a class="btn btn-outline-success" th:href="@{/manage/inventory/export.xlsx(keyword=${keyword},variantId=${variantId},type=${type},from=${from},to=${to})}" title="Xuất Excel"><i class="bi bi-file-earmark-excel me-1"></i> Xuất Excel</a>
+<a class="btn btn-outline-secondary" th:href="@{|${basePath}/inventory/transactions|}" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</a>
+<a th:if="${!isStaff}" class="btn btn-outline-success" th:href="@{/manage/inventory/export.xlsx(keyword=${keyword},variantId=${variantId},type=${type},from=${from},to=${to})}" title="Xuất Excel"><i class="bi bi-file-earmark-excel me-1"></i> Xuất Excel</a>
 </div>
 </div>
 </form>

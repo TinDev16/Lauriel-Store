@@ -250,7 +250,7 @@ public class WebAccountController {
         model.addAttribute("editing", editing);
         model.addAttribute(
             "managementRoles",
-            List.of(StoreRole.MANAGE, StoreRole.SUPER_ADMIN)
+            List.of(StoreRole.STAFF, StoreRole.MANAGE, StoreRole.SUPER_ADMIN)
         );
         model.addAttribute("accountStatuses", UserStatus.values());
         return "manage/accounts/form";
@@ -259,7 +259,8 @@ public class WebAccountController {
     private List<StoreRole> editableRoles(StoreRole current) {
         return switch (current) {
             case CUSTOMER -> List.of(StoreRole.CUSTOMER);
-            case SUPER_ADMIN, MANAGE -> List.of(
+            case SUPER_ADMIN, MANAGE, STAFF -> List.of(
+                StoreRole.STAFF,
                 StoreRole.MANAGE,
                 StoreRole.SUPER_ADMIN
             );

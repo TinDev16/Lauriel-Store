@@ -11,13 +11,13 @@
                     sắp hết.</p>
             </div>
             <div class="d-flex gap-2">
-                <a class="btn btn-outline-success" th:href="@{/manage/inventory/export.xlsx(keyword=${keyword},threshold=${threshold})}" title="Xuất Excel">
+                <a th:if="${!isStaff}" class="btn btn-outline-success" th:href="@{/manage/inventory/export.xlsx(keyword=${keyword},threshold=${threshold})}" title="Xuất Excel">
                     <i class="bi bi-file-earmark-excel me-1"></i> Xuất Excel
                 </a>
-                <a class="btn btn-outline-primary" th:href="@{/manage/inventory/transactions}">
+                <a class="btn btn-outline-primary" th:href="@{|${basePath}/inventory/transactions|}">
                     <i class="bi bi-clock-history me-1"></i> Lịch sử điều chỉnh
                 </a>
-                <a class="btn btn-primary" th:href="@{/manage/purchase-receipts/new}">
+                <a class="btn btn-primary" th:href="@{|${basePath}/purchase-receipts/new|}">
                     <i class="bi bi-plus-lg me-1"></i> Tạo phiếu nhập
                 </a>
             </div>
@@ -28,14 +28,14 @@
             <li class="nav-item">
                 <a class="nav-link"
                     th:classappend="${viewMode != 'variant'} ? 'active fw-semibold' : 'bg-light text-dark'"
-                    th:href="@{/manage/inventory(keyword=${keyword},threshold=${threshold})}">
+                    th:href="@{|${basePath}/inventory|(keyword=${keyword},threshold=${threshold})}">
                     <i class="bi bi-box-seam me-1"></i> Theo sản phẩm
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link"
                     th:classappend="${viewMode == 'variant'} ? 'active fw-semibold' : 'bg-light text-dark'"
-                    th:href="@{/manage/inventory(keyword=${keyword},threshold=${threshold != null ? threshold : 5},view='variant')}">
+                    th:href="@{|${basePath}/inventory|(keyword=${keyword},threshold=${threshold != null ? threshold : 5},view='variant')}">
                     <i class="bi bi-exclamation-triangle me-1"></i> Theo thuộc tính tồn thấp
                 </a>
             </li>
@@ -43,7 +43,7 @@
 
         <!-- Form lọc -->
         <form class="card card-body mb-4 shadow-sm border-0" method="get" data-live-filter
-            th:action="@{/manage/inventory}">
+            th:action="@{|${basePath}/inventory|}">
             <input type="hidden" name="view" th:value="${viewMode}">
             <div class="row g-3 align-items-end">
                 <div class="col-lg-7">
@@ -67,9 +67,9 @@
                 </div>
                 <div class="col-md-7 col-lg-2 d-flex flex-wrap gap-2">
                     <button class="btn btn-primary flex-grow-1"><i class="bi bi-search"></i> Tìm kiếm</button>
-                    <a class="btn btn-outline-secondary" th:href="@{/manage/inventory(view=${viewMode})}"
+                    <a class="btn btn-outline-secondary" th:href="@{|${basePath}/inventory|(view=${viewMode})}"
                         title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</a>
-                    <a class="btn btn-outline-success" th:href="@{/manage/inventory/export.xlsx(keyword=${keyword},threshold=${threshold})}"
+                    <a th:if="${!isStaff}" class="btn btn-outline-success" th:href="@{/manage/inventory/export.xlsx(keyword=${keyword},threshold=${threshold})}"
                         title="Xuất Excel"><i class="bi bi-file-earmark-excel me-1"></i> Xuất Excel</a>
                 </div>
             </div>
@@ -145,7 +145,7 @@
                             </td>
                             <td class="text-end">
                                 <a class="btn btn-outline-primary btn-sm"
-                                    th:href="@{/manage/inventory/{id}(id=${item.productId})}">
+                                    th:href="@{|${basePath}/inventory/${item.productId}|}">
                                     <i class="bi bi-eye"></i> Xem size và màu
                                 </a>
                             </td>
@@ -204,11 +204,11 @@
                             </td>
                             <td class="text-end">
                                 <a class="btn btn-outline-primary btn-sm me-1"
-                                    th:href="@{/manage/inventory/{id}(id=${v.productId})}"
+                                    th:href="@{|${basePath}/inventory/${v.productId}|}"
                                     title="Xem toàn bộ màu & size">
                                     <i class="bi bi-eye"></i> Chi tiết
                                 </a>
-                                <a class="btn btn-primary btn-sm" th:href="@{/manage/purchase-receipts/new}"
+                                <a class="btn btn-primary btn-sm" th:href="@{|${basePath}/purchase-receipts/new|}"
                                     title="Tạo phiếu nhập">
                                     <i class="bi bi-plus-lg"></i> Nhập hàng
                                 </a>

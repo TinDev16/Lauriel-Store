@@ -588,6 +588,7 @@
                     <th style="width: 14%;">Thời gian đặt</th>
                     <th style="width: 18%;">Khách hàng</th>
                     <th style="width: 10%;">Kênh</th>
+                    <th style="width: 12%;">NV xác nhận</th>
                     <th style="width: 10%;">Trạng thái</th>
                     <th style="width: 10%;" class="text-end">Tiền hàng</th>
                     <th style="width: 10%;" class="text-end">Giảm giá</th>
@@ -604,6 +605,7 @@
                         <small class="text-muted" th:if="${inv.phone != null}" th:text="|(${inv.phone})|"></small>
                     </td>
                     <td th:text="${inv.salesChannel}">WEB</td>
+                    <td th:text="${inv.confirmedByName != null ? inv.confirmedByName : '—'}">—</td>
                     <td>
                         <span class="badge" th:classappend="${inv.status.name() == 'DELIVERED' ? 'badge-success' : (inv.status.name() == 'CANCELLED' ? 'badge-danger' : 'badge-warning')}"
                               th:text="${view.label(inv.status)}">Đã giao</span>
@@ -613,7 +615,7 @@
                     <td class="text-end fw-bold" th:classappend="${inv.status.name() == 'DELIVERED' ? 'text-primary' : ''}" th:text="${view.money(inv.finalAmount)}">0 ₫</td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(report.invoiceList)}">
-                    <td colspan="9" class="text-center text-muted">Không có đơn hàng nào trong khoảng thời gian đã chọn.</td>
+                    <td colspan="10" class="text-center text-muted">Không có đơn hàng nào trong khoảng thời gian đã chọn.</td>
                 </tr>
             </tbody>
         </table>
@@ -971,6 +973,38 @@
                 </tr>
                 <tr th:if="${#lists.isEmpty(report.topSuppliers)}">
                     <td colspan="4" class="text-center text-muted">Chưa có phiếu nhập hàng nào hoàn tất trong kỳ.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Staff Activity Block -->
+    <div th:if="${section == null or section == '' or section == 'all' or section == 'date-range' or section == 'overview'}">
+        <h3 style="font-size: 9pt; font-weight: 700; color: #1e293b; margin-bottom: 6px; margin-top: 16px;">Thống kê nhân viên xác nhận đơn hàng &amp; nhập kho</h3>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 6%;" class="text-center">STT</th>
+                    <th style="width: 22%;">Nhân viên</th>
+                    <th style="width: 16%;">Tài khoản</th>
+                    <th style="width: 12%;" class="text-end">Đơn xác nhận</th>
+                    <th style="width: 16%;" class="text-end">Giá trị đơn</th>
+                    <th style="width: 12%;" class="text-end">Phiếu nhập</th>
+                    <th style="width: 16%;" class="text-end">Giá trị nhập</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="st, iter : ${report.staffActivities}">
+                    <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                    <td class="fw-semibold" th:text="${st.staffName}">Nhân viên</td>
+                    <td th:text="${st.username != null ? st.username : '—'}">username</td>
+                    <td class="text-end" th:text="${st.confirmedOrders}">0</td>
+                    <td class="text-end" th:text="${view.money(st.confirmedOrderAmount)}">0 ₫</td>
+                    <td class="text-end" th:text="${st.completedReceipts}">0</td>
+                    <td class="text-end fw-bold text-primary" th:text="${view.money(st.completedReceiptAmount)}">0 ₫</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.staffActivities)}">
+                    <td colspan="7" class="text-center text-muted">Chưa có dữ liệu nhân viên trong kỳ.</td>
                 </tr>
             </tbody>
         </table>

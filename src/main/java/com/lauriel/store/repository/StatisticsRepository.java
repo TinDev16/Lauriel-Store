@@ -825,10 +825,12 @@ public class StatisticsRepository {
                    COALESCE(c.phone, u.phone) AS phone,
                    o.status, o.sales_channel,
                    o.total_amount, o.discount_amount, o.order_promotion_discount,
-                   o.shipping_fee, o.final_amount
+                   o.shipping_fee, o.final_amount,
+                   COALESCE(o.confirmed_by_name, cu.full_name, cu.username) AS confirmed_by_name
             FROM orders o
             JOIN customers c ON c.customer_id = o.customer_id
             LEFT JOIN users u ON u.user_id = c.user_id
+            LEFT JOIN users cu ON cu.user_id = o.confirmed_by_user_id
             WHERE o.created_at >= :from AND o.created_at < :until
             ORDER BY o.created_at DESC, o.order_id DESC
             LIMIT :limit
@@ -853,7 +855,8 @@ public class StatisticsRepository {
                 money(rs, "discount_amount"),
                 money(rs, "order_promotion_discount"),
                 money(rs, "shipping_fee"),
-                money(rs, "final_amount")
+                money(rs, "final_amount"),
+                rs.getString("confirmed_by_name")
             );
         });
     }
@@ -1475,5 +1478,126 @@ public class StatisticsRepository {
             totQty += row.totalQuantity();
         }
         return new ProductMonthTotals(revs, qtys, totRev, totQty);
+    }
+
+    public List<StatisticsReport.StaffActivity> staffActivities(
+        LocalDateTime from,
+        LocalDateTime until
+    ) {
+        Map<String, StatisticsReport.StaffActivity> merged = new java.util.LinkedHashMap<>();
+
+        String orderSql = """
+            SELECT o.confirmed_by_user_id AS uid,
+                   COALESCE(o.confirmed_by_name, u.full_name, u.username, 'Không rõ') AS staff_name,
+                   u.username AS username,
+                   r.role_name AS role_name,
+                   COUNT(*) AS order_count,
+                   COALESCE(SUM(CASE WHEN o.status <> 'CANCELLED' THEN o.final_amount ELSE 0 END), 0) AS order_amount
+            FROM orders o
+            LEFT JOIN users u ON u.user_id = o.confirmed_by_user_id
+            LEFT JOIN roles r ON r.role_id = u.role_id
+            WHERE (o.confirmed_by_user_id IS NOT NULL OR o.confirmed_by_name IS NOT NULL)
+              AND COALESCE(o.confirmed_at, o.updated_at, o.created_at) >= :from
+              AND COALESCE(o.confirmed_at, o.updated_at, o.created_at) < :until
+            GROUP BY o.confirmed_by_user_id,
+                     COALESCE(o.confirmed_by_name, u.full_name, u.username, 'Không rõ'),
+                     u.username,
+                     r.role_name
+            """;
+        jdbc.query(orderSql, range(from, until), rs -> {
+            Long uid = rs.getObject("uid", Long.class);
+            String staffName = rs.getString("staff_name");
+            String key = uid != null ? "U:" + uid : "N:" + staffName;
+            merged.put(
+                key,
+                new StatisticsReport.StaffActivity(
+                    uid,
+                    staffName,
+                    rs.getString("username"),
+                    rs.getString("role_name"),
+                    rs.getLong("order_count"),
+                    money(rs, "order_amount"),
+                    0L,
+                    BigDecimal.ZERO,
+                    0L
+                )
+            );
+        });
+
+        String cleanReceiptSql = """
+            SELECT base.uid,
+                   base.staff_name,
+                   base.username,
+                   base.role_name,
+                   COUNT(*) AS receipt_count,
+                   COALESCE(SUM(base.total_amount), 0) AS receipt_amount,
+                   COALESCE(SUM(base.qty), 0) AS imported_qty
+            FROM (
+                SELECT pr.receipt_id,
+                       COALESCE(pr.completed_by_user_id, pr.user_id) AS uid,
+                       COALESCE(pr.completed_by_name, pr.created_by_name, u.full_name, u.username, 'Không rõ') AS staff_name,
+                       u.username AS username,
+                       r.role_name AS role_name,
+                       pr.total_amount,
+                       COALESCE((SELECT SUM(d.quantity) FROM purchase_receipt_details d WHERE d.receipt_id = pr.receipt_id), 0) AS qty
+                FROM purchase_receipts pr
+                LEFT JOIN users u ON u.user_id = COALESCE(pr.completed_by_user_id, pr.user_id)
+                LEFT JOIN roles r ON r.role_id = u.role_id
+                WHERE pr.status = 'COMPLETED'
+                  AND COALESCE(pr.completed_at, pr.created_at) >= :from
+                  AND COALESCE(pr.completed_at, pr.created_at) < :until
+            ) base
+            GROUP BY base.uid, base.staff_name, base.username, base.role_name
+            """;
+        jdbc.query(cleanReceiptSql, range(from, until), rs -> {
+            Long uid = rs.getObject("uid", Long.class);
+            String staffName = rs.getString("staff_name");
+            String key = uid != null ? "U:" + uid : "N:" + staffName;
+            long rCount = rs.getLong("receipt_count");
+            BigDecimal rAmount = money(rs, "receipt_amount");
+            long rQty = rs.getLong("imported_qty");
+            var existing = merged.get(key);
+            if (existing == null) {
+                merged.put(
+                    key,
+                    new StatisticsReport.StaffActivity(
+                        uid,
+                        staffName,
+                        rs.getString("username"),
+                        rs.getString("role_name"),
+                        0L,
+                        BigDecimal.ZERO,
+                        rCount,
+                        rAmount,
+                        rQty
+                    )
+                );
+            } else {
+                merged.put(
+                    key,
+                    new StatisticsReport.StaffActivity(
+                        existing.userId(),
+                        existing.staffName(),
+                        existing.username() != null ? existing.username() : rs.getString("username"),
+                        existing.roleName() != null ? existing.roleName() : rs.getString("role_name"),
+                        existing.confirmedOrders(),
+                        existing.confirmedOrderAmount(),
+                        existing.completedReceipts() + rCount,
+                        existing.completedReceiptAmount().add(rAmount),
+                        existing.importedQuantity() + rQty
+                    )
+                );
+            }
+        });
+
+        List<StatisticsReport.StaffActivity> result = new ArrayList<>(merged.values());
+        result.sort((a, b) -> {
+            int cmp = Long.compare(
+                b.confirmedOrders() + b.completedReceipts(),
+                a.confirmedOrders() + a.completedReceipts()
+            );
+            return cmp != 0 ? cmp : a.staffName().compareToIgnoreCase(b.staffName());
+        });
+        return result;
     }
 }

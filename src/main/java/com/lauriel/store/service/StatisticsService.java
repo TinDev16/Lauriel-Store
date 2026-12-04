@@ -325,7 +325,8 @@ public class StatisticsService {
             targetYear,
             normPeriodType,
             normCustomerPeriod,
-            availableYears
+            availableYears,
+            repository.staffActivities(from, until)
         );
     }
 

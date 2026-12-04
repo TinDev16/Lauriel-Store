@@ -98,6 +98,7 @@ public class WebViewSupport {
             case "PURCHASE_RECEIPT" -> "Phiếu nhập hàng";
             case "SUPER_ADMIN" -> "Quản trị viên cao nhất";
             case "MANAGE" -> "Quản lý";
+            case "STAFF" -> "Nhân viên";
             case "CUSTOMER" -> "Khách hàng";
             default -> value.toString();
         };

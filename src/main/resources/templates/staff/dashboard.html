@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::section},'Bảng điều khiển nhân viên','dashboard')}">
+<body>
+<section>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <a class="card h-100 text-decoration-none text-body shadow-sm border-0"
+               style="border-left: 4px solid #f59e0b !important;"
+               th:href="@{/staff/orders(status='PENDING')}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="text-muted small fw-semibold text-uppercase">Đơn chờ xác nhận</span>
+                        <span class="badge bg-warning-subtle text-warning p-2"><i class="bi bi-clock-history"></i></span>
+                    </div>
+                    <h2 class="mb-1 fw-bold text-warning" th:text="${summary.pendingOrders}">0</h2>
+                    <small class="text-muted">Đơn hàng cần nhân viên xử lý</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a class="card h-100 text-decoration-none text-body shadow-sm border-0"
+               style="border-left: 4px solid #06b6d4 !important;"
+               th:href="@{/staff/orders(from=${todayFrom},to=${todayTo})}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="text-muted small fw-semibold text-uppercase">Đơn hôm nay</span>
+                        <span class="badge bg-info-subtle text-info p-2"><i class="bi bi-calendar-check"></i></span>
+                    </div>
+                    <h2 class="mb-1 fw-bold text-info" th:text="${summary.todayOrders}">0</h2>
+                    <small class="text-muted">Đơn phát sinh trong ngày</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a class="card h-100 text-decoration-none text-body shadow-sm border-0"
+               style="border-left: 4px solid #ef4444 !important;"
+               th:href="@{/staff/inventory(view='variant',threshold=5)}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="text-muted small fw-semibold text-uppercase">Biến thể tồn thấp</span>
+                        <span class="badge bg-danger-subtle text-danger p-2"><i class="bi bi-exclamation-triangle"></i></span>
+                    </div>
+                    <h2 class="mb-1 fw-bold text-danger" th:text="${lowStockCount}">0</h2>
+                    <small class="text-muted">Số lượng tồn &le; 5 sản phẩm</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a class="card h-100 text-decoration-none text-body shadow-sm border-0"
+               style="border-left: 4px solid #3b82f6 !important;"
+               th:href="@{/staff/purchase-receipts(status='DRAFT')}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="text-muted small fw-semibold text-uppercase">Phiếu nhập nháp</span>
+                        <span class="badge bg-primary-subtle text-primary p-2"><i class="bi bi-receipt"></i></span>
+                    </div>
+                    <h2 class="mb-1 fw-bold text-primary" th:text="${draftReceiptsCount}">0</h2>
+                    <small class="text-muted">Phiếu nhập đang chờ hoàn tất</small>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a class="btn btn-primary" th:href="@{/staff/orders(status='PENDING')}">
+            <i class="bi bi-check2-circle me-1"></i> Xác nhận đơn hàng
+        </a>
+        <a class="btn btn-outline-primary" th:href="@{/staff/products}">
+            <i class="bi bi-search me-1"></i> Tra cứu sản phẩm &amp; giá
+        </a>
+        <a class="btn btn-outline-dark" th:href="@{/staff/purchase-receipts/new}">
+            <i class="bi bi-plus-circle me-1"></i> Tạo phiếu nhập hàng
+        </a>
+        <a class="btn btn-outline-secondary" th:href="@{/staff/inventory(view='variant',threshold=5)}">
+            <i class="bi bi-box-seam me-1"></i> Kiểm tra tồn kho thấp
+        </a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                    <h6 class="mb-0 fw-bold">Đơn hàng gần đây</h6>
+                    <a class="small text-decoration-none" th:href="@{/staff/orders}">Xem tất cả &rarr;</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Tổng tiền</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="o : ${recentOrders}">
+                            <td class="fw-semibold" th:text="|#${o.orderId}|">#1</td>
+                            <td th:text="${customerNames[o.customerId] ?: 'Khách hàng'}">Khách hàng</td>
+                            <td class="fw-semibold" th:text="${@view.money(o.finalAmount)}">0 ₫</td>
+                            <td>
+                                <span class="badge text-bg-light border" th:text="${@view.label(o.status)}">PENDING</span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/staff/orders/{id}(id=${o.orderId})}">Chi tiết</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(recentOrders)}">
+                            <td colspan="5" class="text-center text-muted py-4">Chưa có đơn hàng nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                    <h6 class="mb-0 fw-bold">Cảnh báo tồn kho thấp (&le; 5)</h6>
+                    <a class="small text-decoration-none" th:href="@{/staff/inventory(view='variant',threshold=5)}">Xem tất cả &rarr;</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Sản phẩm / Biến thể</th>
+                            <th class="text-end">Tồn kho</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="v : ${lowStockItems}">
+                            <td>
+                                <div class="fw-semibold" th:text="${v.productName}">Sản phẩm</div>
+                                <small class="text-muted" th:text="|SKU: ${v.sku} · ${v.size.sizeName} / ${v.color.colorName}|"></small>
+                            </td>
+                            <td class="text-end">
+                                <span class="badge bg-danger-subtle text-danger fw-bold" th:text="${v.quantity}">0</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(lowStockItems)}">
+                            <td colspan="2" class="text-center text-muted py-4">Không có biến thể tồn kho thấp.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

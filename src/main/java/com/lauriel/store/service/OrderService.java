@@ -379,9 +379,26 @@ public class OrderService {
             return cancelLocked(order, actorId, false);
         }
         OrderStatePolicy.requireForwardTransition(order.getStatus(), target);
+        if (target == OrderStatus.CONFIRMED || order.getConfirmedBy() == null) {
+            var actor = users
+                .findById(actorId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Không tìm thấy người dùng")
+                );
+            order.setConfirmedBy(actor);
+            order.setConfirmedByName(resolveDisplayName(actor));
+            order.setConfirmedAt(LocalDateTime.now());
+        }
         order.setStatus(target);
         orders.saveAndFlush(order);
         return response(order);
+    }
+
+    private String resolveDisplayName(com.lauriel.store.entity.User actor) {
+        if (actor.getFullName() != null && !actor.getFullName().isBlank()) {
+            return actor.getFullName().strip();
+        }
+        return actor.getUsername();
     }
 
     private OrderResponse cancelLocked(

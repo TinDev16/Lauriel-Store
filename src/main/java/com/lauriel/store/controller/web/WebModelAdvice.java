@@ -49,6 +49,24 @@ public class WebModelAdvice {
         );
     }
 
+    @ModelAttribute("isStaff")
+    boolean isStaff(Authentication auth) {
+        return (
+            auth != null &&
+            auth
+                .getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_STAFF")
+                )
+        );
+    }
+
+    @ModelAttribute("basePath")
+    String basePath(Authentication auth) {
+        return isStaff(auth) ? "/staff" : "/manage";
+    }
+
     @ModelAttribute("username")
     String username(Authentication auth) {
         return auth == null ? "" : auth.getName();

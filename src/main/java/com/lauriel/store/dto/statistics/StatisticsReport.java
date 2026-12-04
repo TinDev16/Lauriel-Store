@@ -48,8 +48,66 @@ public record StatisticsReport(
     Integer selectedYear,
     String periodType,
     String customerPeriod,
-    List<Integer> availableYears
+    List<Integer> availableYears,
+    List<StaffActivity> staffActivities
 ) {
+    public StatisticsReport(
+        Range range,
+        Kpis kpis,
+        Sales sales,
+        List<RevenuePoint> revenue,
+        List<StatusPoint> statuses,
+        List<TopProduct> topProducts,
+        List<TopProduct> topProductsByRevenue,
+        List<TopVariant> topVariants,
+        List<TopCustomer> topCustomers,
+        List<TopCustomer> topCustomersByOrders,
+        Inventory inventory,
+        List<StockVariant> lowStock,
+        List<StockVariant> topStock,
+        Purchase purchases,
+        List<PurchasePoint> purchaseTrend,
+        List<Supplier> topSuppliers,
+        Discounts discounts,
+        List<Voucher> topVouchersByUses,
+        List<Voucher> topVouchersByDiscount,
+        List<PromotionProduct> topPromotionProducts,
+        List<OrderPromotion> topOrderPromotionsByUses,
+        List<OrderPromotion> topOrderPromotionsByDiscount,
+        long soldQuantity,
+        long customersWithOrders,
+        long newCustomersThisMonth,
+        List<CustomerPoint> newCustomers,
+        List<ChannelPerformance> channelPerformance,
+        Engagement engagement,
+        List<OnlineCustomer> onlineCustomers,
+        List<CartInterest> cartInterest,
+        List<CustomerSpendingSummary> customerSpending,
+        List<DailyInvoiceSummary> dailyInvoices,
+        List<InvoiceRecord> invoiceList,
+        List<PeriodFinancialSummary> periodFinancials,
+        List<ProductQuarterMatrix> productQuarterMatrix,
+        ProductQuarterTotals productQuarterTotals,
+        List<CustomerQuarterMatrix> customerQuarterMatrix,
+        CustomerQuarterTotals customerQuarterTotals,
+        Integer selectedYear,
+        String periodType,
+        String customerPeriod,
+        List<Integer> availableYears
+    ) {
+        this(
+            range, kpis, sales, revenue, statuses, topProducts, topProductsByRevenue,
+            topVariants, topCustomers, topCustomersByOrders, inventory, lowStock, topStock,
+            purchases, purchaseTrend, topSuppliers, discounts, topVouchersByUses,
+            topVouchersByDiscount, topPromotionProducts, topOrderPromotionsByUses,
+            topOrderPromotionsByDiscount, soldQuantity, customersWithOrders,
+            newCustomersThisMonth, newCustomers, channelPerformance, engagement,
+            onlineCustomers, cartInterest, customerSpending, dailyInvoices, invoiceList,
+            periodFinancials, productQuarterMatrix, productQuarterTotals,
+            customerQuarterMatrix, customerQuarterTotals, selectedYear, periodType,
+            customerPeriod, availableYears, List.of()
+        );
+    }
     public StatisticsReport(
         Range range,
         Kpis kpis,
@@ -325,7 +383,41 @@ public record StatisticsReport(
         BigDecimal discountAmount,
         BigDecimal orderPromotionDiscount,
         BigDecimal shippingFee,
-        BigDecimal finalAmount
+        BigDecimal finalAmount,
+        String confirmedByName
+    ) {
+        public InvoiceRecord(
+            Long orderId,
+            java.time.LocalDateTime createdAt,
+            Long customerId,
+            String customerName,
+            String phone,
+            OrderStatus status,
+            SalesChannel salesChannel,
+            BigDecimal totalAmount,
+            BigDecimal discountAmount,
+            BigDecimal orderPromotionDiscount,
+            BigDecimal shippingFee,
+            BigDecimal finalAmount
+        ) {
+            this(
+                orderId, createdAt, customerId, customerName, phone, status,
+                salesChannel, totalAmount, discountAmount, orderPromotionDiscount,
+                shippingFee, finalAmount, null
+            );
+        }
+    }
+
+    public record StaffActivity(
+        Long userId,
+        String staffName,
+        String username,
+        String roleName,
+        long confirmedOrders,
+        BigDecimal confirmedOrderAmount,
+        long completedReceipts,
+        BigDecimal completedReceiptAmount,
+        long importedQuantity
     ) {}
 
     public record DailyInvoiceSummary(

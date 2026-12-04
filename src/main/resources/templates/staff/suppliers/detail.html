@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::section},'Chi tiết nhà cung cấp','suppliers')}">
+<body>
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a class="btn btn-light border" th:href="@{/staff/suppliers}">
+            <i class="bi bi-arrow-left me-1"></i> Danh sách nhà cung cấp
+        </a>
+        <a class="btn btn-primary" th:href="@{/staff/purchase-receipts/new(supplierId=${supplier.supplierId})}">
+            <i class="bi bi-plus-lg me-1"></i> Tạo phiếu nhập từ NCC này
+        </a>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h4 mb-2" th:text="${supplier.supplierName}"></h2>
+            <div class="row g-2 small">
+                <div class="col-md-4"><strong>Mã NCC:</strong> <span th:text="|#${supplier.supplierId}|"></span></div>
+                <div class="col-md-4"><strong>Số điện thoại:</strong> <span th:text="${supplier.phone ?: '—'}"></span></div>
+                <div class="col-md-4"><strong>Email:</strong> <span th:text="${supplier.email ?: '—'}"></span></div>
+                <div class="col-12"><strong>Địa chỉ:</strong> <span th:text="${supplier.address ?: '—'}"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Phiếu nhập hàng liên quan</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Người tạo</th>
+                    <th>Ngày tạo</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${receiptsPage.content}">
+                    <td class="fw-semibold" th:text="|#${r.receiptId}|"></td>
+                    <td th:text="${r.createdBy.username}"></td>
+                    <td th:text="${@view.date(r.createdAt)}"></td>
+                    <td><span class="badge text-bg-light border" th:text="${@view.label(r.status)}"></span></td>
+                    <td class="text-end fw-semibold" th:text="${@view.money(r.totalAmount)}"></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/staff/purchase-receipts/{id}(id=${r.receiptId})}">Chi tiết</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(receiptsPage.content)}">
+                    <td colspan="6" class="text-center text-muted py-4">Chưa có phiếu nhập hàng nào.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

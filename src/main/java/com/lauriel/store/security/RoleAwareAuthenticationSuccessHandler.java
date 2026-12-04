@@ -39,18 +39,19 @@ public class RoleAwareAuthenticationSuccessHandler
         int localPort = request.getLocalPort();
         boolean isMultiPort = (adminPort != storefrontPort);
 
-        boolean staff = authentication
+        boolean backOffice = authentication
             .getAuthorities()
             .stream()
             .anyMatch(
                 authority ->
                     authority.getAuthority().equals("ROLE_SUPER_ADMIN") ||
-                    authority.getAuthority().equals("ROLE_MANAGE")
+                    authority.getAuthority().equals("ROLE_MANAGE") ||
+                    authority.getAuthority().equals("ROLE_STAFF")
             );
 
-        if (staff) {
+        if (backOffice) {
             if (isMultiPort && localPort == storefrontPort) {
-                // Tài khoản quản trị không được phép đăng nhập ở cổng khách hàng (8081)
+                // Tài khoản nội bộ không được phép đăng nhập ở cổng khách hàng (8081)
                 SecurityContextHolder.clearContext();
                 var session = request.getSession(false);
                 if (session != null) {
@@ -63,8 +64,15 @@ public class RoleAwareAuthenticationSuccessHandler
                 .getAuthorities()
                 .stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPER_ADMIN"));
+            boolean isStaffOnly = authentication
+                .getAuthorities()
+                .stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_STAFF"));
             requestCache.removeRequest(request, response);
-            response.sendRedirect(target(request, adminPort, isSuperAdmin ? "/manage/accounts" : "/manage"));
+            String destination = isSuperAdmin
+                ? "/manage/accounts"
+                : (isStaffOnly ? "/staff/dashboard" : "/manage");
+            response.sendRedirect(target(request, adminPort, destination));
             return;
         }
 

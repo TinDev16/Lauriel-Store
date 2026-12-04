@@ -11,7 +11,7 @@
 <div class="col-xl-4"><aside class="account-actions-card"><h3>Kiểm soát truy cập</h3><p>Mọi thay đổi đều được kiểm tra lại ở phía máy chủ.</p>
 <button class="btn btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#roleModal" th:disabled="${account.role.name() == 'CUSTOMER'}"><i class="bi bi-person-gear"></i> Đổi vai trò</button>
 <button class="btn btn-outline-secondary w-100" data-bs-toggle="modal" data-bs-target="#statusModal"><i class="bi bi-toggle-on"></i> Đổi trạng thái</button>
-<button class="btn btn-outline-warning w-100" data-bs-toggle="modal" data-bs-target="#passwordModal" th:if="${account.role.name() == 'MANAGE'}"><i class="bi bi-key"></i> Đặt lại mật khẩu</button>
+<button class="btn btn-outline-warning w-100" data-bs-toggle="modal" data-bs-target="#passwordModal" th:if="${account.role.name() == 'MANAGE' or account.role.name() == 'STAFF'}"><i class="bi bi-key"></i> Đặt lại mật khẩu</button>
 <div class="account-safety"><i class="bi bi-shield-lock"></i><span>Không thể khóa, ngừng hoạt động hoặc hạ quyền SUPER_ADMIN cuối cùng.</span></div></aside></div>
 </div>
 

@@ -36,6 +36,7 @@ public class StatisticsExcelExportService {
                 writePurchaseSheet(workbook, styles, report);
                 writeCustomerStatisticsSheet(workbook, styles, report);
                 writePromotionStatisticsSheet(workbook, styles, report);
+                writeStaffActivitySheet(workbook, styles, report);
             } else {
                 // Unified 4-sheet Executive Report
                 // If a specific section is chosen, write that sheet first
@@ -62,6 +63,7 @@ public class StatisticsExcelExportService {
                 if (!"products-quarter".equals(sec) && !"products".equals(sec)) {
                     writeProductQuarterSheet(workbook, styles, report);
                 }
+                writeStaffActivitySheet(workbook, styles, report);
             }
 
             workbook.setSelectedTab(0);
@@ -147,7 +149,7 @@ public class StatisticsExcelExportService {
         secCell2.setCellValue("2. DANH SÁCH CHI TIẾT HÓA ĐƠN");
         secCell2.setCellStyle(styles.dataLeftBold);
 
-        String[] detailHeaders = { "Mã HĐ", "Thời gian đặt", "Mã KH", "Khách hàng", "Số điện thoại", "Kênh bán", "Trạng thái", "Tiền hàng", "Giảm giá", "Phí ship", "Tổng thanh toán" };
+        String[] detailHeaders = { "Mã HĐ", "Thời gian đặt", "Mã KH", "Khách hàng", "Số điện thoại", "Kênh bán", "NV xác nhận", "Trạng thái", "Tiền hàng", "Giảm giá", "Phí ship", "Tổng thanh toán" };
         createHeaders(sheet, styles, detailHeaders, r++);
 
         if (report.invoiceList() != null) {
@@ -180,30 +182,90 @@ public class StatisticsExcelExportService {
                 c5.setCellStyle(styles.dataCenter);
 
                 Cell c6 = excelRow.createCell(6);
-                c6.setCellValue(formatOrderStatus(inv.status()));
-                c6.setCellStyle(styles.dataCenter);
+                c6.setCellValue(inv.confirmedByName() != null ? inv.confirmedByName() : "—");
+                c6.setCellStyle(styles.dataLeft);
 
                 Cell c7 = excelRow.createCell(7);
-                c7.setCellValue(inv.totalAmount() != null ? inv.totalAmount().doubleValue() : 0.0);
-                c7.setCellStyle(styles.currency);
+                c7.setCellValue(formatOrderStatus(inv.status()));
+                c7.setCellStyle(styles.dataCenter);
+
+                Cell c8 = excelRow.createCell(8);
+                c8.setCellValue(inv.totalAmount() != null ? inv.totalAmount().doubleValue() : 0.0);
+                c8.setCellStyle(styles.currency);
 
                 BigDecimal totalDisc = (inv.discountAmount() != null ? inv.discountAmount() : BigDecimal.ZERO)
                     .add(inv.orderPromotionDiscount() != null ? inv.orderPromotionDiscount() : BigDecimal.ZERO);
-                Cell c8 = excelRow.createCell(8);
-                c8.setCellValue(totalDisc.doubleValue());
-                c8.setCellStyle(styles.currency);
-
                 Cell c9 = excelRow.createCell(9);
-                c9.setCellValue(inv.shippingFee() != null ? inv.shippingFee().doubleValue() : 0.0);
+                c9.setCellValue(totalDisc.doubleValue());
                 c9.setCellStyle(styles.currency);
 
                 Cell c10 = excelRow.createCell(10);
-                c10.setCellValue(inv.finalAmount() != null ? inv.finalAmount().doubleValue() : 0.0);
-                c10.setCellStyle(styles.currencyBold);
+                c10.setCellValue(inv.shippingFee() != null ? inv.shippingFee().doubleValue() : 0.0);
+                c10.setCellStyle(styles.currency);
+
+                Cell c11 = excelRow.createCell(11);
+                c11.setCellValue(inv.finalAmount() != null ? inv.finalAmount().doubleValue() : 0.0);
+                c11.setCellStyle(styles.currencyBold);
             }
         }
 
         finalizeSheet(sheet, detailHeaders.length, r);
+    }
+
+    private void writeStaffActivitySheet(Workbook workbook, Styles styles, StatisticsReport report) {
+        Sheet sheet = workbook.createSheet("HoatDong_NhanVien");
+        sheet.setDisplayGridlines(true);
+        createSheetTitle(sheet, styles, "THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO", report);
+        int r = 3;
+        String[] headers = {
+            "STT", "Tên nhân viên", "Tài khoản", "Vai trò",
+            "Đơn đã xác nhận", "Giá trị đơn xác nhận",
+            "Phiếu nhập hoàn tất", "SL hàng nhập", "Giá trị nhập kho"
+        };
+        createHeaders(sheet, styles, headers, r++);
+        if (report.staffActivities() != null) {
+            int idx = 1;
+            for (StatisticsReport.StaffActivity st : report.staffActivities()) {
+                Row row = sheet.createRow(r++);
+                row.setHeightInPoints(20);
+                Cell c0 = row.createCell(0);
+                c0.setCellValue(idx++);
+                c0.setCellStyle(styles.dataCenter);
+
+                Cell c1 = row.createCell(1);
+                c1.setCellValue(st.staffName() != null ? st.staffName() : "—");
+                c1.setCellStyle(styles.dataLeft);
+
+                Cell c2 = row.createCell(2);
+                c2.setCellValue(st.username() != null ? st.username() : "—");
+                c2.setCellStyle(styles.dataCenter);
+
+                Cell c3 = row.createCell(3);
+                c3.setCellValue(st.roleName() != null ? st.roleName() : "—");
+                c3.setCellStyle(styles.dataCenter);
+
+                Cell c4 = row.createCell(4);
+                c4.setCellValue(st.confirmedOrders());
+                c4.setCellStyle(styles.dataCenter);
+
+                Cell c5 = row.createCell(5);
+                c5.setCellValue(st.confirmedOrderAmount() != null ? st.confirmedOrderAmount().doubleValue() : 0.0);
+                c5.setCellStyle(styles.currency);
+
+                Cell c6 = row.createCell(6);
+                c6.setCellValue(st.completedReceipts());
+                c6.setCellStyle(styles.dataCenter);
+
+                Cell c7 = row.createCell(7);
+                c7.setCellValue(st.importedQuantity());
+                c7.setCellStyle(styles.dataCenter);
+
+                Cell c8 = row.createCell(8);
+                c8.setCellValue(st.completedReceiptAmount() != null ? st.completedReceiptAmount().doubleValue() : 0.0);
+                c8.setCellStyle(styles.currencyBold);
+            }
+        }
+        finalizeSheet(sheet, headers.length, r);
     }
 
     // -------------------------------------------------------------

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Quản lý tài khoản','accounts')}">
-<body><section class="account-page">
+<body><section class="account-page account-list-page" data-quickview-overlay>
 <div class="account-hero">
   <div><span class="account-eyebrow">BẢO MẬT HỆ THỐNG</span><h2>Quản lý tài khoản</h2><p>Kiểm soát tài khoản, vai trò và trạng thái truy cập trên toàn hệ thống.</p></div>
   <a class="btn btn-light" th:href="@{/manage/accounts/new}"><i class="bi bi-person-plus"></i> Tạo tài khoản quản lý</a>
@@ -32,19 +32,15 @@
     <td><span class="account-status" th:classappend="| status-${#strings.toLowerCase(item.status.name())}|" th:text="${item.status}"></span></td>
     <td th:text="${item.email ?: '—'}"></td>
     <td th:text="${@view.date(item.createdAt)}"></td>
-    <td class="text-end text-nowrap" onclick="event.stopPropagation()">
-      <button type="button" class="btn btn-soft-primary btn-sm btn-quickview"
-              th:data-quickview-url="@{/manage/accounts/{id}/preview(id=${item.userId})}"
-              th:data-quickview-title="|Tài khoản: @${item.username}|"
-              th:data-quickview-subtitle="${item.fullName}"
-              data-quickview-icon="bi-person-badge"
-              th:data-quickview-full-link="@{/manage/accounts/{id}(id=${item.userId})}"
-              title="Xem nhanh chi tiết">
-        <i class="bi bi-layout-sidebar-inset-reverse me-1"></i>Chi tiết
-      </button>
-      <a class="btn btn-outline-secondary btn-sm" th:href="@{/manage/accounts/{id}/edit(id=${item.userId})}" title="Chỉnh sửa">
-        <i class="bi bi-pencil"></i>
-      </a>
+    <td class="text-end text-nowrap">
+      <div class="account-row-actions gap-1">
+        <a class="btn btn-soft-primary btn-sm" th:href="@{/manage/accounts/{id}(id=${item.userId})}">
+          <i class="bi bi-person-badge me-1"></i>Chi tiết
+        </a>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/manage/accounts/{id}/edit(id=${item.userId},fromList=true)}">
+          <i class="bi bi-pencil me-1"></i>Sửa thông tin
+        </a>
+      </div>
     </td>
   </tr>
   <tr th:if="${#lists.isEmpty(page.content)}"><td colspan="7"><div class="account-empty"><i class="bi bi-person-x"></i><strong>Không tìm thấy tài khoản phù hợp</strong><span>Thử thay đổi từ khóa hoặc bộ lọc.</span></div></td></tr>

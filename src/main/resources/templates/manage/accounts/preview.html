@@ -100,8 +100,8 @@
         <!-- Actions -->
         <div class="d-flex flex-column gap-2 mb-2">
             <div class="d-flex gap-2">
-                <a class="btn btn-outline-secondary flex-grow-1 btn-sm py-2" th:href="@{/manage/accounts/{id}/edit(id=${account.userId})}">
-                    <i class="bi bi-pencil me-1"></i>Chỉnh sửa
+                <a class="btn btn-outline-secondary flex-grow-1 btn-sm py-2" th:href="@{/manage/accounts/{id}/edit(id=${account.userId},fromList=true)}">
+                    <i class="bi bi-pencil me-1"></i>Sửa thông tin
                 </a>
                 <a class="btn btn-primary flex-grow-1 btn-sm py-2" th:href="@{/manage/accounts/{id}(id=${account.userId})}">
                     <i class="bi bi-box-arrow-up-right me-1"></i>Trang chi tiết

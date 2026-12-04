@@ -2,7 +2,9 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},${title},'accounts')}">
 <body><section class="account-page">
 <nav class="account-breadcrumb"><a th:href="@{/manage/accounts}">Quản lý tài khoản</a><i class="bi bi-chevron-right"></i><span th:text="${title}"></span></nav>
-<form class="account-form" method="post" th:action="${action}" th:object="${form}">
+<form class="account-form" method="post" th:action="${action}" th:object="${form}"
+      th:with="fromList=${param.fromList != null and param.fromList[0] == 'true'}">
+  <input type="hidden" name="fromList" value="true" th:if="${editing and fromList}">
   <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="error:${#fields.globalErrors()}" th:text="${error}"></div>
   <section class="account-form-section">
     <header><span class="account-section-icon"><i class="bi bi-person-vcard"></i></span><div><h2>Thông tin tài khoản</h2><p>Thông tin nhận diện và liên hệ của người dùng.</p></div></header>
@@ -23,6 +25,9 @@
     <div class="row g-3" th:if="${!editing}"><div class="col-md-6"><label class="form-label">Loại tài khoản quản lý</label><select class="form-select" th:field="*{role}"><option th:each="item:${managementRoles}" th:value="${item}" th:text="|${item} — ${@view.label(item)}|"></option></select></div><div class="col-md-6"><label class="form-label">Trạng thái</label><select class="form-select" th:field="*{status}"><option th:each="item:${accountStatuses}" th:value="${item}" th:text="${item}"></option></select></div></div>
     <div class="account-readonly-access" th:if="${editing}"><div><small>Vai trò</small><strong th:text="${account.role}"></strong></div><div><small>Trạng thái</small><strong th:text="${account.status}"></strong></div><input type="hidden" th:field="*{role}"><input type="hidden" th:field="*{status}"></div>
   </section>
-  <div class="d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" th:href="${editing ? '/manage/accounts/' + account.userId : '/manage/accounts'}">Hủy</a><button class="btn btn-primary"><i class="bi bi-check2"></i> Lưu tài khoản</button></div>
+  <div class="d-flex justify-content-end gap-2">
+    <a class="btn btn-outline-secondary" th:href="${editing and !fromList} ? @{/manage/accounts/{id}(id=${account.userId})} : @{/manage/accounts}">Hủy</a>
+    <button class="btn btn-primary"><i class="bi bi-check2"></i> Lưu tài khoản</button>
+  </div>
 </form>
 </section></body></html>

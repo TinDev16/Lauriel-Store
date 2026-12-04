@@ -29,7 +29,8 @@ public final class TestSchema {
         while (tables.find()) {
             String definition = tables
                 .group(2)
-                .replaceAll("\\s+COLLATE\\s+utf8mb4_unicode_ci", "");
+                .replaceAll("\\s+COLLATE\\s+utf8mb4_unicode_ci", "")
+                .replaceAll("UNIQUE KEY `([^`]+)`", "UNIQUE KEY `" + tables.group(1) + "_$1`");
             definitions.put(tables.group(1), definition);
         }
 

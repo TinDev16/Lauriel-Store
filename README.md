@@ -26,6 +26,16 @@ Dump chứa `DROP TABLE`, `GTID_PURGED` và `SQL_LOG_BIN`. Chỉ import vào sch
 đã xác định phù hợp; các statement GTID/binlog có thể yêu cầu quyền bổ sung.
 Giữ dump gốc; nếu cần điều chỉnh cách import, dùng bản sao đã kiểm tra.
 
+## Nâng cấp database hiện có
+
+Nếu database hiện có đã có schema tương ứng với V10 nhưng chưa có các cột ghi nhận nhân viên xác nhận đơn hàng và hoàn tất phiếu nhập, hãy sao lưu rồi chạy trong MySQL client, với database đích đã được chọn:
+
+```sql
+SOURCE database/migrations/V11__add_staff_audit_columns.sql;
+```
+
+V11 thêm các cột nullable vào `orders` và `purchase_receipts`. Dữ liệu cũ giữ nguyên và các cột mới có giá trị `NULL`. Database tạo mới từ `database/lauriel.sql` đã có các cột này.
+
 ## Migration Product Category
 
 Giữ nguyên dump lịch sử `database/lauriel.sql`. Với database `lauriel` đã có dữ liệu, hãy sao lưu rồi chạy một lần file:

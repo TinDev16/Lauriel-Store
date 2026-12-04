@@ -24,7 +24,7 @@ class DatabaseRuntimeValidationTest {
     void startsApplicationAndValidatesExistingMysqlSchema() {
         assertThat(entityManagerFactory.isOpen()).isTrue();
         assertThat(entityManagerFactory.getMetamodel().getEntities()).hasSize(
-            18
+            25
         );
     }
 }

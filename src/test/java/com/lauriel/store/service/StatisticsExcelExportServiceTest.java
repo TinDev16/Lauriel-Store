@@ -167,7 +167,7 @@ class StatisticsExcelExportServiceTest {
     }
 
     @Test
-    @DisplayName("Xuất Excel Báo cáo thống kê tạo đầy đủ 8 sheet đúng định dạng và số liệu")
+    @DisplayName("Xuất Excel Báo cáo thống kê tạo đầy đủ 9 sheet đúng định dạng và số liệu")
     void testExportReportSuccess() throws IOException {
         StatisticsReport report = createSampleReport();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -175,7 +175,8 @@ class StatisticsExcelExportServiceTest {
         exportService.exportReport(report, "overview", out);
 
         try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(out.toByteArray()))) {
-            assertThat(wb.getNumberOfSheets()).isEqualTo(8);
+            assertThat(wb.getNumberOfSheets()).isEqualTo(9);
+            assertThat(wb.getSheet("HoatDong_NhanVien")).isNotNull();
 
             // Sheet 1: Overview
             Sheet s1 = wb.getSheet("Overview");
@@ -281,7 +282,7 @@ class StatisticsExcelExportServiceTest {
         exportService.exportReport(report, null, out);
 
         try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(out.toByteArray()))) {
-            assertThat(wb.getNumberOfSheets()).isEqualTo(8);
+            assertThat(wb.getNumberOfSheets()).isEqualTo(9);
         }
     }
 }

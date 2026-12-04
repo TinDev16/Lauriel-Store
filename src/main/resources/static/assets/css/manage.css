@@ -239,7 +239,7 @@
     box-shadow: 0 20px 48px -6px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(6, 78, 59, 0.14);
     background: #f8fafc;
   }
-  body.has-quickview-open:not(:has(#dashboard-low-stock)) .main-wrapper {
+  body.has-quickview-open:not(:has([data-quickview-overlay])) .main-wrapper {
     padding-right: calc(min(760px, 52vw) + 20px);
   }
   body:has(#dashboard-low-stock) .app-quickview-panel {
@@ -362,6 +362,36 @@
 .promotion-quickview-body .table td {
   padding: 0.7rem 0.75rem;
   border-color: #f1f5f9;
+}
+
+.promotion-preview-products {
+  --product-header-height: 2.5rem;
+  --product-row-height: 3.75rem;
+}
+
+.promotion-preview-products-scroll {
+  max-height: calc(var(--product-header-height) + 4 * var(--product-row-height));
+  overflow-y: auto;
+}
+
+.promotion-preview-products .table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.85rem;
+}
+
+.promotion-preview-products th {
+  height: var(--product-header-height);
+  white-space: nowrap;
+}
+
+.promotion-preview-products td {
+  height: var(--product-row-height);
+  white-space: nowrap;
+}
+
+.promotion-preview-products td[colspan] {
+  white-space: normal;
 }
 
 /* Các nút bấm bo tròn đẹp mắt */

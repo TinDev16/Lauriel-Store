@@ -368,7 +368,7 @@
             <!-- ========================================================================= -->
             <!-- TAB 1: KHUYẾN MÃI SẢN PHẨM                                                -->
             <!-- ========================================================================= -->
-            <div th:if="${currentTab == 'promotions' or currentTab == null}">
+            <div th:if="${currentTab == 'promotions' or currentTab == null}" data-quickview-overlay>
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h3 class="h5 mb-0 fw-bold text-dark">Khuyến mãi sản phẩm</h3>
@@ -451,7 +451,7 @@
                                         <span class="badge rounded-pill" th:classappend="${@view.marketingStatusClass(r.status, r.startDate, r.endDate)}"
                                               th:text="${@view.marketingStatusText(r.status, r.startDate, r.endDate)}"></span>
                                     </td>
-                                    <td class="text-end text-nowrap" onclick="event.stopPropagation()">
+                                    <td class="text-end text-nowrap">
                                         <div class="d-inline-flex align-items-center gap-1">
                                             <button type="button" class="btn btn-soft-primary mkt-action-btn btn-quickview"
                                                     th:data-quickview-url="@{/manage/promotions/{id}/preview(id=${r.promotionId})}"

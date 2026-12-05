@@ -71,7 +71,7 @@ public class RoleAwareAuthenticationSuccessHandler
             requestCache.removeRequest(request, response);
             String destination = isSuperAdmin
                 ? "/manage/accounts"
-                : (isStaffOnly ? "/staff/dashboard" : "/manage");
+                : (isStaffOnly ? "/staff/orders" : "/manage");
             response.sendRedirect(target(request, adminPort, destination));
             return;
         }

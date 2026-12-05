@@ -41,7 +41,7 @@ public class LoginController {
             boolean isStaff = auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
             if (isStaff) {
-                return "redirect:/staff/dashboard";
+                return "redirect:/staff/orders";
             }
             boolean isSuperAdmin = auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN"));

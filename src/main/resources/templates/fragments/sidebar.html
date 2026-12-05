@@ -122,15 +122,9 @@
 </a>
 </li>
 <li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'customers'} ? 'active'" th:href="@{/manage/customers}">
-<i class="bi bi-people"></i>
-<span>Khách hàng</span>
-</a>
-</li>
-<li class="sidebar-menu-item">
-<a class="sidebar-menu-link" th:classappend="${menu == 'suppliers'} ? 'active'" th:href="@{/manage/suppliers}">
-<i class="bi bi-truck"></i>
-<span>Nhà cung cấp</span>
+<a class="sidebar-menu-link" th:classappend="${menu == 'accounts/new'} ? 'active'" th:href="@{/manage/accounts/new}">
+<i class="bi bi-person-plus"></i>
+<span>Tạo tài khoản quản lý</span>
 </a>
 </li>
 </ul>

@@ -105,7 +105,7 @@ class StaffActorIntegrationTest {
                 .user(fixtures.get(StoreRole.STAFF).getUsername())
                 .password(PASSWORD))
             .andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/staff/dashboard"));
+            .andExpect(redirectedUrl("/staff/orders"));
 
         mvc.perform(formLogin("/login")
                 .user(fixtures.get(StoreRole.MANAGE).getUsername())
@@ -138,7 +138,6 @@ class StaffActorIntegrationTest {
         StoreUserDetails staffPrincipal = new StoreUserDetails(fixtures.get(StoreRole.STAFF));
 
         String[] allowedStaffUrls = {
-            "/staff/dashboard",
             "/staff/orders",
             "/staff/products",
             "/staff/inventory",
@@ -192,8 +191,6 @@ class StaffActorIntegrationTest {
     @Test
     void customerIsDeniedAllStaffPages() throws Exception {
         StoreUserDetails customerPrincipal = new StoreUserDetails(fixtures.get(StoreRole.CUSTOMER));
-        mvc.perform(get("/staff/dashboard").with(user(customerPrincipal)))
-            .andExpect(status().isForbidden());
         mvc.perform(get("/staff/orders").with(user(customerPrincipal)))
             .andExpect(status().isForbidden());
         mvc.perform(get("/staff/purchase-receipts").with(user(customerPrincipal)))

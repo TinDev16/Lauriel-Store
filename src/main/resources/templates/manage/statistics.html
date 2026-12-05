@@ -182,6 +182,46 @@
         </div>
 
         <!-- ========================================================================= -->
+        <!-- 1.5. TỔNG THU / TỔNG CHI (1 NĂM QUA)                                      -->
+        <!-- ========================================================================= -->
+        <div class="row g-3 mb-3" th:if="${lastYear != null}">
+            <div class="col-md-6">
+                <div class="card border rounded-3 p-3 bg-white shadow-xs h-100" style="border-left: 4px solid #10b981 !important;">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Tổng thu (1 năm qua)</div>
+                            <div class="h4 mb-1 fw-bold text-success" th:text="${@view.money(lastYear.revenue)}">0 ₫</div>
+                            <div class="small text-muted">
+                                Doanh thu đơn đã giao ·
+                                <span th:text="${#temporals.format(lastYear.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(lastYear.toDate,'dd/MM/yyyy')}"></span>
+                            </div>
+                        </div>
+                        <span class="badge bg-success-subtle text-success p-3 rounded-3 fs-4">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border rounded-3 p-3 bg-white shadow-xs h-100" style="border-left: 4px solid #ef4444 !important;">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-semibold text-uppercase mb-1">Tổng chi (1 năm qua)</div>
+                            <div class="h4 mb-1 fw-bold text-danger" th:text="${@view.money(lastYear.expense)}">0 ₫</div>
+                            <div class="small text-muted">
+                                Chi phí phiếu nhập hoàn tất ·
+                                <span th:text="${#temporals.format(lastYear.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(lastYear.toDate,'dd/MM/yyyy')}"></span>
+                            </div>
+                        </div>
+                        <span class="badge bg-danger-subtle text-danger p-3 rounded-3 fs-4">
+                            <i class="bi bi-box-seam"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
         <!-- 2. QUICK NAVIGATION & TIME INFO                                           -->
         <!-- ========================================================================= -->
         <nav class="stats-sticky-toc d-flex align-items-center justify-content-between flex-wrap gap-2"
@@ -200,9 +240,9 @@
                     <span class="badge bg-dark text-white rounded-pill">III</span>
                     <span>Sản phẩm theo quý</span>
                 </a>
-                <a class="stats-toc-pill" href="#section-staff-activity">
+                <a class="stats-toc-pill" href="#section-staff-quarters">
                     <span class="badge bg-dark text-white rounded-pill">IV</span>
-                    <span>Hoạt động nhân viên</span>
+                    <span>Nhân viên theo quý</span>
                 </a>
             </div>
             <div class="d-none d-md-flex align-items-center gap-2 text-muted small">
@@ -491,64 +531,6 @@
         </section>
 
         <!-- ========================================================================= -->
-        <!-- MỤC IV: THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO                        -->
-        <!-- ========================================================================= -->
-        <section class="stats-section-container mt-4" id="section-staff-activity">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-dark text-white rounded-pill">IV</span>
-                    <h2 class="h5 mb-0 fw-bold text-dark">Thống kê nhân viên xác nhận đơn &amp; nhập kho</h2>
-                </div>
-                <span class="badge bg-light text-dark border small">
-                    <i class="bi bi-calendar-range me-1"></i>
-                    <span th:text="${#temporals.format(report.range.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></span>
-                </span>
-            </div>
-            <div class="stats-table-scroll">
-                <table class="table stats-table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th style="width: 5%;" class="text-center">STT</th>
-                            <th>Nhân viên</th>
-                            <th>Tài khoản / Vai trò</th>
-                            <th class="text-end">Đơn đã xác nhận</th>
-                            <th class="text-end">Giá trị đơn xác nhận</th>
-                            <th class="text-end">Phiếu nhập hoàn tất</th>
-                            <th class="text-end">SL hàng nhập</th>
-                            <th class="text-end">Giá trị nhập kho</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="st, iter : ${report.staffActivities}">
-                            <td class="text-center text-muted" th:text="${iter.count}">1</td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="avatar-initials" th:text="${st.staffName != null and !#strings.isEmpty(st.staffName) ? #strings.substring(st.staffName, 0, 1).toUpperCase() : 'N'}">N</span>
-                                    <span class="fw-semibold text-dark" th:text="${st.staffName}">Nhân viên</span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="font-monospace small" th:text="${st.username != null ? st.username : '—'}">username</span>
-                                <span th:if="${st.roleName != null}" class="badge bg-light text-dark border ms-1" th:text="${@view.label(st.roleName)}">Nhân viên</span>
-                            </td>
-                            <td class="text-end fw-semibold" th:text="${st.confirmedOrders}">0</td>
-                            <td class="text-end text-primary fw-semibold" th:text="${@view.money(st.confirmedOrderAmount)}">0 ₫</td>
-                            <td class="text-end fw-semibold" th:text="${st.completedReceipts}">0</td>
-                            <td class="text-end" th:text="${st.importedQuantity}">0</td>
-                            <td class="text-end text-success fw-semibold" th:text="${@view.money(st.completedReceiptAmount)}">0 ₫</td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(report.staffActivities)}">
-                            <td colspan="8" class="text-center py-4 text-muted">
-                                <i class="bi bi-person-badge fs-4 d-block mb-1"></i>
-                                Chưa có dữ liệu nhân viên xác nhận đơn hoặc nhập kho trong khoảng thời gian này.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- ========================================================================= -->
         <!-- MỤC II: BẢNG THỐNG KÊ TỔNG TIỀN HÓA ĐƠN THEO KHÁCH HÀNG                   -->
         <!-- ========================================================================= -->
         <section class="stats-section-container mt-4" id="section-customer-quarters">
@@ -708,15 +690,15 @@
                         <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.88rem;">
                             <thead>
                                 <tr>
-                                    <th style="width: 45px;" class="text-center">STT</th>
-                                    <th style="width: 75px;">Mã KH</th>
-                                    <th>Khách hàng</th>
-                                    <th class="text-end" style="width: 135px;">Quý 1 (Q1)</th>
-                                    <th class="text-end" style="width: 135px;">Quý 2 (Q2)</th>
-                                    <th class="text-end" style="width: 135px;">Quý 3 (Q3)</th>
-                                    <th class="text-end" style="width: 135px;">Quý 4 (Q4)</th>
-                                    <th class="text-end quarter-total-col" style="width: 160px;">Tổng tiền HĐ</th>
-                                    <th class="text-center" style="width: 85px;">Xem đơn</th>
+                                    <th style="width: 38px;" class="text-center">STT</th>
+                                    <th style="width: 58px;">Mã KH</th>
+                                    <th style="width: 120px; max-width: 130px;">Khách hàng</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 1 (Q1)</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 2 (Q2)</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 3 (Q3)</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 4 (Q4)</th>
+                                    <th class="text-end text-nowrap quarter-total-col" style="min-width: 140px;">Tổng tiền HĐ</th>
+                                    <th class="text-center" style="width: 56px;">Xem</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -724,32 +706,32 @@
                                     th:each="c, iter : ${custData != null ? custData.matrix : report.customerQuarterMatrix}">
                                     <td class="text-center text-muted" th:text="${iter.count}">1</td>
                                     <td><code class="fw-bold text-dark" th:text="|#${c.customerId}|">#1</code></td>
-                                    <td><strong class="text-dark" th:text="${c.customerName}">Tên KH</strong></td>
-                                    <td class="text-end">
+                                    <td style="max-width: 130px;" class="text-truncate" th:title="${c.customerName}"><strong class="text-dark" th:text="${c.customerName}">Tên KH</strong></td>
+                                    <td class="text-end text-nowrap">
                                         <span class="fw-semibold text-dark" th:text="${@view.money(c.q1Revenue)}">0
                                             ₫</span>
                                         <small class="text-muted d-block" th:if="${c.q1Orders > 0}"
                                             th:text="|${c.q1Orders} đơn|"></small>
                                     </td>
-                                    <td class="text-end">
+                                    <td class="text-end text-nowrap">
                                         <span class="fw-semibold text-dark" th:text="${@view.money(c.q2Revenue)}">0
                                             ₫</span>
                                         <small class="text-muted d-block" th:if="${c.q2Orders > 0}"
                                             th:text="|${c.q2Orders} đơn|"></small>
                                     </td>
-                                    <td class="text-end">
+                                    <td class="text-end text-nowrap">
                                         <span class="fw-semibold text-dark" th:text="${@view.money(c.q3Revenue)}">0
                                             ₫</span>
                                         <small class="text-muted d-block" th:if="${c.q3Orders > 0}"
                                             th:text="|${c.q3Orders} đơn|"></small>
                                     </td>
-                                    <td class="text-end">
+                                    <td class="text-end text-nowrap">
                                         <span class="fw-semibold text-dark" th:text="${@view.money(c.q4Revenue)}">0
                                             ₫</span>
                                         <small class="text-muted d-block" th:if="${c.q4Orders > 0}"
                                             th:text="|${c.q4Orders} đơn|"></small>
                                     </td>
-                                    <td class="text-end quarter-total-col">
+                                    <td class="text-end text-nowrap quarter-total-col">
                                         <span class="fw-bold text-dark fs-6" th:text="${@view.money(c.totalRevenue)}">0
                                             ₫</span>
                                         <small class="text-muted d-block"
@@ -804,21 +786,21 @@
                         <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.85rem;">
                             <thead>
                                 <tr>
-                                    <th style="width: 45px;" class="text-center">STT</th>
-                                    <th style="width: 75px;">Mã KH</th>
-                                    <th style="min-width: 150px;">Khách hàng</th>
-                                    <th class="text-end" style="min-width: 110px;"
+                                    <th style="width: 38px;" class="text-center">STT</th>
+                                    <th style="width: 58px;">Mã KH</th>
+                                    <th style="width: 120px; max-width: 130px;">Khách hàng</th>
+                                    <th class="text-end text-nowrap" style="min-width: 115px;"
                                         th:each="m : ${#numbers.sequence(1, custData.monthCount)}" th:text="|T${m}|">T1</th>
-                                    <th class="text-end quarter-total-col" style="min-width: 145px;">Tổng tiền HĐ</th>
-                                    <th class="text-center" style="width: 75px;">Xem đơn</th>
+                                    <th class="text-end text-nowrap quarter-total-col" style="min-width: 140px;">Tổng tiền HĐ</th>
+                                    <th class="text-center" style="width: 56px;">Xem</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="c, iter : ${custData.monthMatrix}">
                                     <td class="text-center text-muted" th:text="${iter.count}">1</td>
                                     <td><code class="fw-bold text-dark" th:text="|#${c.customerId}|">#1</code></td>
-                                    <td><strong class="text-dark" th:text="${c.customerName}">Tên KH</strong></td>
-                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0, custData.monthCount - 1)}">
+                                    <td style="max-width: 130px;" class="text-truncate" th:title="${c.customerName}"><strong class="text-dark" th:text="${c.customerName}">Tên KH</strong></td>
+                                    <td class="text-end text-nowrap" th:each="idx : ${#numbers.sequence(0, custData.monthCount - 1)}">
                                         <span class="fw-semibold text-dark"
                                             th:text="${@view.money(c.monthRevenues[idx])}">0 ₫</span>
                                         <small class="text-muted d-block" th:if="${c.monthOrders[idx] > 0}"
@@ -933,64 +915,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
-
-        <!-- ========================================================================= -->
-        <!-- MỤC IV: THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO                        -->
-        <!-- ========================================================================= -->
-        <section class="stats-section-container mt-4" id="section-staff-activity">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-dark text-white rounded-pill">IV</span>
-                    <h2 class="h5 mb-0 fw-bold text-dark">Thống kê nhân viên xác nhận đơn &amp; nhập kho</h2>
-                </div>
-                <span class="badge bg-light text-dark border small">
-                    <i class="bi bi-calendar-range me-1"></i>
-                    <span th:text="${#temporals.format(report.range.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></span>
-                </span>
-            </div>
-            <div class="stats-table-scroll">
-                <table class="table stats-table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th style="width: 5%;" class="text-center">STT</th>
-                            <th>Nhân viên</th>
-                            <th>Tài khoản / Vai trò</th>
-                            <th class="text-end">Đơn đã xác nhận</th>
-                            <th class="text-end">Giá trị đơn xác nhận</th>
-                            <th class="text-end">Phiếu nhập hoàn tất</th>
-                            <th class="text-end">SL hàng nhập</th>
-                            <th class="text-end">Giá trị nhập kho</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="st, iter : ${report.staffActivities}">
-                            <td class="text-center text-muted" th:text="${iter.count}">1</td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="avatar-initials" th:text="${st.staffName != null and !#strings.isEmpty(st.staffName) ? #strings.substring(st.staffName, 0, 1).toUpperCase() : 'N'}">N</span>
-                                    <span class="fw-semibold text-dark" th:text="${st.staffName}">Nhân viên</span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="font-monospace small" th:text="${st.username != null ? st.username : '—'}">username</span>
-                                <span th:if="${st.roleName != null}" class="badge bg-light text-dark border ms-1" th:text="${@view.label(st.roleName)}">Nhân viên</span>
-                            </td>
-                            <td class="text-end fw-semibold" th:text="${st.confirmedOrders}">0</td>
-                            <td class="text-end text-primary fw-semibold" th:text="${@view.money(st.confirmedOrderAmount)}">0 ₫</td>
-                            <td class="text-end fw-semibold" th:text="${st.completedReceipts}">0</td>
-                            <td class="text-end" th:text="${st.importedQuantity}">0</td>
-                            <td class="text-end text-success fw-semibold" th:text="${@view.money(st.completedReceiptAmount)}">0 ₫</td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(report.staffActivities)}">
-                            <td colspan="8" class="text-center py-4 text-muted">
-                                <i class="bi bi-person-badge fs-4 d-block mb-1"></i>
-                                Chưa có dữ liệu nhân viên xác nhận đơn hoặc nhập kho trong khoảng thời gian này.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
             </div>
         </section>
 
@@ -1400,60 +1324,347 @@
         </section>
 
         <!-- ========================================================================= -->
-        <!-- MỤC IV: THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO                        -->
+        <!-- MỤC IV: BẢNG THỐNG KÊ TỔNG TIỀN HÓA ĐƠN THEO NHÂN VIÊN                    -->
         <!-- ========================================================================= -->
-        <section class="stats-section-container mt-4" id="section-staff-activity">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-dark text-white rounded-pill">IV</span>
-                    <h2 class="h5 mb-0 fw-bold text-dark">Thống kê nhân viên xác nhận đơn &amp; nhập kho</h2>
+        <section class="stats-section-container mt-4" id="section-staff-quarters">
+            <!-- Section Header -->
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2"
+                     th:with="staffLimText=${staffData != null and staffData.limit == 'TOP5' ? 'Top 5' : (staffData != null and staffData.limit == 'ALL' ? 'Tất cả' : 'Top 10')}">
+                    <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small fw-bold">MỤC IV</span>
+                    <div>
+                        <h2 class="h5 mb-0 fw-bold text-dark" th:text="|Thống kê ${staffLimText} Nhân viên theo tổng tiền hóa đơn|">Thống kê Top 10 Nhân viên theo tổng tiền hóa đơn</h2>
+                        <small class="text-muted"><span th:text="|${staffLimText} nhân viên xác nhận đơn có tổng tiền cao nhất|"></span> — <span
+                                class="fw-semibold text-dark"
+                                th:text="${staffData != null ? staffData.label : ''}"></span></small>
+                    </div>
                 </div>
-                <span class="badge bg-light text-dark border small">
-                    <i class="bi bi-calendar-range me-1"></i>
-                    <span th:text="${#temporals.format(report.range.fromDate,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(report.range.toDate,'dd/MM/yyyy')}"></span>
-                </span>
+                <a class="btn btn-sm btn-outline-secondary rounded-2 px-3" th:href="@{/manage/orders}">
+                    <i class="bi bi-receipt me-1"></i>DS Đơn hàng
+                </a>
             </div>
-            <div class="stats-table-scroll">
-                <table class="table stats-table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th style="width: 5%;" class="text-center">STT</th>
-                            <th>Nhân viên</th>
-                            <th>Tài khoản / Vai trò</th>
-                            <th class="text-end">Đơn đã xác nhận</th>
-                            <th class="text-end">Giá trị đơn xác nhận</th>
-                            <th class="text-end">Phiếu nhập hoàn tất</th>
-                            <th class="text-end">SL hàng nhập</th>
-                            <th class="text-end">Giá trị nhập kho</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="st, iter : ${report.staffActivities}">
-                            <td class="text-center text-muted" th:text="${iter.count}">1</td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="avatar-initials" th:text="${st.staffName != null and !#strings.isEmpty(st.staffName) ? #strings.substring(st.staffName, 0, 1).toUpperCase() : 'N'}">N</span>
-                                    <span class="fw-semibold text-dark" th:text="${st.staffName}">Nhân viên</span>
+
+            <!-- Bộ lọc linh hoạt Mục IV (giống Mục II) -->
+            <div class="border rounded-3 p-3 mb-3 bg-light">
+                <form id="section4FilterForm" method="get" th:action="@{/manage/statistics#section-staff-quarters}"
+                    class="d-flex flex-column gap-2.5">
+                    <input type="hidden" name="periodType" th:value="${report.periodType}">
+                    <input type="hidden" name="year" th:value="${report.selectedYear}">
+                    <input type="hidden" name="fromDate" th:value="${report.range.fromDate}">
+                    <input type="hidden" name="toDate" th:value="${report.range.toDate}">
+                    <input type="hidden" name="categoryId" th:value="${selectedCategoryId}">
+                    <input type="hidden" name="custMode" th:value="${custData != null ? custData.mode : 'QUARTER'}">
+                    <input type="hidden" name="custYear" th:value="${custData != null ? custData.year : report.selectedYear}">
+                    <input type="hidden" name="custFromDate" th:value="${custData != null ? custData.fromDate : ''}">
+                    <input type="hidden" name="custToDate" th:value="${custData != null ? custData.toDate : ''}">
+                    <input type="hidden" name="custLimit" th:value="${custData != null ? custData.limit : 'TOP10'}">
+                    <input type="hidden" name="prodMode" th:value="${prodData != null ? prodData.mode : 'QUARTER'}">
+                    <input type="hidden" name="prodYear" th:value="${prodData != null ? prodData.year : report.selectedYear}">
+                    <input type="hidden" name="prodFromDate" th:value="${prodData != null ? prodData.fromDate : ''}">
+                    <input type="hidden" name="prodToDate" th:value="${prodData != null ? prodData.toDate : ''}">
+                    <input type="hidden" name="prodLimit" th:value="${prodData != null ? prodData.limit : 'TOP10'}">
+                    <input type="hidden" id="staffModeInput" name="staffMode"
+                        th:value="${staffData != null ? staffData.mode : 'QUARTER'}">
+                    <input type="hidden" id="staffLimitInput" name="staffLimit"
+                        th:value="${staffData != null ? staffData.limit : 'TOP10'}">
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="small text-secondary fw-semibold text-nowrap"><i
+                                    class="bi bi-sliders me-1"></i>Chế độ xem:</span>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-dark" id="btnStaffModeDate"
+                                    onclick="switchSectionMode('staff', 'custom', true)">
+                                    <i class="bi bi-calendar-range me-1"></i>Từ ngày - Đến ngày
+                                </button>
+                                <button type="button" class="btn btn-outline-dark" id="btnStaffModeMonth"
+                                    onclick="switchSectionMode('staff', 'month', true)">
+                                    <i class="bi bi-calendar-month me-1"></i>Theo Tháng
+                                </button>
+                                <button type="button" class="btn btn-outline-dark" id="btnStaffModeQuarter"
+                                    onclick="switchSectionMode('staff', 'quarter', true)">
+                                    <i class="bi bi-calendar3-range me-1"></i>Theo Quý
+                                </button>
+                                <button type="button" class="btn btn-outline-dark" id="btnStaffModeYear"
+                                    onclick="switchSectionMode('staff', 'year', true)">
+                                    <i class="bi bi-calendar3 me-1"></i>Theo Năm
+                                </button>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="small text-secondary fw-semibold text-nowrap">Hiển thị:</span>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Giới hạn nhân viên">
+                                    <button type="button" class="btn"
+                                        th:classappend="${staffData != null and staffData.limit == 'TOP5' ? 'btn-dark' : 'btn-outline-dark'}"
+                                        onclick="setSectionLimit('staff', 'TOP5')">Top 5</button>
+                                    <button type="button" class="btn"
+                                        th:classappend="${staffData == null or (staffData.limit != 'TOP5' and staffData.limit != 'ALL') ? 'btn-dark' : 'btn-outline-dark'}"
+                                        onclick="setSectionLimit('staff', 'TOP10')">Top 10</button>
+                                    <button type="button" class="btn"
+                                        th:classappend="${staffData != null and staffData.limit == 'ALL' ? 'btn-dark' : 'btn-outline-dark'}"
+                                        onclick="setSectionLimit('staff', 'ALL')">Tất cả</button>
                                 </div>
-                            </td>
-                            <td>
-                                <span class="font-monospace small" th:text="${st.username != null ? st.username : '—'}">username</span>
-                                <span th:if="${st.roleName != null}" class="badge bg-light text-dark border ms-1" th:text="${@view.label(st.roleName)}">Nhân viên</span>
-                            </td>
-                            <td class="text-end fw-semibold" th:text="${st.confirmedOrders}">0</td>
-                            <td class="text-end text-primary fw-semibold" th:text="${@view.money(st.confirmedOrderAmount)}">0 ₫</td>
-                            <td class="text-end fw-semibold" th:text="${st.completedReceipts}">0</td>
-                            <td class="text-end" th:text="${st.importedQuantity}">0</td>
-                            <td class="text-end text-success fw-semibold" th:text="${@view.money(st.completedReceiptAmount)}">0 ₫</td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(report.staffActivities)}">
-                            <td colspan="8" class="text-center py-4 text-muted">
-                                <i class="bi bi-person-badge fs-4 d-block mb-1"></i>
-                                Chưa có dữ liệu nhân viên xác nhận đơn hoặc nhập kho trong khoảng thời gian này.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                            </div>
+                            <div class="d-flex align-items-center gap-1.5">
+                                <label class="small text-secondary fw-semibold text-nowrap mb-0"><i
+                                        class="bi bi-calendar-event me-1"></i>Năm:</label>
+                                <select class="form-select form-select-sm rounded-2" id="staffFilterYear" name="staffYear"
+                                    style="width: 110px;" onchange="onSectionYearChange('staff')">
+                                    <option th:each="y : ${report.availableYears}" th:value="${y}" th:text="|Năm ${y}|"
+                                        th:selected="${staffData != null ? y == staffData.year : y == report.selectedYear}">
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
+                        <div id="subStaffDateRange" class="d-flex align-items-center flex-wrap gap-2">
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="small text-secondary fw-semibold text-nowrap mb-0">Từ ngày:</label>
+                                <input class="form-control form-control-sm rounded-2" style="width: 140px;"
+                                    id="staffInputFromDate" name="staffFromDate" type="date"
+                                    th:value="${staffData != null ? staffData.fromDate : report.range.fromDate}">
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="small text-secondary fw-semibold text-nowrap mb-0">Đến ngày:</label>
+                                <input class="form-control form-control-sm rounded-2" style="width: 140px;"
+                                    id="staffInputToDate" name="staffToDate" type="date"
+                                    th:value="${staffData != null ? staffData.toDate : report.range.toDate}">
+                            </div>
+                        </div>
+
+                        <div id="subStaffMonth" class="d-flex align-items-center gap-1"
+                            style="display: none !important;">
+                            <label class="small text-secondary fw-semibold text-nowrap mb-0">Chọn Tháng:</label>
+                            <select class="form-select form-select-sm rounded-2" id="selectStaffMonth"
+                                style="width: 195px;" onchange="applySectionMonth('staff', this.value, true)">
+                                <option value="">12 tháng (T1 - T12)</option>
+                                <option value="span3">3 tháng (T1 - T3)</option>
+                                <option value="span6">6 tháng (T1 - T6)</option>
+                                <option value="span9">9 tháng (T1 - T9)</option>
+                                <optgroup label="Từng tháng">
+                                    <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
+                                        th:text="|Tháng ${#numbers.formatInteger(m,2)}|"></option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div id="subStaffQuarter" class="d-flex align-items-center gap-1"
+                            style="display: none !important;">
+                            <label class="small text-secondary fw-semibold text-nowrap mb-0">Chọn Quý:</label>
+                            <select class="form-select form-select-sm rounded-2" id="selectStaffQuarter"
+                                style="width: 170px;" onchange="applySectionQuarter('staff', this.value, true)">
+                                <option value="">Xem cả 4 Quý</option>
+                                <option value="1">Quý 1 (T1 - T3)</option>
+                                <option value="2">Quý 2 (T4 - T6)</option>
+                                <option value="3">Quý 3 (T7 - T9)</option>
+                                <option value="4">Quý 4 (T10 - T12)</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1.5 ms-auto">
+                            <button type="submit" class="btn btn-sm btn-dark rounded-2 px-3 text-nowrap">
+                                <i class="bi bi-funnel me-1"></i>Lọc dữ liệu
+                            </button>
+                            <a class="btn btn-sm btn-outline-secondary rounded-2 text-nowrap"
+                                th:href="@{/manage/statistics#section-staff-quarters}"
+                                title="Đặt lại bộ lọc về mặc định">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bảng Nhân viên + Biểu đồ so sánh bên phải -->
+            <div class="row g-3 align-items-stretch">
+                <div class="col-lg-7">
+                    <!-- Bảng Nhân viên: Ma trận 4 Quý -->
+                    <div class="stats-table-scroll h-100"
+                        th:if="${staffData == null or (!staffData.singlePeriod and !staffData.monthMatrixMode)}">
+                        <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.88rem;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 38px;" class="text-center">STT</th>
+                                    <th style="width: 58px;">Mã NV</th>
+                                    <th style="width: 120px; max-width: 130px;">Nhân viên</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 1 (Q1)</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 2 (Q2)</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 3 (Q3)</th>
+                                    <th class="text-end text-nowrap" style="min-width: 125px;">Quý 4 (Q4)</th>
+                                    <th class="text-end text-nowrap quarter-total-col" style="min-width: 140px;">Tổng tiền HĐ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="st, iter : ${staffData != null ? staffData.matrix : {}}">
+                                    <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                                    <td><code class="fw-bold text-dark" th:text="|#${st.staffId}|">#1</code></td>
+                                    <td style="max-width: 130px;" class="text-truncate" th:title="${st.staffName}">
+                                        <strong class="text-dark d-block text-truncate" th:text="${st.staffName}">Tên NV</strong>
+                                        <small class="text-muted text-truncate d-block" th:if="${st.username != null}" th:text="|@${st.username}|"></small>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="fw-semibold text-dark" th:text="${@view.money(st.q1Revenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:if="${st.q1Orders > 0}" th:text="|${st.q1Orders} đơn|"></small>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="fw-semibold text-dark" th:text="${@view.money(st.q2Revenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:if="${st.q2Orders > 0}" th:text="|${st.q2Orders} đơn|"></small>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="fw-semibold text-dark" th:text="${@view.money(st.q3Revenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:if="${st.q3Orders > 0}" th:text="|${st.q3Orders} đơn|"></small>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <span class="fw-semibold text-dark" th:text="${@view.money(st.q4Revenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:if="${st.q4Orders > 0}" th:text="|${st.q4Orders} đơn|"></small>
+                                    </td>
+                                    <td class="text-end text-nowrap quarter-total-col">
+                                        <span class="fw-bold text-dark fs-6" th:text="${@view.money(st.totalRevenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:text="|${st.totalOrders} đơn đã giao|"></small>
+                                    </td>
+                                </tr>
+                                <tr th:if="${staffData == null or #lists.isEmpty(staffData.matrix)}">
+                                    <td colspan="8" class="text-center py-4 text-muted">
+                                        <i class="bi bi-person-badge fs-4 d-block mb-1"></i>Chưa có dữ liệu hóa đơn do nhân viên xác nhận trong khoảng thời gian này.
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="table-group-divider fw-bold bg-light-subtle"
+                                th:if="${staffData != null and !#lists.isEmpty(staffData.matrix)}"
+                                th:with="tot=${staffData.matrixTotals}">
+                                <tr>
+                                    <td colspan="3" class="text-uppercase text-dark"><i
+                                            class="bi bi-person-badge-fill me-1"></i>TỔNG CỘNG TOÀN BỘ NHÂN VIÊN</td>
+                                    <td class="text-end"><span class="text-dark" th:text="${@view.money(tot.q1Revenue)}">0 ₫</span><small
+                                            class="text-muted d-block" th:text="|${tot.q1Orders} đơn|"></small></td>
+                                    <td class="text-end"><span class="text-dark" th:text="${@view.money(tot.q2Revenue)}">0 ₫</span><small
+                                            class="text-muted d-block" th:text="|${tot.q2Orders} đơn|"></small></td>
+                                    <td class="text-end"><span class="text-dark" th:text="${@view.money(tot.q3Revenue)}">0 ₫</span><small
+                                            class="text-muted d-block" th:text="|${tot.q3Orders} đơn|"></small></td>
+                                    <td class="text-end"><span class="text-dark" th:text="${@view.money(tot.q4Revenue)}">0 ₫</span><small
+                                            class="text-muted d-block" th:text="|${tot.q4Orders} đơn|"></small></td>
+                                    <td class="text-end quarter-total-col"><span class="text-dark fs-6"
+                                            th:text="${@view.money(tot.totalRevenue)}">0 ₫</span><small
+                                            class="text-muted d-block" th:text="|${tot.totalOrders} đơn đã giao|"></small></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Bảng Nhân viên: Ma trận Tháng (3 / 6 / 9 / 12 tháng) -->
+                    <div class="stats-table-scroll" th:if="${staffData != null and staffData.monthMatrixMode}">
+                        <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.85rem;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 38px;" class="text-center">STT</th>
+                                    <th style="width: 58px;">Mã NV</th>
+                                    <th style="width: 120px; max-width: 130px;">Nhân viên</th>
+                                    <th class="text-end text-nowrap" style="min-width: 115px;"
+                                        th:each="m : ${#numbers.sequence(1, staffData.monthCount)}" th:text="|T${m}|">T1</th>
+                                    <th class="text-end text-nowrap quarter-total-col" style="min-width: 140px;">Tổng tiền HĐ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="st, iter : ${staffData.monthMatrix}">
+                                    <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                                    <td><code class="fw-bold text-dark" th:text="|#${st.staffId}|">#1</code></td>
+                                    <td style="max-width: 130px;" class="text-truncate" th:title="${st.staffName}">
+                                        <strong class="text-dark d-block text-truncate" th:text="${st.staffName}">Tên NV</strong>
+                                        <small class="text-muted text-truncate d-block" th:if="${st.username != null}" th:text="|@${st.username}|"></small>
+                                    </td>
+                                    <td class="text-end text-nowrap" th:each="idx : ${#numbers.sequence(0, staffData.monthCount - 1)}">
+                                        <span class="fw-semibold text-dark"
+                                            th:text="${@view.money(st.monthRevenues[idx])}">0 ₫</span>
+                                        <small class="text-muted d-block" th:if="${st.monthOrders[idx] > 0}"
+                                            th:text="|${st.monthOrders[idx]} đơn|"></small>
+                                    </td>
+                                    <td class="text-end quarter-total-col">
+                                        <span class="fw-bold text-dark fs-6" th:text="${@view.money(st.totalRevenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:text="|${st.totalOrders} đơn đã giao|"></small>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(staffData.monthMatrix)}">
+                                    <td th:colspan="${staffData.monthCount + 4}" class="text-center py-4 text-muted">
+                                        <i class="bi bi-person-badge fs-4 d-block mb-1"></i>Chưa có dữ liệu hóa đơn do nhân viên xác nhận trong năm <span th:text="${staffData.year}">2026</span>.
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="table-group-divider fw-bold bg-light-subtle"
+                                th:if="${!#lists.isEmpty(staffData.monthMatrix)}" th:with="tot=${staffData.monthTotals}">
+                                <tr>
+                                    <td colspan="3" class="text-uppercase text-dark"><i
+                                            class="bi bi-person-badge-fill me-1"></i><span th:text="|TỔNG CỘNG ${staffData.monthCount} THÁNG|">TỔNG CỘNG 12 THÁNG</span></td>
+                                    <td class="text-end" th:each="idx : ${#numbers.sequence(0, staffData.monthCount - 1)}">
+                                        <span class="text-dark" th:text="${@view.money(tot.monthRevenues[idx])}">0 ₫</span>
+                                        <small class="text-muted d-block" th:text="|${tot.monthOrders[idx]} đơn|"></small>
+                                    </td>
+                                    <td class="text-end quarter-total-col">
+                                        <span class="text-dark fs-6" th:text="${@view.money(tot.totalRevenue)}">0 ₫</span>
+                                        <small class="text-muted d-block" th:text="|${tot.totalOrders} đơn đã giao|"></small>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Bảng Nhân viên: Theo kỳ lọc (Từ ngày-Đến ngày / Tháng / Quý cụ thể / Năm) -->
+                    <div class="stats-table-scroll" th:if="${staffData != null and staffData.singlePeriod}">
+                        <table class="table stats-table align-middle mb-0 table-hover" style="font-size: 0.88rem;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 45px;" class="text-center">STT</th>
+                                    <th style="width: 75px;">Mã NV</th>
+                                    <th>Nhân viên</th>
+                                    <th class="text-end" style="width: 140px;">Số đơn đã giao</th>
+                                    <th class="text-end quarter-total-col" style="width: 180px;">Tổng tiền HĐ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="st, iter : ${staffData.periodRows}">
+                                    <td class="text-center text-muted" th:text="${iter.count}">1</td>
+                                    <td><code class="fw-bold text-dark" th:text="|#${st.staffId}|">#1</code></td>
+                                    <td>
+                                        <strong class="text-dark d-block" th:text="${st.staffName}">Tên NV</strong>
+                                        <small class="text-muted" th:if="${st.username != null}" th:text="|@${st.username}|"></small>
+                                    </td>
+                                    <td class="text-end fw-semibold text-dark" th:text="|${st.deliveredOrders} đơn|">0 đơn</td>
+                                    <td class="text-end quarter-total-col">
+                                        <span class="fw-bold text-dark fs-6" th:text="${@view.money(st.totalSpent)}">0 ₫</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(staffData.periodRows)}">
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        <i class="bi bi-person-badge fs-4 d-block mb-1"></i>Chưa có dữ liệu hóa đơn do nhân viên xác nhận trong <span th:text="${staffData.label}">kỳ này</span>.
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="table-group-divider fw-bold bg-light-subtle"
+                                th:if="${!#lists.isEmpty(staffData.periodRows)}">
+                                <tr>
+                                    <td colspan="3" class="text-uppercase text-dark"><i
+                                            class="bi bi-person-badge-fill me-1"></i>TỔNG CỘNG</td>
+                                    <td class="text-end text-dark" th:text="|${staffData.totalDeliveredOrders} đơn|">0 đơn</td>
+                                    <td class="text-end quarter-total-col"><span class="text-dark fs-6"
+                                            th:text="${@view.money(staffData.totalSpent)}">0 ₫</span></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="stats-card p-3 border rounded-3 bg-white h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h3 class="h6 mb-0 fw-bold text-dark"><i class="bi bi-bar-chart-line me-1"></i><span
+                                    th:text="|Biểu đồ so sánh ${staffData != null and staffData.limit == 'TOP5' ? 'Top 5' : (staffData != null and staffData.limit == 'ALL' ? 'Tất cả' : 'Top 10')} Nhân viên|">Biểu đồ so sánh Top 10 Nhân viên</span></h3>
+                        </div>
+                        <div class="flex-grow-1 position-relative" style="min-height: 320px;">
+                            <canvas id="sec4ComparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -1517,12 +1728,28 @@
                     subDateId: 'subProdDateRange',
                     subMonthId: 'subProdMonth',
                     subQuarterId: 'subProdQuarter'
+                },
+                staff: {
+                    formId: 'section4FilterForm',
+                    modeInputId: 'staffModeInput',
+                    yearId: 'staffFilterYear',
+                    fromId: 'staffInputFromDate',
+                    toId: 'staffInputToDate',
+                    monthSelectId: 'selectStaffMonth',
+                    quarterSelectId: 'selectStaffQuarter',
+                    btnDateId: 'btnStaffModeDate',
+                    btnMonthId: 'btnStaffModeMonth',
+                    btnQuarterId: 'btnStaffModeQuarter',
+                    btnYearId: 'btnStaffModeYear',
+                    subDateId: 'subStaffDateRange',
+                    subMonthId: 'subStaffMonth',
+                    subQuarterId: 'subStaffQuarter'
                 }
             };
 
             function setSectionLimit(secKey, limitVal) {
-                const inputId = secKey === 'cust' ? 'custLimitInput' : 'prodLimitInput';
-                const formId = secKey === 'cust' ? 'section2FilterForm' : 'section3FilterForm';
+                const inputId = secKey === 'cust' ? 'custLimitInput' : (secKey === 'staff' ? 'staffLimitInput' : 'prodLimitInput');
+                const formId = secKey === 'cust' ? 'section2FilterForm' : (secKey === 'staff' ? 'section4FilterForm' : 'section3FilterForm');
                 const input = document.getElementById(inputId);
                 const form = document.getElementById(formId);
                 if (input && form) {
@@ -2051,6 +2278,39 @@
                         const values = rows.map(r => Number(r.totalRevenue || 0));
                         const extras = rows.map(r => 'SL: ' + (r.totalQuantity || 0));
                         renderTop10Bar('sec3ComparisonChart', labels, values, extras, '#334155', 'Doanh thu');
+                    }
+                }
+
+                // 4. Biểu đồ Mục IV: Nhân viên (4 Quý, 3/6/9/12 Tháng, hoặc 1 kỳ)
+                const staffData = /*[[${staffData}]]*/ null;
+                if (staffData) {
+                    if (!staffData.singlePeriod && !staffData.monthMatrixMode) {
+                        const rows = staffData.matrix || [];
+                        renderPeriodComparisonBar(
+                            'sec4ComparisonChart',
+                            ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'],
+                            rows,
+                            r => r.staffName,
+                            r => [r.q1Revenue, r.q2Revenue, r.q3Revenue, r.q4Revenue],
+                            r => [(r.q1Orders || 0) + ' đơn', (r.q2Orders || 0) + ' đơn', (r.q3Orders || 0) + ' đơn', (r.q4Orders || 0) + ' đơn']
+                        );
+                    } else if (staffData.monthMatrixMode) {
+                        const cnt = Number(staffData.monthCount || 12);
+                        const mLabels = Array.from({ length: cnt }, (_, i) => `T${i + 1}`);
+                        renderPeriodComparisonBar(
+                            'sec4ComparisonChart',
+                            mLabels,
+                            staffData.monthMatrix || [],
+                            r => r.staffName,
+                            r => (r.monthRevenues || []).slice(0, cnt),
+                            r => (r.monthOrders || []).slice(0, cnt).map(o => `${o || 0} đơn`)
+                        );
+                    } else {
+                        const rows = staffData.periodRows || [];
+                        const labels = rows.map(r => r.staffName);
+                        const values = rows.map(r => Number(r.totalSpent || 0));
+                        const extras = rows.map(r => (r.deliveredOrders || 0) + ' đơn');
+                        renderTop10Bar('sec4ComparisonChart', labels, values, extras, '#0f172a', 'Tổng tiền HĐ');
                     }
                 }
             })();

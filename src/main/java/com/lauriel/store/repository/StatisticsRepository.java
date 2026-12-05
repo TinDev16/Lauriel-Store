@@ -1600,4 +1600,236 @@ public class StatisticsRepository {
         });
         return result;
     }
+
+    public record StaffQuarterMatrix(
+        long staffId,
+        String staffName,
+        String username,
+        String roleName,
+        BigDecimal q1Revenue,
+        long q1Orders,
+        BigDecimal q2Revenue,
+        long q2Orders,
+        BigDecimal q3Revenue,
+        long q3Orders,
+        BigDecimal q4Revenue,
+        long q4Orders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record StaffQuarterTotals(
+        BigDecimal q1Revenue,
+        long q1Orders,
+        BigDecimal q2Revenue,
+        long q2Orders,
+        BigDecimal q3Revenue,
+        long q3Orders,
+        BigDecimal q4Revenue,
+        long q4Orders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record StaffMonthMatrix(
+        long staffId,
+        String staffName,
+        String username,
+        String roleName,
+        BigDecimal[] monthRevenues,
+        long[] monthOrders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record StaffMonthTotals(
+        BigDecimal[] monthRevenues,
+        long[] monthOrders,
+        BigDecimal totalRevenue,
+        long totalOrders
+    ) {}
+
+    public record StaffPeriodSummary(
+        long staffId,
+        String staffName,
+        String username,
+        String roleName,
+        long deliveredOrders,
+        BigDecimal totalSpent
+    ) {}
+
+    public List<StaffQuarterMatrix> staffQuarterMatrix(int year) {
+        String sql = """
+            SELECT
+                u.user_id AS staff_id,
+                COALESCE(MAX(o.confirmed_by_name), u.full_name, u.username) AS staff_name,
+                u.username,
+                r.role_name,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 1 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q1_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 1 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q1_orders,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 2 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q2_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 2 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q2_orders,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 3 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q3_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 3 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q3_orders,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 4 AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS q4_revenue,
+                COALESCE(SUM(CASE WHEN QUARTER(o.created_at) = 4 AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS q4_orders,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS total_revenue,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS total_orders
+            FROM users u
+            LEFT JOIN roles r ON r.role_id = u.role_id
+            JOIN orders o ON o.confirmed_by_user_id = u.user_id
+            WHERE YEAR(o.created_at) = :year
+            GROUP BY u.user_id, u.full_name, u.username, r.role_name
+            HAVING total_orders > 0 OR total_revenue > 0
+            ORDER BY total_revenue DESC, total_orders DESC, u.user_id
+            """;
+        return jdbc.query(sql, new MapSqlParameterSource("year", year), (rs, n) ->
+            new StaffQuarterMatrix(
+                rs.getLong("staff_id"),
+                rs.getString("staff_name"),
+                rs.getString("username"),
+                rs.getString("role_name"),
+                money(rs, "q1_revenue"),
+                rs.getLong("q1_orders"),
+                money(rs, "q2_revenue"),
+                rs.getLong("q2_orders"),
+                money(rs, "q3_revenue"),
+                rs.getLong("q3_orders"),
+                money(rs, "q4_revenue"),
+                rs.getLong("q4_orders"),
+                money(rs, "total_revenue"),
+                rs.getLong("total_orders")
+            )
+        );
+    }
+
+    public StaffQuarterTotals calculateStaffQuarterTotals(List<StaffQuarterMatrix> list) {
+        BigDecimal q1Rev = BigDecimal.ZERO;
+        long q1Orders = 0;
+        BigDecimal q2Rev = BigDecimal.ZERO;
+        long q2Orders = 0;
+        BigDecimal q3Rev = BigDecimal.ZERO;
+        long q3Orders = 0;
+        BigDecimal q4Rev = BigDecimal.ZERO;
+        long q4Orders = 0;
+        BigDecimal totRev = BigDecimal.ZERO;
+        long totOrders = 0;
+        for (StaffQuarterMatrix row : list) {
+            q1Rev = q1Rev.add(row.q1Revenue());
+            q1Orders += row.q1Orders();
+            q2Rev = q2Rev.add(row.q2Revenue());
+            q2Orders += row.q2Orders();
+            q3Rev = q3Rev.add(row.q3Revenue());
+            q3Orders += row.q3Orders();
+            q4Rev = q4Rev.add(row.q4Revenue());
+            q4Orders += row.q4Orders();
+            totRev = totRev.add(row.totalRevenue());
+            totOrders += row.totalOrders();
+        }
+        return new StaffQuarterTotals(
+            q1Rev, q1Orders,
+            q2Rev, q2Orders,
+            q3Rev, q3Orders,
+            q4Rev, q4Orders,
+            totRev, totOrders
+        );
+    }
+
+    public List<StaffMonthMatrix> staffMonthMatrix(int year) {
+        StringBuilder sb = new StringBuilder("""
+            SELECT
+                u.user_id AS staff_id,
+                COALESCE(MAX(o.confirmed_by_name), u.full_name, u.username) AS staff_name,
+                u.username,
+                r.role_name,
+            """);
+        for (int m = 1; m <= 12; m++) {
+            sb.append("COALESCE(SUM(CASE WHEN MONTH(o.created_at) = ").append(m)
+              .append(" AND o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS m").append(m).append("_rev,\n");
+            sb.append("COALESCE(SUM(CASE WHEN MONTH(o.created_at) = ").append(m)
+              .append(" AND o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS m").append(m).append("_ord,\n");
+        }
+        sb.append("""
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS total_revenue,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS total_orders
+            FROM users u
+            LEFT JOIN roles r ON r.role_id = u.role_id
+            JOIN orders o ON o.confirmed_by_user_id = u.user_id
+            WHERE YEAR(o.created_at) = :year
+            GROUP BY u.user_id, u.full_name, u.username, r.role_name
+            HAVING total_orders > 0 OR total_revenue > 0
+            ORDER BY total_revenue DESC, u.user_id
+            """);
+        return jdbc.query(sb.toString(), new MapSqlParameterSource("year", year), (rs, n) -> {
+            BigDecimal[] revs = new BigDecimal[12];
+            long[] ords = new long[12];
+            for (int m = 1; m <= 12; m++) {
+                revs[m - 1] = money(rs, "m" + m + "_rev");
+                ords[m - 1] = rs.getLong("m" + m + "_ord");
+            }
+            return new StaffMonthMatrix(
+                rs.getLong("staff_id"),
+                rs.getString("staff_name"),
+                rs.getString("username"),
+                rs.getString("role_name"),
+                revs,
+                ords,
+                money(rs, "total_revenue"),
+                rs.getLong("total_orders")
+            );
+        });
+    }
+
+    public StaffMonthTotals calculateStaffMonthTotals(List<StaffMonthMatrix> list) {
+        BigDecimal[] revs = new BigDecimal[12];
+        long[] ords = new long[12];
+        for (int i = 0; i < 12; i++) revs[i] = BigDecimal.ZERO;
+        BigDecimal totRev = BigDecimal.ZERO;
+        long totOrd = 0;
+        for (StaffMonthMatrix row : list) {
+            for (int i = 0; i < 12; i++) {
+                revs[i] = revs[i].add(row.monthRevenues()[i]);
+                ords[i] += row.monthOrders()[i];
+            }
+            totRev = totRev.add(row.totalRevenue());
+            totOrd += row.totalOrders();
+        }
+        return new StaffMonthTotals(revs, ords, totRev, totOrd);
+    }
+
+    public List<StaffPeriodSummary> staffPeriodSummaries(
+        LocalDateTime from,
+        LocalDateTime until,
+        int limit
+    ) {
+        String sql = """
+            SELECT
+                u.user_id AS staff_id,
+                COALESCE(MAX(o.confirmed_by_name), u.full_name, u.username) AS staff_name,
+                u.username,
+                r.role_name,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END), 0) AS delivered_orders,
+                COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN o.final_amount ELSE 0 END), 0) AS total_spent
+            FROM users u
+            LEFT JOIN roles r ON r.role_id = u.role_id
+            JOIN orders o ON o.confirmed_by_user_id = u.user_id
+            WHERE o.created_at >= :from AND o.created_at < :until
+            GROUP BY u.user_id, u.full_name, u.username, r.role_name
+            HAVING delivered_orders > 0 OR total_spent > 0
+            ORDER BY total_spent DESC, delivered_orders DESC, u.user_id
+            LIMIT :limit
+            """;
+        return jdbc.query(
+            sql,
+            range(from, until).addValue("limit", Math.max(limit, 1)),
+            (rs, n) -> new StaffPeriodSummary(
+                rs.getLong("staff_id"),
+                rs.getString("staff_name"),
+                rs.getString("username"),
+                rs.getString("role_name"),
+                rs.getLong("delivered_orders"),
+                money(rs, "total_spent")
+            )
+        );
+    }
 }

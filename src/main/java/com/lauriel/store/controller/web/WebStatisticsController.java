@@ -215,6 +215,11 @@ public class WebStatisticsController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate prodFromDate,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate prodToDate,
         @RequestParam(defaultValue = "TOP10") String prodLimit,
+        @RequestParam(defaultValue = "QUARTER") String staffMode,
+        @RequestParam(required = false) Integer staffYear,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate staffFromDate,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate staffToDate,
+        @RequestParam(defaultValue = "TOP10") String staffLimit,
         @RequestParam(defaultValue = "5") int threshold,
         @RequestParam(defaultValue = "10") int top,
         Model model
@@ -234,8 +239,10 @@ public class WebStatisticsController {
             threshold,
             top
         );
+        model.addAttribute("lastYear", statistics.lastYearSummary());
         model.addAttribute("custData", statistics.customerSection(custMode, custYear, custFromDate, custToDate, custLimit));
         model.addAttribute("prodData", statistics.productSection(prodMode, prodYear, prodFromDate, prodToDate, categoryId, prodLimit));
+        model.addAttribute("staffData", statistics.staffSection(staffMode, staffYear, staffFromDate, staffToDate, staffLimit));
         return "manage/statistics";
     }
 

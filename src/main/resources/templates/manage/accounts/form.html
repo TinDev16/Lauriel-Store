@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},${title},'accounts')}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},${title},${editing ? 'accounts' : 'accounts/new'})}">
 <body><section class="account-page">
 <nav class="account-breadcrumb"><a th:href="@{/manage/accounts}">Quản lý tài khoản</a><i class="bi bi-chevron-right"></i><span th:text="${title}"></span></nav>
 <form class="account-form" method="post" th:action="${action}" th:object="${form}"

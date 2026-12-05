@@ -35,6 +35,24 @@ public class StatisticsService {
         this.clock = clock;
     }
 
+    public record LastYearSummary(
+        BigDecimal revenue,
+        BigDecimal expense,
+        LocalDate fromDate,
+        LocalDate toDate
+    ) {}
+
+    @Transactional(readOnly = true)
+    public LastYearSummary lastYearSummary() {
+        LocalDate today = LocalDate.now(clock);
+        LocalDate fromDate = today.minusYears(1);
+        LocalDateTime from = fromDate.atStartOfDay();
+        LocalDateTime until = today.plusDays(1).atStartOfDay();
+        BigDecimal revenue = repository.orders(from, until).revenue();
+        BigDecimal expense = repository.purchases(from, until).amount();
+        return new LastYearSummary(revenue, expense, fromDate, today);
+    }
+
     @Transactional(readOnly = true)
     public StatisticsReport report(
         String preset,
@@ -626,6 +644,25 @@ public class StatisticsService {
         BigDecimal totalSpent
     ) {}
 
+    public record StaffSectionData(
+        String mode,
+        int year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        boolean singlePeriod,
+        boolean monthMatrixMode,
+        int monthCount,
+        String label,
+        String limit,
+        List<StatisticsRepository.StaffQuarterMatrix> matrix,
+        StatisticsRepository.StaffQuarterTotals matrixTotals,
+        List<StatisticsRepository.StaffMonthMatrix> monthMatrix,
+        StatisticsRepository.StaffMonthTotals monthTotals,
+        List<StatisticsRepository.StaffPeriodSummary> periodRows,
+        long totalDeliveredOrders,
+        BigDecimal totalSpent
+    ) {}
+
     public record ProductSectionData(
         String mode,
         int year,
@@ -755,6 +792,32 @@ public class StatisticsService {
             .toList();
     }
 
+    private static List<StatisticsRepository.StaffMonthMatrix> sliceStaffMonths(
+        List<StatisticsRepository.StaffMonthMatrix> rows,
+        int monthCount
+    ) {
+        if (monthCount >= 12) return rows;
+        return rows.stream()
+            .map(r -> {
+                BigDecimal rev = BigDecimal.ZERO;
+                long ord = 0;
+                for (int i = 0; i < monthCount; i++) {
+                    rev = rev.add(r.monthRevenues()[i]);
+                    ord += r.monthOrders()[i];
+                }
+                return new StatisticsRepository.StaffMonthMatrix(
+                    r.staffId(), r.staffName(), r.username(), r.roleName(),
+                    r.monthRevenues(), r.monthOrders(), rev, ord
+                );
+            })
+            .filter(r -> r.totalOrders() > 0 || r.totalRevenue().compareTo(BigDecimal.ZERO) > 0)
+            .sorted((a, b) -> {
+                int cmp = b.totalRevenue().compareTo(a.totalRevenue());
+                return cmp != 0 ? cmp : Long.compare(a.staffId(), b.staffId());
+            })
+            .toList();
+    }
+
     private static List<StatisticsRepository.ProductMonthMatrix> sliceProductMonths(
         List<StatisticsRepository.ProductMonthMatrix> rows,
         int monthCount
@@ -822,6 +885,52 @@ public class StatisticsService {
             .map(StatisticsReport.CustomerSpendingSummary::totalSpent)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new CustomerSectionData(
+            p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, 12, p.label(), normLimit,
+            List.of(), null, List.of(), null, rows, totalOrders, totalSpent
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public StaffSectionData staffSection(
+        String mode,
+        Integer year,
+        LocalDate fromDate,
+        LocalDate toDate,
+        String limit
+    ) {
+        String normLimit = normalizeSectionLimit(limit);
+        SectionPeriod p = resolveSectionPeriod(mode, year, fromDate, toDate);
+        if (!p.singlePeriod()) {
+            if (p.monthMatrixMode()) {
+                var sliced = sliceStaffMonths(repository.staffMonthMatrix(p.year()), p.monthCount());
+                var mMatrix = limitRows(sliced, normLimit);
+                var mTotals = repository.calculateStaffMonthTotals(mMatrix);
+                return new StaffSectionData(
+                    p.mode(), p.year(), p.fromDate(), p.toDate(), false, true, p.monthCount(), p.label(), normLimit,
+                    List.of(), null, mMatrix, mTotals, List.of(), 0L, BigDecimal.ZERO
+                );
+            }
+            var matrix = limitRows(repository.staffQuarterMatrix(p.year()), normLimit);
+            var totals = repository.calculateStaffQuarterTotals(matrix);
+            return new StaffSectionData(
+                p.mode(), p.year(), p.fromDate(), p.toDate(), false, false, 12, p.label(), normLimit,
+                matrix, totals, List.of(), null, List.of(), 0L, BigDecimal.ZERO
+            );
+        }
+        int fetchLimit = "ALL".equals(normLimit) ? 1000 : ("TOP5".equals(normLimit) ? 50 : 100);
+        var rows = limitRows(
+            repository.staffPeriodSummaries(
+                p.fromDate().atStartOfDay(),
+                p.toDate().plusDays(1).atStartOfDay(),
+                fetchLimit
+            ),
+            normLimit
+        );
+        long totalOrders = rows.stream().mapToLong(StatisticsRepository.StaffPeriodSummary::deliveredOrders).sum();
+        BigDecimal totalSpent = rows.stream()
+            .map(StatisticsRepository.StaffPeriodSummary::totalSpent)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new StaffSectionData(
             p.mode(), p.year(), p.fromDate(), p.toDate(), true, false, 12, p.label(), normLimit,
             List.of(), null, List.of(), null, rows, totalOrders, totalSpent
         );

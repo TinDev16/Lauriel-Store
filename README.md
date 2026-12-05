@@ -22,7 +22,7 @@ Nếu schema chưa tồn tại, có thể import thủ công bằng MySQL Workbe
 2. Chọn **Server → Data Import → Import from Self-Contained File** và chọn dump.
 3. Chọn đúng schema đích `lauriel` trước khi import.
 
-Dump chứa `DROP TABLE`, `GTID_PURGED` và `SQL_LOG_BIN`. Chỉ import vào schema
+Dump chứa `DROP TABLE`. Chỉ import vào schema
 đã xác định phù hợp; các statement GTID/binlog có thể yêu cầu quyền bổ sung.
 Giữ dump gốc; nếu cần điều chỉnh cách import, dùng bản sao đã kiểm tra.
 
@@ -47,6 +47,23 @@ SOURCE database/migrations/V12__add_order_shipping_province.sql;
 Đơn cũ có tỉnh/thành là `NULL`. Web và Android ghi nhận tỉnh/thành cho đơn mới.
 Bộ lọc ở trang Đơn hàng hỗ trợ ghép điều kiện theo thứ tự từ trên xuống và dùng
 cùng bộ lọc khi phân trang hoặc xuất Excel.
+
+## Toàn vẹn đơn hàng và tồn kho
+
+Với cơ sở dữ liệu đã có V12, sao lưu rồi chạy `SOURCE database/migrations/V13__harden_order_inventory_integrity.sql;`.
+V13 bổ sung khóa ngoại danh mục và chứng từ kho, ràng buộc công thức thành tiền,
+cùng hai view để kiểm tra số tồn và tổng chứng từ:
+
+```sql
+SELECT * FROM inventory_stock_reconciliation WHERE difference <> 0;
+SELECT * FROM order_receipt_total_discrepancies;
+```
+
+`stock_reconciliation_offset` ghi lại chênh lệch lịch sử tại thời điểm chuyển đổi;
+số tồn đang bán được giữ nguyên. Tỉnh/thành của đơn cũ chỉ được bổ sung khi
+thành phần cuối địa chỉ khớp danh mục. Khi đặt trạng thái **Đã trả hàng**, chỉ
+xác nhận sau khi đã nhận lại hàng có thể nhập kho. Đơn có lịch sử xuất kho
+thiếu cần đối soát trước khi có thể hoàn tồn.
 
 ## Migration Product Category
 

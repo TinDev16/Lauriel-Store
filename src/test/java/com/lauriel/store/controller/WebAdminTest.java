@@ -1769,12 +1769,15 @@ class WebAdminTest {
         tx.executeWithoutResult(transaction -> {
             var first = orders.findById(hanoi).orElseThrow();
             assertThat(first.getShippingProvince()).isEqualTo("Hà Nội");
+            first.setShippingFee(new BigDecimal("600000").subtract(first.getTotalAmount()));
             first.setFinalAmount(new BigDecimal("600000"));
             var second = orders.findById(hoChiMinh).orElseThrow();
             assertThat(second.getShippingProvince()).isEqualTo("TP. Hồ Chí Minh");
+            second.setShippingFee(new BigDecimal("700000").subtract(second.getTotalAmount()));
             second.setFinalAmount(new BigDecimal("700000"));
             var third = orders.findById(otherProvince).orElseThrow();
             third.setShippingAddress("Địa chỉ có chữ Hà Nội");
+            third.setShippingFee(new BigDecimal("800000").subtract(third.getTotalAmount()));
             third.setFinalAmount(new BigDecimal("800000"));
         });
 

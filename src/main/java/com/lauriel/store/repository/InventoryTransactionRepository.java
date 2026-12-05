@@ -18,6 +18,12 @@ public interface InventoryTransactionRepository
         InventoryTransactionType type
     );
 
+    boolean existsByReferenceTypeAndReferenceIdAndTransactionType(
+        String referenceType,
+        Long referenceId,
+        InventoryTransactionType type
+    );
+
     @Override
     @EntityGraph(attributePaths = { "productVariant.product", "productVariant.size", "productVariant.color", "user" })
     Page<InventoryTransaction> findAll(

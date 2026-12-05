@@ -934,6 +934,22 @@ class OrderCheckoutApiTest {
         assertThat(history.count()).isEqualTo(1);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "SHIPPING", "DELIVERED" })
+    void returnedOrdersRestoreStockExactlyOnce(String previousStatus) throws Exception {
+        Long id = buy("A", item(first, 2));
+        changeStatus(id, previousStatus, "STAFF").andExpect(status().isOk());
+        assertThat(quantity(first)).isEqualTo(3);
+
+        changeStatus(id, "RETURNED", "STAFF")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RETURNED"));
+        changeStatus(id, "RETURNED", "STAFF").andExpect(status().isConflict());
+
+        assertThat(quantity(first)).isEqualTo(5);
+        assertThat(movements(InventoryTransactionType.RETURN)).isEqualTo(1);
+    }
+
     @Test
     void shippingCannotBeCancelledByEitherRole() throws Exception {
         Long id = buy("A", item(first, 1));

@@ -22,6 +22,11 @@ import org.springframework.core.type.filter.AnnotationTypeFilter;
 
 class SchemaMappingTest {
 
+    private static final Map<String, Set<String>> SQL_MANAGED_COLUMNS = Map.of(
+        "inventory_transactions", Set.of("reference_order_id", "reference_receipt_id"),
+        "product_variants", Set.of("stock_reconciliation_offset")
+    );
+
     @Test
     void mappingsMatchAllTablesColumnsKeysAndEnumsInOriginalDump()
         throws Exception {
@@ -59,6 +64,7 @@ class SchemaMappingTest {
                     mappedTables.add(table.getName());
                     String definition = tableDefinitions.get(table.getName());
                     assertThat(definition).as(table.getName()).isNotNull();
+                    Set<String> sqlManagedColumns = SQL_MANAGED_COLUMNS.getOrDefault(table.getName(), Set.of());
                     Set<String> sqlColumns = new TreeSet<>();
                     var columns = Pattern.compile(
                         "(?m)^  `(\\w+)` ([^\\r\\n]+)"
@@ -66,6 +72,7 @@ class SchemaMappingTest {
                     while (columns.find()) {
                         String columnName = columns.group(1);
                         String declaration = columns.group(2);
+                        if (sqlManagedColumns.contains(columnName)) continue;
                         sqlColumns.add(columnName);
                         var column = table
                             .getColumns()
@@ -160,6 +167,7 @@ class SchemaMappingTest {
                         "FOREIGN KEY \\(`(\\w+)`\\) REFERENCES `(\\w+)`"
                     ).matcher(definition);
                     while (references.find()) {
+                        if (sqlManagedColumns.contains(references.group(1))) continue;
                         foreignKeys.add(
                             references.group(1) + "->" + references.group(2)
                         );

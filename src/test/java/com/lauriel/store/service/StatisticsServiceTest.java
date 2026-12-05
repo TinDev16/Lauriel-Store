@@ -132,19 +132,19 @@ class StatisticsServiceTest {
             at(today.plusDays(10))
         );
         jdbc.update(
-            "INSERT INTO orders(order_id,customer_id,voucher_id,total_amount,discount_amount,final_amount,status,shipping_address,sales_channel,created_at) VALUES(101,101,101,100,10,90,'DELIVERED','A','WEB',?)",
+            "INSERT INTO orders(order_id,customer_id,voucher_id,total_amount,discount_amount,final_amount,shipping_fee,status,shipping_address,sales_channel,created_at) VALUES(101,101,101,100,10,90,0,'DELIVERED','A','WEB',?)",
             at(yesterday)
         );
         jdbc.update(
-            "INSERT INTO orders(order_id,customer_id,voucher_id,total_amount,discount_amount,final_amount,status,shipping_address,sales_channel,created_at) VALUES(102,102,101,220,20,200,'CANCELLED','B','MOBILE',?)",
+            "INSERT INTO orders(order_id,customer_id,voucher_id,total_amount,discount_amount,final_amount,shipping_fee,status,shipping_address,sales_channel,created_at) VALUES(102,102,101,220,20,200,0,'CANCELLED','B','MOBILE',?)",
             at(yesterday)
         );
         jdbc.update(
-            "INSERT INTO orders(order_id,customer_id,total_amount,discount_amount,final_amount,status,shipping_address,sales_channel,created_at) VALUES(103,102,50,0,50,'PENDING','B','MOBILE',?)",
+            "INSERT INTO orders(order_id,customer_id,total_amount,discount_amount,final_amount,shipping_fee,status,shipping_address,sales_channel,created_at) VALUES(103,102,50,0,50,0,'PENDING','B','MOBILE',?)",
             at(today)
         );
         jdbc.update(
-            "INSERT INTO orders(order_id,customer_id,total_amount,discount_amount,final_amount,status,shipping_address,sales_channel,created_at) VALUES(104,101,60,0,60,'DELIVERED','A','WEB',?)",
+            "INSERT INTO orders(order_id,customer_id,total_amount,discount_amount,final_amount,shipping_fee,status,shipping_address,sales_channel,created_at) VALUES(104,101,60,0,60,0,'DELIVERED','A','WEB',?)",
             at(today)
         );
         jdbc.update(
@@ -238,7 +238,7 @@ class StatisticsServiceTest {
         seed();
         jdbc.update(
             "UPDATE orders SET order_promotion_name='Ưu đãi tháng', " +
-                "order_promotion_percent=5, order_promotion_discount=7 WHERE order_id=101"
+                "order_promotion_percent=5, order_promotion_discount=7, final_amount=83 WHERE order_id=101"
         );
         var result = report();
         assertThat(result.topProducts().get(0).productName()).isEqualTo("Ao");
@@ -250,7 +250,7 @@ class StatisticsServiceTest {
         assertThat(result.topCustomers().get(0).orderCount()).isEqualTo(2);
         assertThat(
             result.topCustomers().get(0).totalSpent()
-        ).isEqualByComparingTo("150");
+        ).isEqualByComparingTo("143");
         assertThat(result.inventory().totalQuantity()).isEqualTo(23);
         assertThat(result.inventory().activeVariants()).isEqualTo(2);
         assertThat(result.inventory().lowStock()).isEqualTo(1);
@@ -300,9 +300,9 @@ class StatisticsServiceTest {
                 assertThat(channel.buyers()).isEqualTo(1);
                 assertThat(channel.orders()).isEqualTo(2);
                 assertThat(channel.delivered()).isEqualTo(2);
-                assertThat(channel.revenue()).isEqualByComparingTo("150");
+                assertThat(channel.revenue()).isEqualByComparingTo("143");
                 assertThat(channel.averageOrderValue()).isEqualByComparingTo(
-                    "75"
+                    "71.50"
                 );
             });
         assertThat(result.channelPerformance())

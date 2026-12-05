@@ -398,19 +398,35 @@ public class OrderService {
             return cancelLocked(order, actorId, false);
         }
         OrderStatePolicy.requireForwardTransition(order.getStatus(), target);
-        if (target == OrderStatus.CONFIRMED || order.getConfirmedBy() == null) {
+        boolean recordConfirmation = target == OrderStatus.CONFIRMED || order.getConfirmedBy() == null;
+        if (recordConfirmation || target == OrderStatus.RETURNED) {
             var actor = users
                 .findById(actorId)
                 .orElseThrow(() ->
                     new ResourceNotFoundException("Không tìm thấy người dùng")
                 );
-            order.setConfirmedBy(actor);
-            order.setConfirmedByName(resolveDisplayName(actor));
-            order.setConfirmedAt(LocalDateTime.now());
+            if (target == OrderStatus.RETURNED) {
+                restoreOrderStock(id, actor);
+            }
+            if (recordConfirmation) {
+                order.setConfirmedBy(actor);
+                order.setConfirmedByName(resolveDisplayName(actor));
+                order.setConfirmedAt(LocalDateTime.now());
+            }
         }
         order.setStatus(target);
         orders.saveAndFlush(order);
         return response(order);
+    }
+
+    private void restoreOrderStock(Long orderId, com.lauriel.store.entity.User actor) {
+        var items = details.findItemsForCancellation(orderId);
+        if (items.isEmpty()) {
+            throw new ResourceConflictException(
+                "Đơn hàng không có dòng hàng để hoàn lại tồn kho"
+            );
+        }
+        inventory.restoreForOrder(orderId, items, actor);
     }
 
     private String resolveDisplayName(com.lauriel.store.entity.User actor) {
@@ -426,18 +442,12 @@ public class OrderService {
         boolean customerAction
     ) {
         OrderStatePolicy.requireCancellable(order.getStatus(), customerAction);
-        var items = details.findItemsForCancellation(order.getOrderId());
-        if (items.isEmpty()) {
-            throw new ResourceConflictException(
-                "Đơn hàng không có dòng hàng để hoàn lại số lượng"
-            );
-        }
         var actor = users
             .findById(actorId)
             .orElseThrow(() ->
                 new ResourceNotFoundException("Không tìm thấy người dùng")
             );
-        inventory.restoreForCancellation(order.getOrderId(), items, actor);
+        restoreOrderStock(order.getOrderId(), actor);
         vouchers.restore(
             order.getVoucher() == null
                 ? null

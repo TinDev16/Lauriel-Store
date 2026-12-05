@@ -426,12 +426,17 @@ public class InventoryService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void restoreForCancellation(
+    public void restoreForOrder(
         Long orderId,
         List<OrderDetail> details,
         User performedBy
     ) {
         requireRecordedSale(orderId, details);
+        if (transactions.existsByReferenceTypeAndReferenceIdAndTransactionType(
+            "ORDER", orderId, InventoryTransactionType.RETURN
+        )) {
+            throw new ResourceConflictException("Đơn hàng đã được hoàn tồn kho");
+        }
         var ordered = details
             .stream()
             .sorted(Comparator.comparing(d -> d.getId().getVariantId()))

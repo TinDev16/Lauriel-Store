@@ -66,7 +66,13 @@
 <span class="fw-semibold" th:text="${variant.quantity}"></span>
 <span class="text-muted small"> sản phẩm</span>
 </td>
-<td th:text="${@view.label(variant.status)}"></td>
+<td>
+    <span th:text="${@view.label(variant.status)}"></span>
+    <small class="d-block text-muted"
+           th:if="${variant.status.name() == 'ACTIVE' and product.status.name() != 'ACTIVE'}">
+        Tạm ngừng bán vì sản phẩm ngừng hoạt động
+    </small>
+</td>
 <td class="text-end">
 <a class="btn btn-outline-primary btn-sm"
    th:href="@{/manage/products/{productId}/variants/{id}/edit(productId=${product.productId},id=${variant.variantId})}">

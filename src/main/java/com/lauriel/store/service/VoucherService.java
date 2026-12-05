@@ -227,11 +227,7 @@ public class VoucherService {
         if (
             found
                 .stream()
-                .anyMatch(
-                    v ->
-                        v.getStatus() != ActiveStatus.ACTIVE ||
-                        v.getProduct().getStatus() != ActiveStatus.ACTIVE
-                )
+                .anyMatch(v -> !v.isSellable())
         ) {
             throw new BadRequestException("Sản phẩm không còn hoạt động");
         }

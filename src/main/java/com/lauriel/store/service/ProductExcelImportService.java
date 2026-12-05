@@ -24,9 +24,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -42,6 +44,7 @@ public class ProductExcelImportService {
     private final CategoryRepository categoryRepository;
     private final SizeRepository sizeRepository;
     private final ColorRepository colorRepository;
+    private final TransactionTemplate writes;
 
     public ProductExcelImportService(
         ProductService productService,
@@ -49,7 +52,8 @@ public class ProductExcelImportService {
         ProductVariantRepository productVariantRepository,
         CategoryRepository categoryRepository,
         SizeRepository sizeRepository,
-        ColorRepository colorRepository
+        ColorRepository colorRepository,
+        PlatformTransactionManager transactionManager
     ) {
         this.productService = productService;
         this.productVariantService = productVariantService;
@@ -57,6 +61,7 @@ public class ProductExcelImportService {
         this.categoryRepository = categoryRepository;
         this.sizeRepository = sizeRepository;
         this.colorRepository = colorRepository;
+        this.writes = new TransactionTemplate(transactionManager);
     }
 
     public void generateTemplate(OutputStream outputStream) throws IOException {
@@ -69,7 +74,6 @@ public class ProductExcelImportService {
             Row prodHeader = prodSheet.createRow(0);
             prodHeader.setHeightInPoints(26);
             String[] prodHeaders = {
-                "product_key",
                 "product_name",
                 "category",
                 "description",
@@ -99,10 +103,13 @@ public class ProductExcelImportService {
                 .findFirst()
                 .orElse(sampleCat1);
 
+            String sampleProduct1 = "Áo sơ mi ví dụ";
+            String sampleProduct2 = "Quần tây ví dụ";
+
             // Sample rows for Products
             Object[][] prodSamples = {
-                { "SP01", "Áo sơ mi Oxford Lauriel", sampleCat1, "Chất liệu cotton cao cấp, thoáng mát", 350000.0, "ACTIVE" },
-                { "SP02", "Quần tây âu Slimfit", sampleCat2, "Form dáng chuẩn, co giãn nhẹ", 450000.0, "ACTIVE" }
+                { sampleProduct1, sampleCat1, "Chất liệu cotton cao cấp, thoáng mát", 350000.0, "ACTIVE" },
+                { sampleProduct2, sampleCat2, "Form dáng chuẩn, co giãn nhẹ", 450000.0, "ACTIVE" }
             };
             for (int r = 0; r < prodSamples.length; r++) {
                 Row row = prodSheet.createRow(r + 1);
@@ -110,13 +117,27 @@ public class ProductExcelImportService {
                 row.createCell(0).setCellValue((String) prodSamples[r][0]);
                 row.createCell(1).setCellValue((String) prodSamples[r][1]);
                 row.createCell(2).setCellValue((String) prodSamples[r][2]);
-                row.createCell(3).setCellValue((String) prodSamples[r][3]);
-                Cell priceCell = row.createCell(4);
-                priceCell.setCellValue((Double) prodSamples[r][4]);
+                Cell priceCell = row.createCell(3);
+                priceCell.setCellValue((Double) prodSamples[r][3]);
                 priceCell.setCellStyle(styles.currency);
-                row.createCell(5).setCellValue((String) prodSamples[r][5]);
+                row.createCell(4).setCellValue((String) prodSamples[r][4]);
             }
             prodSheet.createFreezePane(0, 1);
+            var nameValidationHelper = prodSheet.getDataValidationHelper();
+            int lastProductRow = MAX_PRODUCTS + 1;
+            var uniqueName = nameValidationHelper.createCustomConstraint(
+                "OR(TRIM(A2)=\"\",SUMPRODUCT(--(TRIM($A$2:$A$" + lastProductRow
+                    + ")=TRIM(A2)))<=1)"
+            );
+            var nameValidation = nameValidationHelper.createValidation(
+                uniqueName, new CellRangeAddressList(1, MAX_PRODUCTS, 0, 0)
+            );
+            nameValidation.setEmptyCellAllowed(true);
+            nameValidation.setErrorStyle(DataValidation.ErrorStyle.STOP);
+            nameValidation.createErrorBox("Trùng tên sản phẩm",
+                "Tên này đã có trong sheet Products. Vui lòng nhập tên khác.");
+            nameValidation.setShowErrorBox(true);
+            prodSheet.addValidationData(nameValidation);
             prodSheet.setAutoFilter(new CellRangeAddress(0, prodSamples.length, 0, prodHeaders.length - 1));
             for (int i = 0; i < prodHeaders.length; i++) {
                 prodSheet.autoSizeColumn(i);
@@ -129,8 +150,7 @@ public class ProductExcelImportService {
             Row varHeader = varSheet.createRow(0);
             varHeader.setHeightInPoints(26);
             String[] varHeaders = {
-                "product_key",
-                "sku",
+                "Tên sản phẩm",
                 "size",
                 "color",
                 "variant_price",
@@ -144,17 +164,17 @@ public class ProductExcelImportService {
 
             String s1 = allSizes.size() > 0 ? allSizes.get(0).getSizeName() : "S";
             String s2 = allSizes.size() > 1 ? allSizes.get(1).getSizeName() : "M";
-            String s3 = allSizes.size() > 2 ? allSizes.get(2).getSizeName() : "L";
+            String s3 = allSizes.size() > 2 ? allSizes.get(2).getSizeName() : s1;
             String c1 = allColors.size() > 0 ? allColors.get(0).getColorName() : "Trắng";
             String c2 = allColors.size() > 1 ? allColors.get(1).getColorName() : "Đen";
 
             // Sample rows for Variants
             Object[][] varSamples = {
-                { "SP01", "SP01-" + s1 + "-" + c1, s1, c1, 350000.0, "ACTIVE" },
-                { "SP01", "SP01-" + s2 + "-" + c1, s2, c1, 350000.0, "ACTIVE" },
-                { "SP01", "SP01-" + s3 + "-" + c2, s3, c2, 350000.0, "ACTIVE" },
-                { "SP02", "SP02-" + s1 + "-" + c2, s1, c2, 450000.0, "ACTIVE" },
-                { "SP02", "SP02-" + s2 + "-" + c2, s2, c2, 450000.0, "ACTIVE" }
+                { sampleProduct1, s1, c1, 350000.0, "ACTIVE" },
+                { sampleProduct1, s2, c1, 350000.0, "ACTIVE" },
+                { sampleProduct1, s3, c2, 350000.0, "ACTIVE" },
+                { sampleProduct2, s1, c2, 450000.0, "ACTIVE" },
+                { sampleProduct2, s2, c2, 450000.0, "ACTIVE" }
             };
             for (int r = 0; r < varSamples.length; r++) {
                 Row row = varSheet.createRow(r + 1);
@@ -162,11 +182,10 @@ public class ProductExcelImportService {
                 row.createCell(0).setCellValue((String) varSamples[r][0]);
                 row.createCell(1).setCellValue((String) varSamples[r][1]);
                 row.createCell(2).setCellValue((String) varSamples[r][2]);
-                row.createCell(3).setCellValue((String) varSamples[r][3]);
-                Cell priceCell = row.createCell(4);
-                priceCell.setCellValue((Double) varSamples[r][4]);
+                Cell priceCell = row.createCell(3);
+                priceCell.setCellValue((Double) varSamples[r][3]);
                 priceCell.setCellStyle(styles.currency);
-                row.createCell(5).setCellValue((String) varSamples[r][5]);
+                row.createCell(4).setCellValue((String) varSamples[r][4]);
             }
             varSheet.createFreezePane(0, 1);
             varSheet.setAutoFilter(new CellRangeAddress(0, varSamples.length, 0, varHeaders.length - 1));
@@ -275,12 +294,16 @@ public class ProductExcelImportService {
             Map<String, Integer> prodHeaderMap = mapHeaders(prodSheet.getRow(0));
             Map<String, Integer> varHeaderMap = mapHeaders(varSheet.getRow(0));
 
-            validateRequiredHeaders("Products", prodHeaderMap, List.of("product_key", "product_name", "description", "base_price", "status"), errors);
+            boolean legacy = prodHeaderMap.containsKey("product_key") && !varHeaderMap.containsKey("product_name");
+            String variantProductColumn = legacy ? "product_key" : "product_name";
+
+            validateRequiredHeaders("Products", prodHeaderMap, List.of("product_name", "description", "base_price", "status"), errors);
             if (!prodHeaderMap.containsKey("category") && !prodHeaderMap.containsKey("category_id")) {
                 errors.add(new ImportRowError("Products", 1, "category", "", "Sheet 'Products' thiếu cột bắt buộc: 'category' (hoặc 'category_id')."));
             }
 
-            validateRequiredHeaders("Variants", varHeaderMap, List.of("product_key", "sku", "variant_price", "status"), errors);
+            validateRequiredHeaders("Variants", varHeaderMap, List.of(variantProductColumn, "variant_price", "status"), errors);
+            if (legacy) validateRequiredHeaders("Variants", varHeaderMap, List.of("sku"), errors);
             if (!varHeaderMap.containsKey("size") && !varHeaderMap.containsKey("size_id")) {
                 errors.add(new ImportRowError("Variants", 1, "size", "", "Sheet 'Variants' thiếu cột bắt buộc: 'size' (hoặc 'size_id')."));
             }
@@ -327,6 +350,7 @@ public class ProductExcelImportService {
             // Parse & Validate Products Sheet
             List<ParsedProduct> parsedProducts = new ArrayList<>();
             Set<String> seenProductKeys = new HashSet<>();
+            Set<String> seenProductNames = new HashSet<>();
             int totalProdRows = 0;
             int invalidProdRows = 0;
 
@@ -343,20 +367,33 @@ public class ProductExcelImportService {
                 int prevErrorCount = errors.size();
                 int rowNum = r + 1;
 
-                String productKey = getCellString(row, prodHeaderMap.get("product_key"));
-                if (productKey.isBlank()) {
-                    errors.add(new ImportRowError("Products", rowNum, "product_key", productKey, "product_key không được để trống."));
-                } else if (productKey.length() > 50) {
-                    errors.add(new ImportRowError("Products", rowNum, "product_key", productKey, "product_key vượt quá 50 ký tự."));
-                } else if (!seenProductKeys.add(productKey)) {
-                    errors.add(new ImportRowError("Products", rowNum, "product_key", productKey, "product_key '" + productKey + "' bị trùng lặp trong file."));
-                }
-
                 String productName = getCellString(row, prodHeaderMap.get("product_name"));
                 if (productName.isBlank()) {
                     errors.add(new ImportRowError("Products", rowNum, "product_name", productName, "product_name không được để trống."));
                 } else if (productName.length() > 200) {
                     errors.add(new ImportRowError("Products", rowNum, "product_name", productName, "product_name vượt quá 200 ký tự."));
+                }
+
+                String nameKey = normalizeProductName(productName);
+                if (!productName.isBlank() && productName.length() <= 200) {
+                    if (!seenProductNames.add(nameKey)) {
+                        errors.add(new ImportRowError("Products", rowNum, "product_name", productName,
+                            "Tên sản phẩm bị trùng trong file."));
+                    }
+                }
+
+                String productKey = nameKey;
+                if (legacy) {
+                    productKey = getCellString(row, prodHeaderMap.get("product_key"));
+                    if (productKey.isBlank()) {
+                        errors.add(new ImportRowError("Products", rowNum, "product_key", productKey, "product_key không được để trống."));
+                    } else if (productKey.length() > 50) {
+                        errors.add(new ImportRowError("Products", rowNum, "product_key", productKey, "product_key vượt quá 50 ký tự."));
+                    } else if (!seenProductKeys.add(productKey)) {
+                        errors.add(new ImportRowError("Products", rowNum, "product_key", productKey, "product_key '" + productKey + "' bị trùng lặp trong file."));
+                    }
+                } else if (!nameKey.isBlank()) {
+                    seenProductKeys.add(nameKey);
                 }
 
                 String catStr = getCellString(row, catCol);
@@ -449,22 +486,31 @@ public class ProductExcelImportService {
                 int prevErrorCount = errors.size();
                 int rowNum = r + 1;
 
-                String prodKey = getCellString(row, varHeaderMap.get("product_key"));
+                String productReference = getCellString(row, varHeaderMap.get(variantProductColumn));
+                String prodKey = legacy ? productReference : normalizeProductName(productReference);
+                String referenceLabel = legacy ? "product_key" : "Tên sản phẩm";
                 if (prodKey.isBlank()) {
-                    errors.add(new ImportRowError("Variants", rowNum, "product_key", prodKey, "product_key không được để trống."));
+                    errors.add(new ImportRowError("Variants", rowNum, variantProductColumn, productReference,
+                        referenceLabel + " không được để trống."));
                 } else if (!seenProductKeys.contains(prodKey)) {
-                    errors.add(new ImportRowError("Variants", rowNum, "product_key", prodKey, "product_key '" + prodKey + "' không tồn tại trong sheet Products."));
+                    errors.add(new ImportRowError("Variants", rowNum, variantProductColumn, productReference,
+                        referenceLabel + " '" + productReference + "' không tồn tại trong sheet Products."));
                 }
 
-                String sku = getCellString(row, varHeaderMap.get("sku"));
-                if (sku.isBlank()) {
-                    errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "sku không được để trống."));
-                } else if (sku.length() > 100) {
-                    errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "sku vượt quá 100 ký tự."));
-                } else if (!seenSkus.add(sku.toLowerCase())) {
-                    errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "SKU '" + sku + "' bị trùng lặp trong file."));
-                } else if (productVariantRepository.existsBySkuIgnoreCase(sku)) {
-                    errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "SKU '" + sku + "' đã tồn tại trong hệ thống."));
+                String sku = null;
+                if (legacy) {
+                    sku = getCellString(row, varHeaderMap.get("sku"));
+                    if (sku.isBlank()) {
+                        errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "sku không được để trống."));
+                    } else if (sku.length() > 100) {
+                        errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "sku vượt quá 100 ký tự."));
+                    } else if (!seenSkus.add(sku.toLowerCase())) {
+                        errors.add(new ImportRowError("Variants", rowNum, "sku", sku, "SKU '" + sku + "' bị trùng lặp trong file."));
+                    } else if (productVariantRepository.existsBySkuIgnoreCase(sku)) {
+                        errors.add(new ImportRowError("Variants", rowNum, "sku", sku,
+                            "SKU '" + sku + "' đã tồn tại trong hệ thống. Dùng SKU mới cho biến thể mới. "
+                                + "Nếu muốn bán lại hàng cũ, hãy kích hoạt sản phẩm và biến thể hiện có."));
+                    }
                 }
 
                 String sizeStr = getCellString(row, sizeCol);
@@ -572,7 +618,7 @@ public class ProductExcelImportService {
             }
 
             // Phase 2: Execute transactional insertion
-            return executeImport(parsedProducts, parsedVariants);
+            return writes.execute(status -> executeImport(parsedProducts, parsedVariants));
 
         } catch (Exception e) {
             List<ImportRowError> errs = List.of(
@@ -582,8 +628,7 @@ public class ProductExcelImportService {
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    protected ProductImportResult executeImport(List<ParsedProduct> products, List<ParsedVariant> variants) {
+    private ProductImportResult executeImport(List<ParsedProduct> products, List<ParsedVariant> variants) {
         Map<String, Long> productKeyToId = new LinkedHashMap<>();
 
         // 1. Create Products
@@ -697,6 +742,10 @@ public class ProductExcelImportService {
         }
     }
 
+    private static String normalizeProductName(String productName) {
+        return productName.strip().toLowerCase(Locale.ROOT);
+    }
+
     private Map<String, Integer> mapHeaders(Row headerRow) {
         Map<String, Integer> map = new HashMap<>();
         if (headerRow == null) return map;
@@ -704,6 +753,7 @@ public class ProductExcelImportService {
             Cell cell = headerRow.getCell(i);
             if (cell != null) {
                 String val = getCellString(headerRow, i).toLowerCase().replace(" ", "_");
+                if ("tên_sản_phẩm".equals(val)) val = "product_name";
                 if (!val.isBlank()) {
                     map.put(val, i);
                 }

@@ -2,7 +2,6 @@ package com.lauriel.store.service;
 
 import com.lauriel.store.dto.response.*;
 import com.lauriel.store.entity.*;
-import com.lauriel.store.entity.enums.ActiveStatus;
 import com.lauriel.store.entity.enums.InventoryTransactionType;
 import com.lauriel.store.exception.*;
 import com.lauriel.store.mapper.InventoryMapper;
@@ -374,10 +373,7 @@ public class InventoryService {
                         "KhÃ´ng tÃ¬m tháº¥y biáº¿n thá»ƒ"
                     )
                 );
-            if (
-                variant.getStatus() != ActiveStatus.ACTIVE ||
-                variant.getProduct().getStatus() != ActiveStatus.ACTIVE
-            ) {
+            if (!variant.isSellable()) {
                 throw new ResourceConflictException(
                     "Sáº£n pháº©m khÃ´ng cÃ²n hoáº¡t Ä‘á»™ng"
                 );

@@ -50,4 +50,8 @@ public class ProductVariant {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ActiveStatus status = ActiveStatus.ACTIVE;
+
+    public boolean isSellable() {
+        return status == ActiveStatus.ACTIVE && product.getStatus() == ActiveStatus.ACTIVE;
+    }
 }

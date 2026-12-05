@@ -688,7 +688,7 @@ class OrderCheckoutApiTest {
     }
 
     @Test
-    void inactiveVariantOrProductCannotBeCheckedOut() throws Exception {
+    void reactivatingProductOnlyRestoresSalesForActiveVariants() throws Exception {
         tx.executeWithoutResult(status ->
             variants
                 .findByIdForUpdate(first.getVariantId())
@@ -708,6 +708,14 @@ class OrderCheckoutApiTest {
             status().isConflict()
         );
         noCheckoutWrites();
+        tx.executeWithoutResult(status ->
+            products
+                .findById(second.getProduct().getProductId())
+                .orElseThrow()
+                .setStatus(ActiveStatus.ACTIVE)
+        );
+        checkout(json(request(item(first, 1))), "A").andExpect(status().isConflict());
+        assertThat(buy("A", item(second, 1))).isNotNull();
     }
 
     @Test

@@ -52,9 +52,10 @@ public class StoreCartService {
         }
         var activeVariants = variants.findByProduct_ProductIdAndStatusOrderByVariantIdAsc(
             productId,
-            com.lauriel.store.entity.enums.ActiveStatus.ACTIVE
+            ActiveStatus.ACTIVE
         );
         return activeVariants.stream()
+            .filter(ProductVariant::isSellable)
             .filter(v -> v.getQuantity() != null && v.getQuantity() > 0)
             .map(ProductVariant::getVariantId)
             .findFirst()
@@ -223,11 +224,7 @@ public class StoreCartService {
         BigDecimal subtotal = BigDecimal.ZERO;
         for (var entry : state.entrySet()) {
             ProductVariant variant = indexed.get(entry.getKey());
-            if (
-                variant == null ||
-                variant.getStatus() != ActiveStatus.ACTIVE ||
-                variant.getProduct().getStatus() != ActiveStatus.ACTIVE
-            ) continue;
+            if (variant == null || !variant.isSellable()) continue;
             int quantity = entry.getValue();
             var price = prices.get(variant.getVariantId());
             BigDecimal line = pricing.lineTotal(
@@ -285,10 +282,7 @@ public class StoreCartService {
                     "Không tìm thấy thuộc tính sản phẩm."
                 )
             );
-        if (
-            variant.getStatus() != ActiveStatus.ACTIVE ||
-            variant.getProduct().getStatus() != ActiveStatus.ACTIVE
-        ) {
+        if (!variant.isSellable()) {
             throw new BadRequestException("Sản phẩm không còn hoạt động.");
         }
         return variant;

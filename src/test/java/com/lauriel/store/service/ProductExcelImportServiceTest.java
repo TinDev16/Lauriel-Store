@@ -59,7 +59,8 @@ class ProductExcelImportServiceTest {
             productVariantRepository,
             categoryRepository,
             sizeRepository,
-            colorRepository
+            colorRepository,
+            mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
 
         // Standard mock reference data
@@ -140,18 +141,65 @@ class ProductExcelImportServiceTest {
 
             Sheet pSheet = wb.getSheet("Products");
             Row pHead = pSheet.getRow(0);
-            assertThat(pHead.getCell(0).getStringCellValue()).isEqualTo("product_key");
-            assertThat(pHead.getCell(1).getStringCellValue()).isEqualTo("product_name");
-            assertThat(pHead.getCell(2).getStringCellValue()).isEqualTo("category");
-            assertThat(pHead.getCell(4).getStringCellValue()).isEqualTo("base_price");
+            assertThat(pHead.getLastCellNum()).isEqualTo((short) 5);
+            assertThat(pHead.getCell(0).getStringCellValue()).isEqualTo("product_name");
+            assertThat(pHead.getCell(1).getStringCellValue()).isEqualTo("category");
+            assertThat(pHead.getCell(3).getStringCellValue()).isEqualTo("base_price");
+            assertThat(pSheet.getDataValidations()).singleElement().satisfies(validation -> {
+                assertThat(validation.getRegions().getCellRangeAddress(0).formatAsString()).isEqualTo("A2:A1001");
+                assertThat(validation.getShowErrorBox()).isTrue();
+                assertThat(validation.getErrorStyle()).isEqualTo(org.apache.poi.ss.usermodel.DataValidation.ErrorStyle.STOP);
+                assertThat(validation.getValidationConstraint().getFormula1()).contains("SUMPRODUCT");
+            });
 
             Sheet vSheet = wb.getSheet("Variants");
             Row vHead = vSheet.getRow(0);
-            assertThat(vHead.getCell(0).getStringCellValue()).isEqualTo("product_key");
-            assertThat(vHead.getCell(1).getStringCellValue()).isEqualTo("sku");
-            assertThat(vHead.getCell(2).getStringCellValue()).isEqualTo("size");
-            assertThat(vHead.getCell(3).getStringCellValue()).isEqualTo("color");
+            assertThat(vHead.getLastCellNum()).isEqualTo((short) 5);
+            assertThat(vHead.getCell(0).getStringCellValue()).isEqualTo("Tên sản phẩm");
+            assertThat(vHead.getCell(1).getStringCellValue()).isEqualTo("size");
+            assertThat(vHead.getCell(2).getStringCellValue()).isEqualTo("color");
+            assertThat(vSheet.getRow(1).getCell(0).getStringCellValue())
+                .isEqualTo(pSheet.getRow(1).getCell(0).getStringCellValue());
         }
+    }
+
+    @Test
+    void importsNewTemplateByNameAndDelegatesSkuGeneration() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        importService.generateTemplate(bytes);
+
+        CategorySummaryResponse category = new CategorySummaryResponse(1L, "Áo");
+        when(productService.create(any(ProductRequest.class)))
+            .thenReturn(new ProductResponse(100L, "Áo", category, null, BigDecimal.ONE, null, ActiveStatus.ACTIVE))
+            .thenReturn(new ProductResponse(101L, "Quần", category, null, BigDecimal.ONE, null, ActiveStatus.ACTIVE));
+
+        var result = importService.importProducts(new MockMultipartFile(
+            "file", "template.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            bytes.toByteArray()
+        ));
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.createdProducts()).isEqualTo(2);
+        assertThat(result.createdVariants()).isEqualTo(5);
+        verify(productVariantService, times(3)).create(eq(100L), argThat(request -> request.sku() == null));
+        verify(productVariantService, times(2)).create(eq(101L), argThat(request -> request.sku() == null));
+    }
+
+    @Test
+    void rejectsNamesRepeatedInWorkbook() throws IOException {
+        ByteArrayOutputStream template = new ByteArrayOutputStream();
+        importService.generateTemplate(template);
+        ByteArrayOutputStream updated = new ByteArrayOutputStream();
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(template.toByteArray()))) {
+            workbook.getSheet("Products").getRow(2).getCell(0).setCellValue("  ÁO SƠ MI VÍ DỤ ");
+            workbook.write(updated);
+        }
+        var result = importService.importProducts(new MockMultipartFile(
+            "file", "template.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            updated.toByteArray()
+        ));
+        assertThat(result.success()).isFalse();
+        assertThat(result.errors()).anyMatch(error -> error.message().contains("Tên sản phẩm bị trùng"));
+        verify(productService, never()).create(any(ProductRequest.class));
     }
 
     @Test

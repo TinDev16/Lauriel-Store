@@ -30,6 +30,7 @@ public final class TestSchema {
             String definition = tables
                 .group(2)
                 .replace(" STORED", "")
+                .replace("_utf8mb4'", "'")
                 .replaceAll("\\s+CHARACTER SET\\s+utf8mb4", "")
                 .replaceAll("\\s+COLLATE\\s+utf8mb4_unicode_ci", "")
                 .replaceAll("UNIQUE KEY `([^`]+)`", "UNIQUE KEY `" + tables.group(1) + "_$1`");

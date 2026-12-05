@@ -19,7 +19,8 @@ public final class OrderMapper {
             order.getOrderPromotionDiscount(),
             order.getDiscountAmount(),
             order.getShippingFee(),
-            order.getFinalAmount()
+            order.getFinalAmount(),
+            order.getShippingProvince()
         );
     }
 

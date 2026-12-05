@@ -120,7 +120,8 @@ public class WebStoreCheckoutController {
                 carts.selectedVoucher(session),
                 buyNow ? "buy-now" : "cart",
                 false,
-                false
+                false,
+                (String) model.asMap().get("checkoutProvince")
             )
         );
         return "store/checkout";
@@ -210,6 +211,7 @@ public class WebStoreCheckoutController {
     ) {
         boolean buyNow = "buy-now".equals(form.mode());
         if (errors.hasErrors()) {
+            flash.addFlashAttribute("checkoutProvince", form.shippingProvince());
             flash.addFlashAttribute(
                 "errorMessage",
                 "Vui lòng kiểm tra địa chỉ giao hàng."
@@ -235,7 +237,8 @@ public class WebStoreCheckoutController {
                 new CheckoutRequest(
                     items,
                     form.shippingAddress(),
-                    carts.selectedVoucher(session)
+                    carts.selectedVoucher(session),
+                    form.shippingProvince()
                 ),
                 user.getUserId(),
                 SalesChannel.WEB
@@ -249,6 +252,7 @@ public class WebStoreCheckoutController {
             | ResourceConflictException
             | ResourceNotFoundException exception
         ) {
+            flash.addFlashAttribute("checkoutProvince", form.shippingProvince());
             flash.addFlashAttribute("errorMessage", exception.getMessage());
             return (
                 "redirect:/shop/checkout?mode=" + (buyNow ? "buy-now" : "cart")

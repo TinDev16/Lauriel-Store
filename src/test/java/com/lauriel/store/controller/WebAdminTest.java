@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.lauriel.store.dto.request.*;
+import com.lauriel.store.dto.response.OrderSummaryResponse;
+import com.lauriel.store.dto.response.PageResponse;
 import com.lauriel.store.entity.*;
 import com.lauriel.store.entity.enums.*;
 import com.lauriel.store.repository.*;
@@ -275,6 +277,10 @@ class WebAdminTest {
     }
 
     private Long checkout(boolean useVoucher) {
+        return checkout(useVoucher, null);
+    }
+
+    private Long checkout(boolean useVoucher, String province) {
         tx.executeWithoutResult(s -> {
             var p = products.findById(product.getProductId()).orElseThrow();
             p.setStatus(ActiveStatus.ACTIVE);
@@ -288,7 +294,8 @@ class WebAdminTest {
                 new CheckoutRequest(
                     List.of(new CheckoutItemRequest(variant.getVariantId(), 2)),
                     "12 Web Street",
-                    useVoucher ? "WEB10" : null
+                    useVoucher ? "WEB10" : null,
+                    province
                 ),
                 accounts.get("CUSTOMER").getUserId()
             )
@@ -1749,6 +1756,51 @@ class WebAdminTest {
                     org.hamcrest.Matchers.not(containsString("999.999"))
                 )
             );
+    }
+
+    @Test
+    void advancedOrderSearchCombinesProvincesAndAmountAndPreservesPagination() throws Exception {
+        tx.executeWithoutResult(transaction ->
+            variants.findById(variant.getVariantId()).orElseThrow().setQuantity(6)
+        );
+        Long hanoi = checkout(false, "HN");
+        Long hoChiMinh = checkout(false, "TP.HCM");
+        Long otherProvince = checkout(false, "Đà Nẵng");
+        tx.executeWithoutResult(transaction -> {
+            var first = orders.findById(hanoi).orElseThrow();
+            assertThat(first.getShippingProvince()).isEqualTo("Hà Nội");
+            first.setFinalAmount(new BigDecimal("600000"));
+            var second = orders.findById(hoChiMinh).orElseThrow();
+            assertThat(second.getShippingProvince()).isEqualTo("TP. Hồ Chí Minh");
+            second.setFinalAmount(new BigDecimal("700000"));
+            var third = orders.findById(otherProvince).orElseThrow();
+            third.setShippingAddress("Địa chỉ có chữ Hà Nội");
+            third.setFinalAmount(new BigDecimal("800000"));
+        });
+
+        String[] rules = {
+            "AND|PROVINCE|EQ|HN", "OR|PROVINCE|EQ|TPHCM", "AND|AMOUNT|GT|500000"
+        };
+        var result = mvc.perform(admin(get("/manage/orders").param("rule", rules).param("size", "1")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Tìm kiếm nâng cao")))
+            .andReturn();
+        var model = result.getModelAndView().getModel();
+        assertThat(((PageResponse<?>) model.get("page")).totalElements()).isEqualTo(2L);
+        assertThat((String) model.get("nextPageUrl")).contains(
+            "rule=AND%7CPROVINCE%7CEQ%7CHN", "rule=OR%7CPROVINCE%7CEQ%7CTPHCM", "page=1"
+        );
+
+        rules[2] = "AND|AMOUNT|LT|700000";
+        var filtered = mvc.perform(staff(get("/staff/orders").param("rule", rules)))
+            .andExpect(status().isOk())
+            .andReturn();
+        var page = (PageResponse<?>) filtered.getModelAndView().getModel().get("page");
+        assertThat(page.content()).hasSize(1);
+        assertThat(((OrderSummaryResponse) page.content().getFirst()).orderId()).isEqualTo(hanoi);
+
+        mvc.perform(admin(get("/manage/orders").param("rule", "AND|PROVINCE|GT|HN")))
+            .andExpect(status().isBadRequest());
     }
 
     @Test

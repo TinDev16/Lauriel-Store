@@ -13,5 +13,6 @@ public record OrderSummaryResponse(
     BigDecimal orderPromotionDiscount,
     BigDecimal discountAmount,
     BigDecimal shippingFee,
-    BigDecimal finalAmount
+    BigDecimal finalAmount,
+    String shippingProvince
 ) {}

@@ -216,14 +216,21 @@ public final class Models {
     public static final class CheckoutRequest {
 
         public List<Item> items;
-        public String shippingAddress, voucherCode;
+        public String shippingAddress, voucherCode, shippingProvince;
 
         public CheckoutRequest(
             List<Item> items,
             String shippingAddress,
             String voucherCode
         ) {
+            this(items, shippingAddress, voucherCode, null);
+        }
+
+        public CheckoutRequest(
+            List<Item> items, String shippingAddress, String voucherCode, String shippingProvince
+        ) {
             this.items = items;
+            this.shippingProvince = shippingProvince;
             this.shippingAddress = shippingAddress;
             this.voucherCode = voucherCode;
         }

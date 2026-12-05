@@ -34,6 +34,18 @@
             font-size: 0.9rem;
             flex-shrink: 0;
         }
+        .mkt-section-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.24rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            background: #0f172a;
+            color: #ffffff;
+        }
         .mkt-campaign-sidebar {
             position: sticky;
             top: 86px;
@@ -237,15 +249,18 @@
         </div>
     </div>
 
-    <div class="row g-4 align-items-start">
+    <div class="row g-3 align-items-start">
         <!-- ================================================================= -->
-        <!-- CỘT TRÁI: DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI                       -->
+        <!-- PHẦN 1 (TRÁI): DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI                 -->
         <!-- ================================================================= -->
-        <div class="col-lg-4 col-xl-3">
+        <div class="col-lg-3">
             <div class="mkt-shell-card mkt-campaign-sidebar overflow-hidden">
                 <div class="px-3 py-3 border-bottom bg-white d-flex justify-content-between align-items-center gap-2">
                     <div>
-                        <h3 class="h6 mb-0 fw-bold text-dark">Chương trình KM</h3>
+                        <div class="d-flex align-items-center gap-1.5 mb-0.5">
+                            <span class="mkt-section-badge">Phần 1</span>
+                            <h3 class="h6 mb-0 fw-bold text-dark">Chương trình KM</h3>
+                        </div>
                         <small class="text-muted" th:text="|${#lists.size(campaigns)} chiến dịch|">0 chiến dịch</small>
                     </div>
                     <button type="button" class="btn btn-dark btn-sm rounded-2 px-2.5 fw-semibold" onclick="openCampaignModal(null)">
@@ -313,9 +328,19 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- CỘT PHẢI: 3 LOẠI KHUYẾN MÃI                                       -->
+        <!-- PHẦN 2 (PHẢI): CHI TIẾT 3 LOẠI KHUYẾN MÃI                         -->
         <!-- ================================================================= -->
-        <div class="col-lg-8 col-xl-9">
+        <div class="col-lg-9">
+            <div class="mkt-shell-card p-3 p-md-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="mkt-section-badge">Phần 2</span>
+                        <div>
+                            <h3 class="h6 mb-0 fw-bold text-dark">Chi tiết Khuyến mãi &amp; Mã giảm giá</h3>
+                            <small class="text-muted">Quản lý khuyến mãi sản phẩm, voucher và ưu đãi theo giá trị đơn hàng.</small>
+                        </div>
+                    </div>
+                </div>
             <!-- Thông tin chương trình đang chọn -->
             <div class="mkt-context-banner mb-3" th:if="${selectedCampaign != null}">
                 <div class="small d-flex flex-wrap align-items-center gap-2">
@@ -786,7 +811,8 @@
                 </div>
                 <div th:replace="~{fragments/pagination :: pagination}"></div>
             </div>
-        </div><!-- /.col-lg-8 -->
+            </div><!-- /.mkt-shell-card Phần 2 -->
+        </div><!-- /.col-lg-9 -->
     </div><!-- /.row -->
 
     <!-- Modal Tạo / Sửa Chương trình khuyến mãi -->

@@ -249,6 +249,12 @@
   body:has(.account-list-page) .app-quickview-panel {
     width: min(640px, 46vw);
   }
+  body:has(.marketing-overview-page) .app-quickview-panel {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    border-radius: 18px 0 0 18px;
+  }
   body.has-quickview-open #ordersTable th,
   body.has-quickview-open #ordersTable td {
     padding-left: 0.45rem;

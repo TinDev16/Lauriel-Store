@@ -181,6 +181,9 @@ class StaffActorIntegrationTest {
             "/manage/purchase-receipts/new",
             "/manage/customers",
             "/manage/suppliers",
+            "/manage/promotions/overview?tab=promotions",
+            "/manage/promotions/overview?tab=vouchers",
+            "/manage/promotions/overview?tab=order-promotions",
         };
         for (String url : manageSharedUrls) {
             mvc.perform(get(url).with(user(managePrincipal)))

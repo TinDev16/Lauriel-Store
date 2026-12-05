@@ -42,6 +42,8 @@
     const operator = row.querySelector('[data-order-operator]');
     const input = row.querySelector('[data-order-value]');
     const status = row.querySelector('[data-order-status]');
+    const provincePicker = row.querySelector('[data-province-picker]');
+    const provinceSelect = window.initProvincePicker(provincePicker);
 
     function updateField() {
       const province = field.value === 'PROVINCE';
@@ -57,13 +59,13 @@
       if (equalityOnly) operator.value = 'EQ';
       status.classList.toggle('d-none', !isStatus);
       status.disabled = !isStatus;
-      input.classList.toggle('d-none', isStatus);
-      input.disabled = isStatus;
+      provincePicker.classList.toggle('d-none', !province);
+      provinceSelect.input.disabled = !province;
+      input.classList.toggle('d-none', isStatus || province);
+      input.disabled = isStatus || province;
       input.type = field.value === 'AMOUNT' ? 'number' : field.value === 'DATE' ? 'date' : 'text';
       input.maxLength = 100;
-      input.toggleAttribute('list', province);
-      if (province) input.setAttribute('list', 'order-search-provinces');
-      input.placeholder = province ? 'Ví dụ: Hà Nội' : field.value === 'AMOUNT' ? 'Ví dụ: 500000' : '';
+      input.placeholder = field.value === 'AMOUNT' ? 'Ví dụ: 500000' : '';
       input.min = field.value === 'AMOUNT' ? '0' : '';
       input.max = field.value === 'AMOUNT' ? '999999999999.99' : '';
       input.step = field.value === 'AMOUNT' ? '0.01' : '';
@@ -75,13 +77,15 @@
     updateField();
     const value = valueParts.join('|');
     if (field.value === 'STATUS') status.value = value;
+    else if (field.value === 'PROVINCE') provinceSelect.setValue(value);
     else input.value = value;
 
     field.addEventListener('change', () => {
       input.value = '';
       status.selectedIndex = 0;
+      provinceSelect.setValue('');
       updateField();
-      (status.disabled ? input : status).focus();
+      (field.value === 'PROVINCE' ? provinceSelect.input : status.disabled ? input : status).focus();
     });
     row.querySelector('[data-order-remove]').addEventListener('click', () => {
       row.remove();
@@ -89,12 +93,15 @@
       add.focus();
     });
     row.readRule = () => {
-      const value = (status.disabled ? input : status).value.trim();
+      const value = field.value === 'PROVINCE'
+        ? provinceSelect.getValue()
+        : (status.disabled ? input : status).value.trim();
       return value ? [join.value, field.value, operator.value, value].join('|') : '';
     };
     row.describeRule = () => {
       if (!row.readRule()) return null;
       const value = {
+        PROVINCE: provinceSelect.getValue(),
         STATUS: status.selectedOptions[0]?.textContent,
         AMOUNT: input.value && currency.format(Number(input.value)),
         DATE: input.value.split('-').reverse().join('/'),

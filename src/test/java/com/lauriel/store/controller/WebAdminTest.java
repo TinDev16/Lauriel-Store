@@ -1784,6 +1784,8 @@ class WebAdminTest {
         var result = mvc.perform(admin(get("/manage/orders").param("rule", rules).param("size", "1")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Tìm kiếm nâng cao")))
+            .andExpect(content().string(containsString("data-province-picker")))
+            .andExpect(content().string(containsString("Tuyên Quang")))
             .andReturn();
         var model = result.getModelAndView().getModel();
         assertThat(((PageResponse<?>) model.get("page")).totalElements()).isEqualTo(2L);

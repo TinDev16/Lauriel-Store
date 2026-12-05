@@ -69,20 +69,19 @@
                                 <option value="GT">Lớn hơn</option>
                             </select>
                         </label>
-                        <label class="col-sm">Giá trị
+                        <div class="col-sm">
+                            <span class="d-block">Giá trị</span>
+                            <div th:replace="~{fragments/province-picker :: picker(null, null, null, null, false, true)}"></div>
                             <input class="form-control" aria-label="Giá trị điều kiện" data-order-value>
                             <select class="form-select" aria-label="Trạng thái điều kiện" data-order-status>
                                 <option th:each="s : ${orderStatuses}" th:value="${s}" th:text="${@view.label(s)}"></option>
                             </select>
-                        </label>
+                        </div>
                         <div class="col-sm-auto">
                             <button type="button" class="btn btn-outline-secondary" data-order-remove>Xóa</button>
                         </div>
                     </div>
                 </template>
-                <datalist id="order-search-provinces">
-                    <option value="Hà Nội"></option><option value="TP. Hồ Chí Minh"></option>
-                </datalist>
                 <p class="small bg-light rounded px-3 py-2 mb-2" data-order-preview hidden aria-live="polite"></p>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     <button type="button" class="btn btn-outline-primary" data-order-add>Thêm điều kiện</button>
@@ -178,6 +177,7 @@
         </div>
         <div th:replace="~{fragments/pagination :: pagination}">
         </div>
+        <script defer th:src="@{/assets/js/province-picker.js}"></script>
         <script defer th:src="@{/assets/js/order-search.js}"></script>
     </section>
 </body>

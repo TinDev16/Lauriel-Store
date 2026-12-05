@@ -483,6 +483,11 @@ tr.promotion-row-active td {
   box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
 }
 
+.order-filter-card:has([data-province-options].show) {
+  overflow: visible;
+  z-index: 3;
+}
+
 @media (min-width: 992px) {
   .order-filter-row {
     display: flex;

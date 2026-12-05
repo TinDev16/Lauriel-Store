@@ -77,6 +77,11 @@ public class WebModelAdvice {
         return ActiveStatus.values();
     }
 
+    @ModelAttribute("shippingProvinces")
+    java.util.List<String> shippingProvinces() {
+        return com.lauriel.store.service.VietnamProvinces.NAMES;
+    }
+
     @ModelAttribute("orderStatuses")
     OrderStatus[] orderStatuses() {
         return OrderStatus.values();

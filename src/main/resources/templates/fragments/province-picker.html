@@ -1,0 +1,24 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="picker(id, name, formId, value, required, compact)"
+     class="position-relative" data-province-picker>
+    <div class="input-group">
+        <input type="text" class="form-control" role="combobox" aria-autocomplete="list"
+               aria-expanded="false" aria-label="Tỉnh/thành giao hàng" autocomplete="off"
+               placeholder="Tìm hoặc chọn tỉnh/thành" data-province-input
+               th:id="${id}" th:name="${name}" th:form="${formId}"
+               th:value="${value}" th:required="${required}">
+        <button type="button" class="btn btn-outline-secondary" data-province-toggle
+                aria-label="Mở danh sách tỉnh/thành" tabindex="-1">
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div role="listbox" aria-label="Danh sách tỉnh/thành"
+         class="dropdown-menu w-100 overflow-auto"
+         th:style="${compact} ? 'max-height: calc(8.8rem + 2px); padding-block: 0; overscroll-behavior: contain' : 'max-height: 16rem'"
+         data-province-options>
+        <button th:each="province : ${shippingProvinces}" th:text="${province}"
+                type="button" class="dropdown-item" role="option" aria-selected="false"
+                tabindex="-1" th:style="${compact} ? 'height: 2.2rem' : null" data-province-option></button>
+        <span class="dropdown-item-text text-muted d-none" data-province-empty>Không tìm thấy tỉnh/thành</span>
+    </div>
+</div>

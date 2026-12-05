@@ -492,8 +492,10 @@ class WebStorefrontTest {
             .andExpect(content().string(containsString("Giảm sản phẩm")))
             .andExpect(content().string(containsString("Thông tin người nhận")))
             .andExpect(
-                content().string(containsString("Tổng cộng voucher giảm giá"))
+                content().string(containsString("Voucher giảm giá"))
             )
+            .andExpect(content().string(containsString("name=\"shippingProvince\"")))
+            .andExpect(content().string(containsString("Tuyên Quang")))
             .andExpect(content().string(containsString("Voucher sinh nhật")))
             .andExpect(content().string(containsString("SINHNHAT")));
 

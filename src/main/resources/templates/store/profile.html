@@ -1,1 +1,60 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},'Tài khoản')}"><body><main class="container-xl store-page"><header class="store-page-heading"><div><span>TÀI KHOẢN</span><h1>Hồ sơ của tôi</h1><p>Quản lý thông tin dùng cho đơn hàng và giao nhận.</p></div><a class="store-btn store-btn-dark" th:href="@{/shop/profile/edit}"><i class="bi bi-pencil"></i> Chỉnh sửa</a></header><div class="store-profile-layout"><section class="store-profile-card"><div class="store-avatar"><i class="bi bi-person"></i></div><h2 th:text="${profile.fullName}"></h2><span th:text="|@${profile.username}|"></span><form method="post" th:action="@{/logout}"><button class="store-link-button text-danger">Đăng xuất</button></form></section><section class="store-profile-info"><div><i class="bi bi-envelope"></i><span>Email</span><strong th:text="${profile.email ?: 'Chưa cập nhật'}"></strong></div><div><i class="bi bi-telephone"></i><span>Số điện thoại</span><strong th:text="${profile.phone ?: 'Chưa cập nhật'}"></strong></div><div class="store-profile-address"><i class="bi bi-geo-alt"></i><span>Địa chỉ giao hàng</span><strong th:text="${profile.address ?: 'Chưa cập nhật'}"></strong></div><a th:href="@{/shop/orders}"><i class="bi bi-receipt"></i><span>Đơn hàng của tôi</span><i class="bi bi-chevron-right"></i></a></section></div></main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},'Tài khoản')}">
+<body>
+<main class="container-xl store-page">
+  <nav class="store-breadcrumb" aria-label="Breadcrumb">
+    <a th:href="@{/shop}">Trang chủ</a>
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    <span>Hồ sơ của tôi</span>
+  </nav>
+
+  <header class="store-page-heading">
+    <div>
+      <span class="store-eyebrow">TÀI KHOẢN</span>
+      <h1>Hồ sơ của tôi</h1>
+      <p>Quản lý thông tin cá nhân và địa chỉ nhận hàng mặc định.</p>
+    </div>
+    <a class="store-btn store-btn-dark" th:href="@{/shop/profile/edit}">
+      <i class="bi bi-pencil" aria-hidden="true"></i>
+      <span>Chỉnh sửa hồ sơ</span>
+    </a>
+  </header>
+
+  <div class="store-profile-layout">
+    <section class="store-profile-card">
+      <div class="store-avatar">
+        <i class="bi bi-person" aria-hidden="true"></i>
+      </div>
+      <h2 th:text="${profile.fullName}">Khách hàng</h2>
+      <span class="store-profile-username" th:text="|@${profile.username}|">@username</span>
+      <form method="post" th:action="@{/logout}">
+        <button class="store-link-button text-danger" type="submit">Đăng xuất</button>
+      </form>
+    </section>
+
+    <section class="store-profile-info">
+      <div class="store-profile-row">
+        <i class="bi bi-envelope" aria-hidden="true"></i>
+        <span>Email</span>
+        <strong th:text="${profile.email ?: 'Chưa cập nhật'}"></strong>
+      </div>
+      <div class="store-profile-row">
+        <i class="bi bi-telephone" aria-hidden="true"></i>
+        <span>Số điện thoại</span>
+        <strong th:text="${profile.phone ?: 'Chưa cập nhật'}"></strong>
+      </div>
+      <div class="store-profile-row store-profile-address">
+        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+        <span>Địa chỉ giao hàng</span>
+        <strong th:text="${profile.address ?: 'Chưa cập nhật'}"></strong>
+      </div>
+      <a class="store-profile-orders-link" th:href="@{/shop/orders}">
+        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <span>Đơn hàng của tôi</span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </a>
+    </section>
+  </div>
+</main>
+</body>
+</html>

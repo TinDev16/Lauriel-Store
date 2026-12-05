@@ -1,17 +1,153 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},${product.productName})}"><body><main class="container-xl store-page" th:attr="data-detail-product-id=${product.productId}">
-<div class="store-detail-nav">
-  <nav class="store-breadcrumb"><a th:href="@{/shop}">Trang chủ</a><i class="bi bi-chevron-right"></i><a th:href="@{/shop/products}">Sản phẩm</a><i class="bi bi-chevron-right"></i><a th:href="@{/shop/products(categoryId=${product.category.categoryId})}" th:text="${product.category.categoryName}"></a><i class="bi bi-chevron-right"></i><span th:text="${product.productName}"></span></nav>
-</div>
-<div class="store-detail"><section class="store-gallery"><div class="store-main-image"><img data-main-image th:src="${!#lists.isEmpty(product.images)} ? ${product.images[0].url} : (${product.imgUrl != null} ? ${product.imgUrl} : @{/assets/images/product-placeholder.svg})" th:alt="${product.productName}"></div><div class="store-thumbnails"><button th:each="image:${product.images}" type="button" th:attr="data-gallery-image=${image.url}"><img th:src="${image.url}" th:alt="${product.productName}"></button></div></section>
-<section class="store-purchase-panel"><small th:text="${product.category.categoryName}"></small><h1 th:text="${product.productName}"></h1><div class="store-detail-price"><strong data-effective-price th:text="${@view.money(product.basePrice)}"></strong><del data-original-price hidden></del></div><p class="store-promo-note" data-promotion hidden></p><p class="store-description" th:text="${product.description}"></p>
-<div class="store-option"><div><label>Kích cỡ</label><span data-size-help>Chọn kích cỡ</span></div><div class="store-option-buttons" data-size-options><button th:each="s:${sizes}" type="button" th:attr="data-size=${s.sizeId}" th:text="${s.sizeName}"></button></div></div>
-<div class="store-option"><div><label>Màu sắc</label><span data-color-help>Chọn màu sắc</span></div><div class="store-option-buttons" data-color-options><button th:each="c:${colors}" type="button" th:attr="data-color=${c.colorId}" th:text="${c.colorName}"></button></div></div>
-<div class="store-variant-meta"><span>Tồn kho: <strong data-stock>—</strong></span></div>
-<div class="store-quantity"><label>Số lượng</label><div><button type="button" data-qty-minus>−</button><input data-quantity type="number" min="1" value="1"><button type="button" data-qty-plus>+</button></div></div>
-<div class="store-purchase-actions"><form method="post" th:action="@{/shop/cart/add}" data-purchase-form><input type="hidden" name="productId" th:value="${product.productId}"><input type="hidden" name="variantId" data-variant-input><input type="hidden" name="quantity" data-quantity-input value="1"><button class="store-btn store-btn-outline" disabled data-purchase-button><i class="bi bi-bag-plus"></i> Thêm vào giỏ</button></form><form method="post" th:action="@{/shop/cart/buy-now}" data-purchase-form><input type="hidden" name="productId" th:value="${product.productId}"><input type="hidden" name="variantId" data-variant-input><input type="hidden" name="quantity" data-quantity-input value="1"><button class="store-btn store-btn-dark" disabled data-purchase-button>Mua ngay</button></form></div>
-<div class="mt-2"><button type="button" class="store-btn store-btn-outline w-100" data-store-back><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</button></div>
-<div hidden data-variants><span th:each="v:${product.variants}" class="store-variant-data" th:attr="data-id=${v.variantId},data-size=${v.size.sizeId},data-color=${v.color.colorId},data-stock=${v.quantity},data-price=${v.price},data-effective=${v.effectivePrice},data-promotion=${v.promotion != null ? v.promotion.promotionName : ''}"></span></div>
-</section></div>
-<section class="store-section store-related" th:if="${!#lists.isEmpty(related)}"><div class="store-section-heading"><div><span>GỢI Ý CHO BẠN</span><h2>Sản phẩm tương tự</h2></div></div><div class="store-product-grid"><th:block th:each="p:${related}"><div th:replace="~{store/fragments/product-card :: card(${p})}"></div></th:block></div></section>
-<script th:src="@{/assets/js/product-detail.js}" defer></script>
-</main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},${product.productName})}">
+<body>
+<main class="container-xl store-page store-detail-page" th:attr="data-detail-product-id=${product.productId}">
+  <div class="store-detail-nav">
+    <nav class="store-breadcrumb" aria-label="Breadcrumb">
+      <a th:href="@{/shop}">Trang chủ</a>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      <a th:href="@{/shop/products}">Sản phẩm</a>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      <a th:href="@{/shop/products(categoryId=${product.category.categoryId})}" th:text="${product.category.categoryName}">Danh mục</a>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      <span th:text="${product.productName}">Sản phẩm</span>
+    </nav>
+  </div>
+
+  <div class="store-detail">
+    <!-- Gallery -->
+    <section class="store-gallery" aria-label="Hình ảnh sản phẩm">
+      <div class="store-main-image">
+        <img data-main-image
+             th:src="${!#lists.isEmpty(product.images)} ? ${product.images[0].url} : (${product.imgUrl != null} ? ${product.imgUrl} : @{/assets/images/product-placeholder.svg})"
+             th:alt="${product.productName}">
+      </div>
+      <div class="store-thumbnails" th:if="${!#lists.isEmpty(product.images)}">
+        <button th:each="image,stat:${product.images}"
+                type="button"
+                th:classappend="${stat.first} ? ' selected'"
+                th:attr="data-gallery-image=${image.url}"
+                th:aria-label="|Xem ảnh ${stat.count}|">
+          <img th:src="${image.url}" th:alt="${product.productName}">
+        </button>
+      </div>
+    </section>
+
+    <!-- Purchase Panel -->
+    <section class="store-purchase-panel">
+      <span class="store-eyebrow" th:text="${product.category.categoryName}">DANH MỤC</span>
+      <h1 class="store-detail-title" th:text="${product.productName}">Tên sản phẩm</h1>
+
+      <div class="store-detail-price">
+        <strong data-effective-price th:text="${@view.money(product.basePrice)}">0 ₫</strong>
+        <del data-original-price hidden>0 ₫</del>
+      </div>
+
+      <p class="store-promo-note" data-promotion hidden></p>
+
+      <p class="store-description"
+         th:if="${product.description != null and !#strings.isEmpty(product.description)}"
+         th:text="${product.description}"></p>
+
+      <div class="store-option-group">
+        <div class="store-option">
+          <div class="store-option-head">
+            <label>Kích cỡ</label>
+            <span data-size-help>Chọn kích cỡ</span>
+          </div>
+          <div class="store-option-buttons" data-size-options>
+            <button th:each="s:${sizes}" type="button" th:attr="data-size=${s.sizeId}" th:text="${s.sizeName}"></button>
+          </div>
+        </div>
+
+        <div class="store-option">
+          <div class="store-option-head">
+            <label>Màu sắc</label>
+            <span data-color-help>Chọn màu sắc</span>
+          </div>
+          <div class="store-option-buttons" data-color-options>
+            <button th:each="c:${colors}" type="button" th:attr="data-color=${c.colorId}" th:text="${c.colorName}"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="store-detail-meta-row">
+        <div class="store-quantity">
+          <label for="detail-qty-input">Số lượng</label>
+          <div class="store-qty-stepper">
+            <button type="button" data-qty-minus aria-label="Giảm số lượng">−</button>
+            <input id="detail-qty-input" data-quantity type="number" min="1" value="1" aria-label="Số lượng mua">
+            <button type="button" data-qty-plus aria-label="Tăng số lượng">+</button>
+          </div>
+        </div>
+        <div class="store-variant-meta">
+          <span>Tồn kho khả dụng</span>
+          <strong data-stock>—</strong>
+        </div>
+      </div>
+
+      <div class="store-purchase-actions">
+        <form method="post" th:action="@{/shop/cart/add}" data-purchase-form>
+          <input type="hidden" name="productId" th:value="${product.productId}">
+          <input type="hidden" name="variantId" data-variant-input>
+          <input type="hidden" name="quantity" data-quantity-input value="1">
+          <button class="store-btn store-btn-outline w-100" type="submit" disabled data-purchase-button>
+            <i class="bi bi-bag-plus" aria-hidden="true"></i>
+            <span>Thêm vào giỏ</span>
+          </button>
+        </form>
+        <form method="post" th:action="@{/shop/cart/buy-now}" data-purchase-form>
+          <input type="hidden" name="productId" th:value="${product.productId}">
+          <input type="hidden" name="variantId" data-variant-input>
+          <input type="hidden" name="quantity" data-quantity-input value="1">
+          <button class="store-btn store-btn-dark w-100" type="submit" disabled data-purchase-button>
+            <span>Mua ngay</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </form>
+      </div>
+
+      <div class="mb-3">
+        <button type="button" class="store-btn store-btn-outline w-100" data-store-back>
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          <span>Quay lại</span>
+        </button>
+      </div>
+
+      <div class="store-detail-assurances">
+        <span><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Đổi trả miễn phí trong 7 ngày</span>
+        <span><i class="bi bi-truck" aria-hidden="true"></i> Giao hàng toàn quốc</span>
+        <span><i class="bi bi-cash-coin" aria-hidden="true"></i> Thanh toán khi nhận hàng (COD)</span>
+      </div>
+
+      <div hidden data-variants>
+        <span th:each="v:${product.variants}"
+              class="store-variant-data"
+              th:attr="data-id=${v.variantId},data-size=${v.size.sizeId},data-color=${v.color.colorId},data-stock=${v.quantity},data-price=${v.price},data-effective=${v.effectivePrice},data-promotion=${v.promotion != null ? v.promotion.promotionName : ''}"></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Related Products -->
+  <section class="store-section store-related" th:if="${!#lists.isEmpty(related)}">
+    <div class="store-section-heading">
+      <div>
+        <span class="store-eyebrow">GỢI Ý CHO BẠN</span>
+        <h2>Sản phẩm tương tự</h2>
+      </div>
+      <a class="store-section-link" th:href="@{/shop/products(categoryId=${product.category.categoryId})}">
+        <span>Xem cùng danh mục</span>
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+    <div class="store-product-grid">
+      <th:block th:each="p:${related}">
+        <div th:replace="~{store/fragments/product-card :: card(${p})}"></div>
+      </th:block>
+    </div>
+  </section>
+
+  <script th:src="@{/assets/js/product-detail.js}" defer></script>
+</main>
+</body>
+</html>

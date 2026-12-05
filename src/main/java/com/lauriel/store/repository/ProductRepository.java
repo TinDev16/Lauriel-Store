@@ -88,6 +88,15 @@ public interface ProductRepository
 
     boolean existsByProductIdAndStatus(Long productId, ActiveStatus status);
 
+    @Query(
+        """
+        select coalesce(max(p.price), 0) from Product p
+        where p.status = com.lauriel.store.entity.enums.ActiveStatus.ACTIVE
+          and p.category.status = com.lauriel.store.entity.enums.ActiveStatus.ACTIVE
+        """
+    )
+    java.math.BigDecimal findMaxActiveProductPrice();
+
     @EntityGraph(attributePaths = "category")
     @Query(
         """

@@ -1,4 +1,8 @@
 <header xmlns:th="http://www.thymeleaf.org" th:fragment="header" class="store-header">
-  <div class="store-announcement">Miễn phí đổi trả trong 7 ngày · Giao hàng toàn quốc</div>
+  <div class="store-announcement">
+    <div class="container-xl store-announcement-inner">
+      <span>Miễn phí đổi trả trong 7 ngày · Giao hàng toàn quốc</span>
+    </div>
+  </div>
   <nav th:replace="~{store/fragments/navigation :: navigation}"></nav>
 </header>

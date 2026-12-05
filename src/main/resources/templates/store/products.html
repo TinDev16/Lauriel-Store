@@ -1,7 +1,183 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},'Sản phẩm')}"><body><main class="container-xl store-page">
-<nav class="store-breadcrumb"><a th:href="@{/shop}">Trang chủ</a><i class="bi bi-chevron-right"></i><span>Sản phẩm</span></nav>
-<header class="store-page-heading"><div><span>BỘ SƯU TẬP</span><h1>Sản phẩm</h1><p th:text="|${page.totalElements} sản phẩm phù hợp|"></p></div><button class="store-filter-toggle" type="button" data-filter-toggle><i class="bi bi-sliders"></i> Bộ lọc</button></header>
-<div class="store-catalog"><aside class="store-filters" data-filter-panel><form method="get" th:action="@{/shop/products}"><label>Tìm kiếm<input class="form-control" name="keyword" th:value="${keyword}" placeholder="Tên sản phẩm"></label><label>Phân loại<select class="form-select" name="categoryId"><option value="">Tất cả</option><option th:each="c:${categories}" th:value="${c.categoryId}" th:text="${c.categoryName}" th:selected="${c.categoryId == categoryId}"></option></select></label><label>Kích cỡ<select class="form-select" name="sizeId"><option value="">Tất cả</option><option th:each="s:${sizes}" th:value="${s.sizeId}" th:text="${s.sizeName}" th:selected="${s.sizeId == sizeId}"></option></select></label><label>Màu sắc<select class="form-select" name="colorId"><option value="">Tất cả</option><option th:each="c:${colors}" th:value="${c.colorId}" th:text="${c.colorName}" th:selected="${c.colorId == colorId}"></option></select></label><label>Sắp xếp<select class="form-select" name="sort"><option value="createdAt" th:selected="${sort == 'createdAt'}">Mới nhất</option><option value="price" th:selected="${sort == 'price'}">Giá cao đến thấp</option><option value="productName" th:selected="${sort == 'productName'}">Tên A–Z</option></select></label><button class="store-btn store-btn-dark w-100">Áp dụng</button><a class="store-filter-clear" th:href="@{/shop/products}">Xóa bộ lọc</a></form></aside>
-<section><div class="store-product-grid"><th:block th:each="p:${page.content}"><div th:replace="~{store/fragments/product-card :: card(${p})}"></div></th:block></div><div class="store-empty" th:if="${#lists.isEmpty(page.content)}"><i class="bi bi-search"></i><h2>Không tìm thấy sản phẩm phù hợp.</h2><a class="store-btn store-btn-dark" th:href="@{/shop/products}">Xem tất cả sản phẩm</a></div>
-<nav class="store-pagination" th:if="${page.totalPages > 1}"><a th:classappend="${page.page == 0} ? disabled" th:href="@{/shop/products(page=${page.page - 1},keyword=${keyword},categoryId=${categoryId},sizeId=${sizeId},colorId=${colorId},sort=${sort})}"><i class="bi bi-arrow-left"></i></a><span th:text="|Trang ${page.page + 1} / ${page.totalPages}|"></span><a th:classappend="${page.page + 1 >= page.totalPages} ? disabled" th:href="@{/shop/products(page=${page.page + 1},keyword=${keyword},categoryId=${categoryId},sizeId=${sizeId},colorId=${colorId},sort=${sort})}"><i class="bi bi-arrow-right"></i></a></nav></section></div>
-</main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},'Sản phẩm')}">
+<body>
+<main class="container-xl store-page store-catalog-page">
+  <nav class="store-breadcrumb" aria-label="Breadcrumb">
+    <a th:href="@{/shop}">Trang chủ</a>
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    <span>Sản phẩm</span>
+  </nav>
+
+  <header class="store-page-heading store-catalog-heading">
+    <div>
+      <span class="store-eyebrow">BỘ SƯU TẬP LAURIEL</span>
+      <h1>Tất cả sản phẩm</h1>
+      <p th:text="|${@view.number(page.totalElements)} sản phẩm phù hợp|">0 sản phẩm phù hợp</p>
+    </div>
+    <div class="store-catalog-heading-actions">
+      <a class="store-filter-reset-link"
+         th:if="${(keyword != null and !#strings.isEmpty(keyword)) or categoryId != null or sizeId != null or colorId != null or minPrice != null or maxPrice != null}"
+         th:href="@{/shop/products}">
+        <i class="bi bi-x-circle" aria-hidden="true"></i>
+        <span>Xóa bộ lọc</span>
+      </a>
+      <button class="store-filter-toggle" type="button" data-filter-toggle>
+        <i class="bi bi-sliders" aria-hidden="true"></i>
+        <span>Bộ lọc</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="store-catalog">
+    <aside class="store-filters" data-filter-panel aria-label="Bộ lọc sản phẩm">
+      <div class="store-filters-head">
+        <strong>Bộ lọc tìm kiếm</strong>
+        <button type="button" class="store-filters-close" data-filter-toggle aria-label="Đóng bộ lọc">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form class="store-filter-form" method="get" th:action="@{/shop/products}">
+        <div class="store-filter-group">
+          <label for="catalog-keyword">Tìm kiếm</label>
+          <input id="catalog-keyword" class="form-control" name="keyword"
+                 th:value="${keyword}" placeholder="Nhập tên sản phẩm...">
+        </div>
+
+        <div class="store-filter-group">
+          <label for="catalog-category">Danh mục</label>
+          <select id="catalog-category" class="form-select" name="categoryId">
+            <option value="">Tất cả danh mục</option>
+            <option th:each="c:${categories}"
+                    th:value="${c.categoryId}"
+                    th:text="${c.categoryName}"
+                    th:selected="${c.categoryId == categoryId}"></option>
+          </select>
+        </div>
+
+        <div class="store-filter-group">
+          <label for="catalog-size">Kích cỡ</label>
+          <select id="catalog-size" class="form-select" name="sizeId">
+            <option value="">Tất cả kích cỡ</option>
+            <option th:each="s:${sizes}"
+                    th:value="${s.sizeId}"
+                    th:text="${s.sizeName}"
+                    th:selected="${s.sizeId == sizeId}"></option>
+          </select>
+        </div>
+
+        <div class="store-filter-group">
+          <label for="catalog-color">Màu sắc</label>
+          <select id="catalog-color" class="form-select" name="colorId">
+            <option value="">Tất cả màu sắc</option>
+            <option th:each="c:${colors}"
+                    th:value="${c.colorId}"
+                    th:text="${c.colorName}"
+                    th:selected="${c.colorId == colorId}"></option>
+          </select>
+        </div>
+
+        <div class="store-filter-group">
+          <label>Khoảng giá</label>
+          <div class="store-price-range"
+               data-price-range
+               th:attr="data-max-limit=${catalogMaxPrice != null ? catalogMaxPrice.longValue() : 2000000}">
+            <div class="store-price-range-values">
+              <strong data-price-min-label th:text="${@view.money(minPrice != null ? minPrice : 0)}">0 ₫</strong>
+              <span>—</span>
+              <strong data-price-max-label th:text="${@view.money(maxPrice != null ? maxPrice : catalogMaxPrice)}">2.000.000 ₫</strong>
+            </div>
+            <div class="store-price-slider-track">
+              <div class="store-price-slider-fill" data-price-fill></div>
+              <input type="range"
+                     class="store-range-input"
+                     min="0"
+                     step="50000"
+                     th:max="${catalogMaxPrice != null ? catalogMaxPrice.longValue() : 2000000}"
+                     th:value="${minPrice != null ? minPrice.longValue() : 0}"
+                     data-price-min-range
+                     aria-label="Giá tối thiểu">
+              <input type="range"
+                     class="store-range-input"
+                     min="0"
+                     step="50000"
+                     th:max="${catalogMaxPrice != null ? catalogMaxPrice.longValue() : 2000000}"
+                     th:value="${maxPrice != null ? maxPrice.longValue() : (catalogMaxPrice != null ? catalogMaxPrice.longValue() : 2000000)}"
+                     data-price-max-range
+                     aria-label="Giá tối đa">
+            </div>
+            <input type="hidden" name="minPrice" th:value="${minPrice != null ? minPrice.longValue() : ''}" data-price-min-input>
+            <input type="hidden" name="maxPrice" th:value="${maxPrice != null ? maxPrice.longValue() : ''}" data-price-max-input>
+          </div>
+        </div>
+
+        <div class="store-filter-group">
+          <label for="catalog-sort">Sắp xếp theo</label>
+          <select id="catalog-sort" class="form-select" name="sort">
+            <option value="createdAt" th:selected="${sort == 'createdAt'}">Mới nhất</option>
+            <option value="price" th:selected="${sort == 'price'}">Giá cao đến thấp</option>
+            <option value="productName" th:selected="${sort == 'productName'}">Tên A–Z</option>
+          </select>
+        </div>
+
+        <div class="store-filter-actions">
+          <button class="store-btn store-btn-dark w-100" type="submit">Áp dụng bộ lọc</button>
+          <a class="store-filter-clear" th:href="@{/shop/products}">Đặt lại tất cả</a>
+        </div>
+      </form>
+    </aside>
+
+    <section class="store-catalog-main">
+      <div class="store-active-filters"
+           th:if="${(keyword != null and !#strings.isEmpty(keyword)) or categoryId != null or sizeId != null or colorId != null or minPrice != null or maxPrice != null}">
+        <span class="store-active-chip" th:if="${keyword != null and !#strings.isEmpty(keyword)}">
+          Từ khóa: <strong th:text="${keyword}"></strong>
+        </span>
+        <span class="store-active-chip" th:each="c:${categories}" th:if="${c.categoryId == categoryId}">
+          Danh mục: <strong th:text="${c.categoryName}"></strong>
+        </span>
+        <span class="store-active-chip" th:each="s:${sizes}" th:if="${s.sizeId == sizeId}">
+          Kích cỡ: <strong th:text="${s.sizeName}"></strong>
+        </span>
+        <span class="store-active-chip" th:each="c:${colors}" th:if="${c.colorId == colorId}">
+          Màu sắc: <strong th:text="${c.colorName}"></strong>
+        </span>
+        <span class="store-active-chip" th:if="${minPrice != null or maxPrice != null}">
+          Khoảng giá:
+          <strong th:text="|${@view.money(minPrice != null ? minPrice : 0)} – ${@view.money(maxPrice != null ? maxPrice : catalogMaxPrice)}|"></strong>
+        </span>
+      </div>
+
+      <div class="store-product-grid store-catalog-grid" th:unless="${#lists.isEmpty(page.content)}">
+        <th:block th:each="p:${page.content}">
+          <div th:replace="~{store/fragments/product-card :: card(${p})}"></div>
+        </th:block>
+      </div>
+
+      <div class="store-empty" th:if="${#lists.isEmpty(page.content)}">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <h2>Không tìm thấy sản phẩm phù hợp</h2>
+        <p>Thử điều chỉnh từ khóa hoặc xóa bớt bộ lọc để xem toàn bộ thiết kế hiện có.</p>
+        <a class="store-btn store-btn-dark" th:href="@{/shop/products}">Xem tất cả sản phẩm</a>
+      </div>
+
+      <nav class="store-pagination" aria-label="Phân trang sản phẩm" th:if="${page.totalPages > 1}">
+        <a class="store-page-btn"
+           th:classappend="${page.page == 0} ? ' disabled'"
+           th:href="@{/shop/products(page=${page.page - 1},keyword=${keyword},categoryId=${categoryId},sizeId=${sizeId},colorId=${colorId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}"
+           aria-label="Trang trước">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </a>
+        <span class="store-page-indicator" th:text="|Trang ${page.page + 1} / ${page.totalPages}|">Trang 1 / 1</span>
+        <a class="store-page-btn"
+           th:classappend="${page.page + 1 >= page.totalPages} ? ' disabled'"
+           th:href="@{/shop/products(page=${page.page + 1},keyword=${keyword},categoryId=${categoryId},sizeId=${sizeId},colorId=${colorId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}"
+           aria-label="Trang sau">
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </nav>
+    </section>
+  </div>
+</main>
+</body>
+</html>

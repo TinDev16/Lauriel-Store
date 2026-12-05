@@ -35,6 +35,8 @@ public class WebStoreProductController {
         @RequestParam(required = false) Long categoryId,
         @RequestParam(required = false) Long sizeId,
         @RequestParam(required = false) Long colorId,
+        @RequestParam(required = false) java.math.BigDecimal minPrice,
+        @RequestParam(required = false) java.math.BigDecimal maxPrice,
         @RequestParam(defaultValue = "createdAt") String sort,
         Model model
     ) {
@@ -43,6 +45,14 @@ public class WebStoreProductController {
             default -> "createdAt";
         };
         String direction = "productName".equals(sortBy) ? "asc" : "desc";
+        var catalogMaxPrice = products.maxPublicPrice();
+        if (minPrice != null && minPrice.signum() < 0) minPrice = java.math.BigDecimal.ZERO;
+        if (maxPrice != null && maxPrice.compareTo(catalogMaxPrice) > 0) maxPrice = catalogMaxPrice;
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            var tmp = minPrice;
+            minPrice = maxPrice;
+            maxPrice = tmp;
+        }
         model.addAttribute(
             "page",
             products.listPublic(
@@ -52,6 +62,8 @@ public class WebStoreProductController {
                 categoryId,
                 sizeId,
                 colorId,
+                minPrice,
+                maxPrice,
                 sortBy,
                 direction
             )
@@ -63,6 +75,9 @@ public class WebStoreProductController {
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("sizeId", sizeId);
         model.addAttribute("colorId", colorId);
+        model.addAttribute("minPrice", minPrice);
+        model.addAttribute("maxPrice", maxPrice);
+        model.addAttribute("catalogMaxPrice", catalogMaxPrice);
         model.addAttribute("sort", sortBy);
         return "store/products";
     }

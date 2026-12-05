@@ -89,7 +89,49 @@ public class ProductService {
         String sortBy,
         String direction
     ) {
+        return listPublic(
+            page,
+            size,
+            keyword,
+            categoryId,
+            sizeId,
+            colorId,
+            null,
+            null,
+            sortBy,
+            direction
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public java.math.BigDecimal maxPublicPrice() {
+        var max = productRepository.findMaxActiveProductPrice();
+        if (max == null || max.signum() <= 0) {
+            return java.math.BigDecimal.valueOf(2000000);
+        }
+        long rounded = ((max.longValue() + 49999L) / 50000L) * 50000L;
+        return java.math.BigDecimal.valueOf(Math.max(rounded, 500000L));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummaryResponse> listPublic(
+        int page,
+        int size,
+        String keyword,
+        Long categoryId,
+        Long sizeId,
+        Long colorId,
+        java.math.BigDecimal minPrice,
+        java.math.BigDecimal maxPrice,
+        String sortBy,
+        String direction
+    ) {
         validateList(page, size, categoryId, sizeId, colorId, sortBy);
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            var tmp = minPrice;
+            minPrice = maxPrice;
+            maxPrice = tmp;
+        }
         Sort.Direction sortDirection;
         try {
             sortDirection = Sort.Direction.fromString(direction);
@@ -106,7 +148,9 @@ public class ProductService {
                 keyword,
                 categoryId,
                 sizeId,
-                colorId
+                colorId,
+                minPrice,
+                maxPrice
             ),
             query -> query.as(ProductSummaryView.class).page(pageable)
         );

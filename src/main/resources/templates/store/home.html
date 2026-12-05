@@ -1,53 +1,196 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},'Trang chủ')}"><body><main>
-<section class="store-hero"><div class="container-xl"><div class="store-hero-copy"><span>NEW SEASON · LAURIEL 2026</span><h1>Phong cách bắt đầu từ điều giản đơn.</h1><p>Khám phá những thiết kế linh hoạt dành cho nhịp sống hiện đại.</p><a class="store-btn store-btn-dark" th:href="@{/shop/products}">Mua sắm ngay <i class="bi bi-arrow-right"></i></a></div></div></section>
-<section id="offers" class="store-section" th:if="${!#lists.isEmpty(promotions) or !#lists.isEmpty(orderPromotions) or !#lists.isEmpty(vouchers)}"><div class="container-xl"><div class="store-section-heading"><div><span>ƯU ĐÃI</span><h2>Đang diễn ra</h2></div></div><div class="store-offers">
-  <th:block th:each="p:${promotions}"><div th:replace="~{store/fragments/promotion-card :: product(${p})}"></div></th:block>
-  <th:block th:each="p:${orderPromotions}"><div th:replace="~{store/fragments/promotion-card :: order(${p})}"></div></th:block>
-  <th:block th:each="v:${vouchers}"><div th:replace="~{store/fragments/promotion-card :: voucher(${v})}"></div></th:block>
-</div></div></section>
-<section class="store-section store-section-soft store-category-section">
-  <div class="container-xl">
-    <div class="store-section-heading store-category-heading">
-      <div><span>KHÁM PHÁ</span><h2>Phân loại sản phẩm</h2></div>
-      <p>Chọn phong cách phù hợp và khám phá những thiết kế dành riêng cho bạn.</p>
-    </div>
-    <div class="store-category-grid">
-      <a class="store-category-card" th:each="c,stat:${categories}"
-         th:href="@{/shop/products(categoryId=${c.categoryId})}"
-         th:attr="aria-label=|Xem phân loại ${c.categoryName}|">
-        <div class="store-category-card-top">
-          <span th:text="${#numbers.formatInteger(stat.count,2)}">01</span>
-          <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{store/fragments/layout :: layout(~{::main},'Trang chủ')}">
+<body>
+<main>
+  <!-- 1. Hero Banner -->
+  <section class="store-hero-luxury">
+    <div class="container-xl store-hero-grid">
+      <div class="store-hero-copy">
+        <span class="store-eyebrow">NEW SEASON · LAURIEL 2026</span>
+        <h1>Phong cách bắt đầu từ điều giản đơn.</h1>
+        <p>Khám phá những thiết kế tinh tế, phom dáng chuẩn mực và chất liệu linh hoạt dành cho nhịp sống hiện đại.</p>
+        <div class="store-hero-actions">
+          <a class="store-btn store-btn-dark" th:href="@{/shop/products}">
+            <span>Khám phá ngay</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </a>
+          <a class="store-btn store-btn-outline" th:href="@{/shop/products(sort='createdAt')}">
+            <span>Hàng mới về</span>
+          </a>
         </div>
-        <div class="store-category-card-copy">
-          <small>Phân loại</small>
-          <strong th:text="${c.categoryName}">Áo thời trang</strong>
-          <em>Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i></em>
-        </div>
-      </a>
-    </div>
-  </div>
-</section>
-<section class="store-section"><div class="container-xl"><div class="store-section-heading"><div><span>BÁN CHẠY</span><h2>Sản phẩm nổi bật</h2></div><a th:href="@{/shop/products}">Xem tất cả <i class="bi bi-arrow-right"></i></a></div><div class="store-product-grid"><th:block th:each="p:${products}"><div th:replace="~{store/fragments/product-card :: card(${p})}"></div></th:block></div></div></section>
-<section class="store-section store-recently-viewed store-section-soft" id="recentlyViewedSection" th:if="${!#lists.isEmpty(recentlyViewed)}">
-  <div class="container-xl">
-    <div class="store-section-heading">
-      <div>
-        <span>DÀNH CHO BẠN</span>
-        <h2>Sản phẩm đã xem</h2>
       </div>
-      <div class="d-flex align-items-center gap-3">
-        <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0" data-clear-recently-viewed title="Xóa lịch sử đã xem">
-          <i class="bi bi-trash3 me-1"></i>Xóa lịch sử
-        </button>
-        <a th:href="@{/shop/products}">Xem tất cả <i class="bi bi-arrow-right"></i></a>
+
+      <div class="store-hero-visual" th:with="heroProduct=${!#lists.isEmpty(products) ? products[0] : null}">
+        <a class="store-hero-frame"
+           th:if="${heroProduct != null}"
+           th:href="@{/shop/products/{id}(id=${heroProduct.productId})}">
+          <img th:src="${heroProduct.imgUrl != null and !#strings.isEmpty(heroProduct.imgUrl)} ? ${heroProduct.imgUrl} : @{/assets/images/product-placeholder.svg}"
+               th:alt="${heroProduct.productName}">
+          <div class="store-hero-caption">
+            <small th:text="${heroProduct.category.categoryName}">Bộ sưu tập mới</small>
+            <strong th:text="${heroProduct.productName}">LAURIEL Signature</strong>
+            <span th:text="${@view.money(heroProduct.effectivePrice)}"></span>
+          </div>
+        </a>
+        <div class="store-hero-frame store-hero-monogram" th:if="${heroProduct == null}">
+          <span>LAURIEL</span>
+          <small>Minimalist Contemporary Wardrobe</small>
+        </div>
       </div>
     </div>
-    <div class="store-product-grid">
-      <th:block th:each="p:${recentlyViewed}">
-        <div th:replace="~{store/fragments/product-card :: card(${p})}"></div>
-      </th:block>
+  </section>
+
+  <!-- 2. Category Showcase -->
+  <section class="store-section store-category-section" th:if="${!#lists.isEmpty(categories)}">
+    <div class="container-xl">
+      <div class="store-section-heading">
+        <div>
+          <span class="store-eyebrow">KHÁM PHÁ</span>
+          <h2>Danh mục sản phẩm</h2>
+        </div>
+        <a class="store-section-link" th:href="@{/shop/products}">
+          <span>Tất cả thiết kế</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+      <div class="store-category-grid">
+        <a class="store-category-card"
+           th:each="c,stat:${categories}"
+           th:href="@{/shop/products(categoryId=${c.categoryId})}"
+           th:attr="aria-label=|Xem phân loại ${c.categoryName}|">
+          <div class="store-category-card-top">
+            <span th:text="${#numbers.formatInteger(stat.count,2)}">01</span>
+            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+          </div>
+          <div class="store-category-card-copy">
+            <small>Phân loại</small>
+            <strong th:text="${c.categoryName}">Áo thời trang</strong>
+            <em>Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i></em>
+          </div>
+        </a>
+      </div>
     </div>
-  </div>
-</section>
-</main></body></html>
+  </section>
+
+  <!-- 3. Featured Products & New Arrivals -->
+  <section class="store-section store-section-soft" th:if="${!#lists.isEmpty(products)}">
+    <div class="container-xl">
+      <div class="store-section-heading">
+        <div>
+          <span class="store-eyebrow">NEW ARRIVALS &amp; FEATURED</span>
+          <h2>Sản phẩm nổi bật</h2>
+        </div>
+        <div class="store-section-links">
+          <a class="store-section-link" th:href="@{/shop/products(sort='createdAt')}">
+            <span>Mới nhất</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </a>
+          <a class="store-section-link" th:href="@{/shop/products}">
+            <span>Xem tất cả</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+      <div class="store-product-grid">
+        <th:block th:each="p:${products}">
+          <div th:replace="~{store/fragments/product-card :: card(${p})}"></div>
+        </th:block>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Offers / Promotions -->
+  <section id="offers" class="store-section"
+           th:if="${!#lists.isEmpty(promotions) or !#lists.isEmpty(orderPromotions) or !#lists.isEmpty(vouchers)}">
+    <div class="container-xl">
+      <div class="store-section-heading">
+        <div>
+          <span class="store-eyebrow">ƯU ĐÃI ĐẶC QUYỀN</span>
+          <h2>Chương trình đang diễn ra</h2>
+        </div>
+        <a class="store-section-link" th:href="@{/shop/products}">
+          <span>Mua sắm ngay</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+      <div class="store-offers">
+        <th:block th:each="p:${promotions}">
+          <div th:replace="~{store/fragments/promotion-card :: product(${p})}"></div>
+        </th:block>
+        <th:block th:each="p:${orderPromotions}">
+          <div th:replace="~{store/fragments/promotion-card :: order(${p})}"></div>
+        </th:block>
+        <th:block th:each="v:${vouchers}">
+          <div th:replace="~{store/fragments/promotion-card :: voucher(${v})}"></div>
+        </th:block>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Brand Editorial -->
+  <section class="store-section store-editorial-section">
+    <div class="container-xl store-editorial-grid">
+      <div class="store-editorial-copy">
+        <span class="store-eyebrow">LAURIEL ATELIER</span>
+        <h2>Tối giản trong đường nét, chuẩn mực trong từng chất liệu.</h2>
+        <p>Mỗi thiết kế tại LAURIEL được tinh giản chi tiết thừa để tôn lên phom dáng tự nhiên và sự thoải mái suốt cả ngày — dễ dàng phối hợp cho công sở lẫn dạo phố cuối tuần.</p>
+        <a class="store-btn store-btn-outline" th:href="@{/shop/products}">
+          <span>Xem bộ sưu tập</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+      <div class="store-editorial-pillars">
+        <div class="store-pillar-item">
+          <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+          <div>
+            <strong>Đổi trả trong 7 ngày</strong>
+            <p>Hỗ trợ đổi size hoặc sản phẩm linh hoạt, giữ trải nghiệm mua sắm an tâm.</p>
+          </div>
+        </div>
+        <div class="store-pillar-item">
+          <i class="bi bi-truck" aria-hidden="true"></i>
+          <div>
+            <strong>Giao hàng toàn quốc</strong>
+            <p>Đóng gói chỉn chu và vận chuyển nhanh chóng đến tận tay khách hàng.</p>
+          </div>
+        </div>
+        <div class="store-pillar-item">
+          <i class="bi bi-shield-check" aria-hidden="true"></i>
+          <div>
+            <strong>Giá &amp; tồn kho minh bạch</strong>
+            <p>Ưu đãi, voucher và số lượng tồn kho được xác thực trực tiếp khi đặt hàng.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Recently Viewed -->
+  <section class="store-section store-recently-viewed store-section-soft" id="recentlyViewedSection"
+           th:if="${!#lists.isEmpty(recentlyViewed)}">
+    <div class="container-xl">
+      <div class="store-section-heading">
+        <div>
+          <span class="store-eyebrow">DÀNH RIÊNG CHO BẠN</span>
+          <h2>Sản phẩm đã xem gần đây</h2>
+        </div>
+        <div class="store-section-links">
+          <button type="button" class="store-clear-history-btn" data-clear-recently-viewed title="Xóa lịch sử đã xem">
+            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Xóa lịch sử
+          </button>
+          <a class="store-section-link" th:href="@{/shop/products}">
+            <span>Xem tất cả</span>
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+      <div class="store-product-grid">
+        <th:block th:each="p:${recentlyViewed}">
+          <div th:replace="~{store/fragments/product-card :: card(${p})}"></div>
+        </th:block>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

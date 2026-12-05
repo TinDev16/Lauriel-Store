@@ -27,9 +27,53 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-clear-search]').forEach(button => button.addEventListener('click', () => {
     const input = button.closest('form')?.querySelector('input[name="keyword"]'); if (input) { input.value = ''; input.form.submit(); }
   }));
-  const filterToggle = document.querySelector('[data-filter-toggle]');
   const filterPanel = document.querySelector('[data-filter-panel]');
-  if (filterToggle && filterPanel) filterToggle.addEventListener('click', () => filterPanel.classList.toggle('open'));
+  if (filterPanel) {
+    document.querySelectorAll('[data-filter-toggle]').forEach(toggle =>
+      toggle.addEventListener('click', () => filterPanel.classList.toggle('open'))
+    );
+  }
+  const priceRangeBox = document.querySelector('[data-price-range]');
+  if (priceRangeBox) {
+    const minRange = priceRangeBox.querySelector('[data-price-min-range]');
+    const maxRange = priceRangeBox.querySelector('[data-price-max-range]');
+    const minInput = priceRangeBox.querySelector('[data-price-min-input]');
+    const maxInput = priceRangeBox.querySelector('[data-price-max-input]');
+    const minLabel = priceRangeBox.querySelector('[data-price-min-label]');
+    const maxLabel = priceRangeBox.querySelector('[data-price-max-label]');
+    const fillBar = priceRangeBox.querySelector('[data-price-fill]');
+    const maxLimit = Number(priceRangeBox.dataset.maxLimit || maxRange?.max || 2000000);
+    const fmt = v => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v) + ' ₫';
+
+    const syncPriceRange = (source) => {
+      if (!minRange || !maxRange) return;
+      let minVal = Number(minRange.value || 0);
+      let maxVal = Number(maxRange.value || maxLimit);
+      if (minVal > maxVal) {
+        if (source === 'min') {
+          minVal = maxVal;
+          minRange.value = String(minVal);
+        } else {
+          maxVal = minVal;
+          maxRange.value = String(maxVal);
+        }
+      }
+      if (minLabel) minLabel.textContent = fmt(minVal);
+      if (maxLabel) maxLabel.textContent = fmt(maxVal);
+      if (fillBar && maxLimit > 0) {
+        const leftPct = Math.max(0, Math.min(100, (minVal / maxLimit) * 100));
+        const rightPct = Math.max(0, Math.min(100, (maxVal / maxLimit) * 100));
+        fillBar.style.left = `${leftPct}%`;
+        fillBar.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+      }
+      if (minInput) minInput.value = minVal > 0 ? String(minVal) : '';
+      if (maxInput) maxInput.value = maxVal < maxLimit ? String(maxVal) : '';
+    };
+
+    minRange?.addEventListener('input', () => syncPriceRange('min'));
+    maxRange?.addEventListener('input', () => syncPriceRange('max'));
+    syncPriceRange();
+  }
   document.querySelectorAll('[data-dismiss-alert]').forEach(button => button.addEventListener('click', () => button.closest('.store-toast')?.remove()));
   document.querySelectorAll('[data-cart-auto-update]').forEach(form => {
     const input = form.querySelector('input[name="quantity"]');

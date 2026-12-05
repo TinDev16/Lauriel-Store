@@ -4,6 +4,7 @@ import com.lauriel.store.entity.Product;
 import com.lauriel.store.entity.ProductVariant;
 import com.lauriel.store.entity.enums.ActiveStatus;
 import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +19,17 @@ public final class ProductSpecifications {
         Long categoryId,
         Long sizeId,
         Long colorId
+    ) {
+        return activeCatalog(keyword, categoryId, sizeId, colorId, null, null);
+    }
+
+    public static Specification<Product> activeCatalog(
+        String keyword,
+        Long categoryId,
+        Long sizeId,
+        Long colorId,
+        BigDecimal minPrice,
+        BigDecimal maxPrice
     ) {
         return (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -59,6 +71,16 @@ public final class ProductSpecifications {
                             '!'
                         )
                     )
+                );
+            }
+            if (minPrice != null) {
+                predicates.add(
+                    builder.greaterThanOrEqualTo(root.get("price"), minPrice)
+                );
+            }
+            if (maxPrice != null) {
+                predicates.add(
+                    builder.lessThanOrEqualTo(root.get("price"), maxPrice)
                 );
             }
             if (sizeId != null || colorId != null) {

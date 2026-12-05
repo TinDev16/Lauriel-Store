@@ -65,7 +65,15 @@ try {
     }
     $verifiedRole = & $mysql @commonArguments --batch --skip-column-names --execute="SELECT COUNT(*) FROM roles WHERE role_name='SUPER_ADMIN';"
     if ($LASTEXITCODE -ne 0 -or $verifiedRole -ne '1') { throw 'Could not verify V10 SUPER_ADMIN role.' }
-    Write-Host 'V2-V10 are fully applied.' -ForegroundColor Green
+    $provinceColumn = & $mysql @commonArguments --batch --skip-column-names --execute="SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='orders' AND COLUMN_NAME='shipping_province';"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the order shipping province column.' }
+    if ($provinceColumn -eq '0') {
+        $name = 'V12__add_order_shipping_province.sql'
+        Write-Host "Applying $name..."
+        Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot $name) | & $mysql @commonArguments
+        if ($LASTEXITCODE -ne 0) { throw "Migration failed: $name" }
+    }
+    Write-Host 'V2-V10 and V12 are fully applied.' -ForegroundColor Green
 }
 finally {
     Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue

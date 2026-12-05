@@ -37,10 +37,11 @@ public final class OrderRepository {
         List<Models.Item> items,
         String address,
         String voucher,
+        String province,
         Callback<Models.Order> cb
     ) {
         api.checkout(
-            new Models.CheckoutRequest(items, address, voucher)
+            new Models.CheckoutRequest(items, address, voucher, province)
         ).enqueue(cb);
     }
 }

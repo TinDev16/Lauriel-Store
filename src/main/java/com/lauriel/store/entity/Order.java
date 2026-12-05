@@ -77,6 +77,9 @@ public class Order {
     )
     private String shippingAddress;
 
+    @Column(name = "shipping_province", length = 100)
+    private String shippingProvince;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "sales_channel", nullable = false)
     private SalesChannel salesChannel = SalesChannel.MOBILE;

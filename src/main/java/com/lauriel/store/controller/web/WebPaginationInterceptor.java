@@ -24,7 +24,9 @@ public class WebPaginationInterceptor implements HandlerInterceptor {
         "type",
         "variantId",
         "supplierId",
-        "categoryId"
+        "categoryId",
+        "customerId",
+        "rule"
     );
 
     @Override

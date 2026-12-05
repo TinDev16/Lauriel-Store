@@ -28,14 +28,25 @@ public class OrderExcelExportService {
 
     @Transactional(readOnly = true)
     public void exportOrders(
+        String keyword, OrderStatus status, LocalDateTime from, LocalDateTime to, Long customerId,
+        OutputStream outputStream
+    ) throws IOException {
+        exportOrders(keyword, status, from, to, customerId, null, outputStream);
+    }
+
+    @Transactional(readOnly = true)
+    public void exportOrders(
         String keyword,
         OrderStatus status,
         LocalDateTime from,
         LocalDateTime to,
         Long customerId,
+        String[] rules,
         OutputStream outputStream
     ) throws IOException {
-        List<Order> orderList = orderService.listForExport(keyword, status, from, to, customerId);
+        List<Order> orderList = rules == null || rules.length == 0
+            ? orderService.listForExport(keyword, status, from, to, customerId)
+            : orderService.listForExport(keyword, status, from, to, customerId, rules);
         List<Long> orderIds = orderList.stream().map(Order::getOrderId).toList();
         List<OrderDetail> detailList = orderService.listDetailsForExport(orderIds);
 

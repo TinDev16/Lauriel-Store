@@ -6,6 +6,7 @@ import com.lauriel.store.entity.enums.OrderStatus;
 import com.lauriel.store.security.StoreUserDetails;
 import com.lauriel.store.service.CustomerService;
 import com.lauriel.store.service.OrderService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -45,9 +46,12 @@ public class WebStaffOrderController {
         @RequestParam(required = false) LocalDateTime from,
         @RequestParam(required = false) LocalDateTime to,
         @RequestParam(required = false) Long customerId,
+        HttpServletRequest request,
         Model model
     ) {
-        var result = orders.staffList(page, size, keyword, status, from, to, customerId);
+        String[] rules = request.getParameterValues("rule");
+        model.addAttribute("advancedRules", rules);
+        var result = orders.staffList(page, size, keyword, status, from, to, customerId, rules);
         var pageTotalAmount = result
             .content()
             .stream()

@@ -80,6 +80,7 @@ public class OrderService {
         order.setVoucher(null);
         order.setStatus(OrderStatus.PENDING);
         order.setShippingAddress(request.shippingAddress().strip());
+        order.setShippingProvince(OrderSearch.normalizeProvince(request.shippingProvince()));
         order.setSalesChannel(
             salesChannel == null || salesChannel == SalesChannel.UNKNOWN
                 ? SalesChannel.MOBILE
@@ -231,10 +232,19 @@ public class OrderService {
         LocalDateTime to,
         Long customerId
     ) {
+        return staffList(page, size, keyword, status, from, to, customerId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderSummaryResponse> staffList(
+        int page, int size, String keyword, OrderStatus status, LocalDateTime from, LocalDateTime to,
+        Long customerId, String[] rules
+    ) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new BadRequestException("from phải trước hoặc bằng to");
         }
-        Specification<Order> filter = orderFilter(keyword, status, from, to, customerId);
+        Specification<Order> filter = orderFilter(keyword, status, from, to, customerId)
+            .and(OrderSearch.specification(rules));
         return InventoryPagination.response(
             orders.findAll(
                 filter,
@@ -250,16 +260,25 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<Order> listForExport(
+        String keyword, OrderStatus status, LocalDateTime from, LocalDateTime to, Long customerId
+    ) {
+        return listForExport(keyword, status, from, to, customerId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Order> listForExport(
         String keyword,
         OrderStatus status,
         LocalDateTime from,
         LocalDateTime to,
-        Long customerId
+        Long customerId,
+        String[] rules
     ) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new BadRequestException("from phải trước hoặc bằng to");
         }
-        Specification<Order> filter = orderFilter(keyword, status, from, to, customerId);
+        Specification<Order> filter = orderFilter(keyword, status, from, to, customerId)
+            .and(OrderSearch.specification(rules));
         return orders.findAll(
             filter,
             Sort.by(Sort.Direction.DESC, "createdAt", "orderId")

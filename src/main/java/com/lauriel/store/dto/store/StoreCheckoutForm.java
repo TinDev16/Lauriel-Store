@@ -8,5 +8,12 @@ public record StoreCheckoutForm(
     @Size(max = 50) String voucherCode,
     String mode,
     Boolean saveAddress,
-    Boolean setAsDefault
-) {}
+    Boolean setAsDefault,
+    @Size(max = 100) String shippingProvince
+) {
+    public StoreCheckoutForm(
+        String shippingAddress, String voucherCode, String mode, Boolean saveAddress, Boolean setAsDefault
+    ) {
+        this(shippingAddress, voucherCode, mode, saveAddress, setAsDefault, null);
+    }
+}

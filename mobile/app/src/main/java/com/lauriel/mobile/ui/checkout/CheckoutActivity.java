@@ -548,6 +548,8 @@ public class CheckoutActivity extends BaseActivity {
         if (submitting || validating || empty()) return;
         String address = b.address.getText().toString().trim(),
             code = b.voucher.getText().toString().trim();
+        String province = b.shippingProvince.getText().toString().trim();
+        b.shippingProvinceLayout.setError(null);
         b.addressLayout.setError(null);
         if (!b.paymentCod.isChecked()) {
             b.paymentError.setVisibility(View.VISIBLE);
@@ -558,6 +560,11 @@ public class CheckoutActivity extends BaseActivity {
         if (address.isEmpty()) {
             b.addressLayout.setError("Vui lòng nhập địa chỉ giao hàng");
             b.address.requestFocus();
+            return;
+        }
+        if (province.isEmpty()) {
+            b.shippingProvinceLayout.setError(getString(R.string.shipping_province_required));
+            b.shippingProvince.requestFocus();
             return;
         }
         if (
@@ -583,6 +590,7 @@ public class CheckoutActivity extends BaseActivity {
         useCase.place(
             address,
             code.isEmpty() ? null : code,
+            province,
             new Callback<Models.Order>() {
                 @Override
                 public void onResponse(

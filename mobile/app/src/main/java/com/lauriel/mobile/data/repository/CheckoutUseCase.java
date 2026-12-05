@@ -29,9 +29,14 @@ public final class CheckoutUseCase {
         this.temporaryItems = List.copyOf(temporaryItems);
     }
 
+    public void place(String address, String voucherCode, Callback<Models.Order> callback) {
+        place(address, voucherCode, null, callback);
+    }
+
     public void place(
         String address,
         String voucherCode,
+        String province,
         Callback<Models.Order> callback
     ) {
         long revision = cart == null ? -1 : cart.revision();
@@ -41,6 +46,7 @@ public final class CheckoutUseCase {
             payload,
             address,
             voucherCode,
+            province,
             new Callback<Models.Order>() {
                 @Override
                 public void onResponse(

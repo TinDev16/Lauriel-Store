@@ -10,13 +10,18 @@ import java.util.List;
 public record CheckoutRequest(
     @NotEmpty @Size(max = 100) @Valid List<@NotNull CheckoutItemRequest> items,
     @NotBlank String shippingAddress,
-    @Size(max = 50) String voucherCode
+    @Size(max = 50) String voucherCode,
+    @Size(max = 100) String shippingProvince
 ) {
     public CheckoutRequest(
         List<CheckoutItemRequest> items,
         String shippingAddress
     ) {
         this(items, shippingAddress, null);
+    }
+
+    public CheckoutRequest(List<CheckoutItemRequest> items, String shippingAddress, String voucherCode) {
+        this(items, shippingAddress, voucherCode, null);
     }
 
     @AssertTrue(message = "shippingAddress vượt quá giới hạn TEXT")

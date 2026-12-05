@@ -35,9 +35,58 @@
                 <div class="col-filter-actions d-flex gap-2">
                     <button class="btn btn-primary text-nowrap"><i class="bi bi-funnel"></i> Lọc</button>
                     <a class="btn btn-outline-secondary text-nowrap" th:href="@{|${basePath}/orders|}" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</a>
-                    <a th:if="${!isStaff}" class="btn btn-outline-success text-nowrap" th:href="@{/manage/orders/export.xlsx(keyword=${keyword},status=${status},from=${from},to=${to},customerId=${customerId})}" title="Xuất Excel"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</a>
+                    <button th:if="${!isStaff}" type="submit" th:formaction="@{/manage/orders/export.xlsx}"
+                        class="btn btn-outline-success text-nowrap"><i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel</button>
                 </div>
             </div>
+            <details class="mt-3" data-order-search th:open="${advancedRules != null}">
+                <summary class="fw-semibold">Tìm kiếm nâng cao</summary>
+                <div class="mt-2" data-order-rules></div>
+                <input th:each="rule : ${advancedRules}" type="hidden" name="rule" th:value="${rule}">
+                <template data-order-rule-template>
+                    <div class="row g-2 align-items-end mb-2" data-order-rule>
+                        <label class="col-sm-2" data-order-join-label>Kết hợp
+                            <select class="form-select" data-order-join>
+                                <option value="AND">Và</option>
+                                <option value="OR">Hoặc</option>
+                            </select>
+                        </label>
+                        <label class="col-sm-3">Trường
+                            <select class="form-select" data-order-field>
+                                <option value="PROVINCE">Tỉnh/thành giao hàng</option>
+                                <option value="AMOUNT">Tổng thanh toán</option>
+                                <option value="DATE">Ngày đặt đơn</option>
+                                <option value="STATUS">Trạng thái</option>
+                            </select>
+                        </label>
+                        <label class="col-sm-3">Phạm vi
+                            <select class="form-select" data-order-operator>
+                                <option value="EQ">Trong khu vực</option>
+                                <option value="LT">Nhỏ hơn</option>
+                                <option value="GT">Lớn hơn</option>
+                            </select>
+                        </label>
+                        <label class="col-sm">Giá trị
+                            <input class="form-control" aria-label="Giá trị điều kiện" data-order-value>
+                            <select class="form-select" aria-label="Trạng thái điều kiện" data-order-status>
+                                <option th:each="s : ${orderStatuses}" th:value="${s}" th:text="${@view.label(s)}"></option>
+                            </select>
+                        </label>
+                        <div class="col-sm-auto">
+                            <button type="button" class="btn btn-outline-secondary" data-order-remove>Xóa</button>
+                        </div>
+                    </div>
+                </template>
+                <datalist id="order-search-provinces">
+                    <option value="Hà Nội"></option><option value="TP. Hồ Chí Minh"></option>
+                </datalist>
+                <p class="small bg-light rounded px-3 py-2 mb-2" data-order-preview hidden aria-live="polite"></p>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="button" class="btn btn-outline-primary" data-order-add>Thêm điều kiện</button>
+                    <button type="submit" class="btn btn-primary">Áp dụng</button>
+                    <button type="button" class="btn btn-outline-secondary" data-order-clear>Xóa bộ lọc nâng cao</button>
+                </div>
+            </details>
         </form>
         <div class="alert alert-info d-flex align-items-center justify-content-between mb-3 shadow-sm border-info" th:if="${customerId != null}">
             <div class="d-flex align-items-center gap-2">
@@ -57,6 +106,7 @@
                             <tr>
                                 <th>Mã</th>
                                 <th>Khách hàng</th>
+                                <th>Tỉnh/thành giao hàng</th>
                                 <th>Ngày lập hóa đơn</th>
                                 <th class="text-center px-1" style="width: 88px; max-width: 95px;">Trạng thái</th>
                                 <th class="text-end">Tổng tiền</th>
@@ -78,6 +128,7 @@
                                 <td>
                                     <a class="text-decoration-none fw-semibold text-dark hover-primary" th:href="@{|${basePath}/orders|(customerId=${r.customerId})}" th:text="${customerNames.get(r.customerId)}" title="Xem tất cả đơn của khách này"></a>
                                 </td>
+                                <td th:text="${r.shippingProvince ?: '—'}"></td>
                                 <td class="text-nowrap" th:text="${@view.date(r.createdAt)}"></td>
                                 <td class="text-center text-nowrap px-1" style="width: 88px; max-width: 95px;">
                                     <span class="order-status-badge badge"
@@ -106,12 +157,12 @@
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(page.content)}">
-                                <td colspan="8" class="text-muted text-center p-4">Chưa có dữ liệu phù hợp.</td>
+                                <td colspan="9" class="text-muted text-center p-4">Chưa có dữ liệu phù hợp.</td>
                             </tr>
                         </tbody>
                         <tfoot th:if="${!#lists.isEmpty(page.content)}">
                             <tr class="table-light border-top">
-                                <td colspan="5" class="text-end fw-bold py-3 text-secondary">
+                                <td colspan="6" class="text-end fw-bold py-3 text-secondary">
                                     Tổng số tiền đơn hàng (trang này):
                                 </td>
                                 <td class="text-end fw-bold fs-6 text-danger py-3 text-nowrap"
@@ -124,6 +175,7 @@
         </div>
         <div th:replace="~{fragments/pagination :: pagination}">
         </div>
+        <script defer th:src="@{/assets/js/order-search.js}"></script>
     </section>
 </body>
 

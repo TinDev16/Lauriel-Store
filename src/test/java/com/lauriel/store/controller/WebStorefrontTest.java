@@ -504,6 +504,7 @@ class WebStorefrontTest {
                     .with(user(customer))
                     .with(csrf())
                     .param("shippingAddress", "12 Nguyễn Huệ, TP.HCM")
+                    .param("shippingProvince", "TPHCM")
                     .param("mode", "cart")
             )
             .andExpect(status().is3xxRedirection())
@@ -524,6 +525,9 @@ class WebStorefrontTest {
                 orderId
             )
         ).isEqualTo("WEB");
+        org.assertj.core.api.Assertions.assertThat(
+            jdbc.queryForObject("SELECT shipping_province FROM orders WHERE order_id=?", String.class, orderId)
+        ).isEqualTo("TP. Hồ Chí Minh");
         mvc.perform(get(location).session(session).with(user(customer)))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Đặt hàng thành công")));

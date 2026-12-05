@@ -36,6 +36,18 @@ SOURCE database/migrations/V11__add_staff_audit_columns.sql;
 
 V11 thêm các cột nullable vào `orders` và `purchase_receipts`. Dữ liệu cũ giữ nguyên và các cột mới có giá trị `NULL`. Database tạo mới từ `database/lauriel.sql` đã có các cột này.
 
+## Tỉnh/thành giao hàng
+
+Với database hiện có, chạy lệnh sau trong MySQL client sau khi chọn đúng schema:
+
+```sql
+SOURCE database/migrations/V12__add_order_shipping_province.sql;
+```
+
+Đơn cũ có tỉnh/thành là `NULL`. Web và Android ghi nhận tỉnh/thành cho đơn mới.
+Bộ lọc ở trang Đơn hàng hỗ trợ ghép điều kiện theo thứ tự từ trên xuống và dùng
+cùng bộ lọc khi phân trang hoặc xuất Excel.
+
 ## Migration Product Category
 
 Giữ nguyên dump lịch sử `database/lauriel.sql`. Với database `lauriel` đã có dữ liệu, hãy sao lưu rồi chạy một lần file:

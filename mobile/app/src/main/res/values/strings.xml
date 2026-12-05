@@ -63,4 +63,6 @@
     <string name="apply_selected_voucher">Áp dụng mã đã chọn</string>
     <string name="voucher_selected">Mã giảm giá đang được chọn</string>
     <string name="close">Đóng</string>
+    <string name="shipping_province">Tỉnh/thành giao hàng</string>
+    <string name="shipping_province_required">Vui lòng nhập tỉnh/thành giao hàng</string>
 </resources>

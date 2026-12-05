@@ -4,6 +4,7 @@ import com.lauriel.store.dto.request.OrderStatusRequest;
 import com.lauriel.store.entity.enums.OrderStatus;
 import com.lauriel.store.security.StoreUserDetails;
 import com.lauriel.store.service.*;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -39,6 +40,7 @@ public class WebOrderController {
         @RequestParam(required = false) LocalDateTime from,
         @RequestParam(required = false) LocalDateTime to,
         @RequestParam(required = false) Long customerId,
+        HttpServletRequest request,
         jakarta.servlet.http.HttpServletResponse response
     ) throws java.io.IOException {
         String timestamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
@@ -50,7 +52,7 @@ public class WebOrderController {
             org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
             "attachment; filename=\"" + filename + "\""
         );
-        exportService.exportOrders(keyword, status, from, to, customerId, response.getOutputStream());
+        exportService.exportOrders(keyword, status, from, to, customerId, request.getParameterValues("rule"), response.getOutputStream());
         response.flushBuffer();
     }
 
@@ -63,8 +65,11 @@ public class WebOrderController {
         @RequestParam(required = false) LocalDateTime from,
         @RequestParam(required = false) LocalDateTime to,
         @RequestParam(required = false) Long customerId,
+        HttpServletRequest request,
         Model m
     ) {
+        String[] rules = request.getParameterValues("rule");
+        m.addAttribute("advancedRules", rules);
         var result = orders.staffList(
             page,
             size,
@@ -72,7 +77,8 @@ public class WebOrderController {
             status,
             from,
             to,
-            customerId
+            customerId,
+            rules
         );
         var pageTotalAmount = result
             .content()

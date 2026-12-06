@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,8 +55,23 @@ public class StatisticsPdfExportService {
         context.setVariable("top", top);
         context.setVariable("view", viewSupport);
 
-        String html = templateEngine.process("manage/statistics-print", context);
+        render(templateEngine.process("manage/statistics-print", context), outputStream);
+    }
 
+    public void exportDashboard(DashboardStatisticsExport dashboard, OutputStream outputStream) throws IOException {
+        Context context = new Context(Locale.forLanguageTag("vi-VN"));
+        context.setVariable("dashboard", dashboard);
+        context.setVariable("charts", dashboardCharts(dashboard));
+        context.setVariable("view", viewSupport);
+        context.setVariable("interactive", false);
+        render(templateEngine.process("manage/statistics-dashboard-print", context), outputStream);
+    }
+
+    public List<DashboardChartRenderer.Image> dashboardCharts(DashboardStatisticsExport dashboard) throws IOException {
+        return DashboardChartRenderer.render(dashboard);
+    }
+
+    private void render(String html, OutputStream outputStream) throws IOException {
         PdfRendererBuilder builder = new PdfRendererBuilder();
         builder.useFastMode();
 

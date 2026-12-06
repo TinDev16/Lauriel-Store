@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>Báo cáo thống kê</title>
+    <style>
+        @page { size: A4 landscape; margin: 12mm; }
+        body { font-family: Arial, sans-serif; font-size: 10pt; color: #172b26; margin: 0; }
+        h1 { margin: 0 0 8px; font-size: 20pt; }
+        h2 { margin: 16px 0 4px; font-size: 13pt; page-break-after: avoid; }
+        p { margin: 0 0 8px; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; -fs-table-paginate: paginate; }
+        th, td { border: 1px solid #cbd5d1; padding: 5px; vertical-align: top; word-wrap: break-word; }
+        th, tfoot { background: #eaf2ee; font-weight: bold; }
+        thead { display: table-header-group; }
+        tfoot { display: table-row-group; }
+        tr { page-break-inside: avoid; }
+        .numeric { text-align: right; }
+        .quantity { color: #52615a; }
+        .report-chart { margin: 0 0 10px; page-break-inside: avoid; }
+        .report-chart img { width: 100%; display: block; }
+        .report-chart-note { font-size: 8pt; color: #52615a; margin-top: 4px; }
+        .toolbar { margin: 12px 0; }
+        .toolbar a, .toolbar button { margin-right: 12px; }
+        @media screen { body { max-width: 1120px; margin: 24px auto; padding: 0 14px; } }
+        @media print {
+            .toolbar { display: none; }
+            .report-section + .report-section { page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+<nav class="toolbar" th:if="${interactive}">
+    <button type="button" onclick="window.print()">In</button>
+    <a th:href="${pdfUrl}">Tải PDF</a>
+    <a th:href="${excelUrl}">Xuất Excel</a>
+</nav>
+<h1>Báo cáo thống kê</h1>
+<p th:if="${dashboard.lastYear != null}">
+    <strong>Một năm qua</strong>
+    <span th:text="|${#temporals.format(dashboard.lastYear.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(dashboard.lastYear.toDate, 'dd/MM/yyyy')}|"></span>
+    <span th:text="| · Tổng thu ${view.money(dashboard.lastYear.revenue)} · Tổng chi ${view.money(dashboard.lastYear.expense)}|"></span>
+</p>
+<div class="report-section" th:each="table, index : ${dashboard.tables}">
+    <h2 th:text="${table.title}"></h2>
+    <p th:text="${table.filter}"></p>
+    <div class="report-chart" th:with="chart=${charts[index.index]}">
+        <img th:src="${chart.src}" th:alt="|Biểu đồ ${table.title}|" />
+        <p class="report-chart-note" th:if="${chart.visibleRankedRows < chart.totalRankedRows}"
+           th:text="|Biểu đồ hiển thị ${chart.visibleRankedRows} hạng đầu. Bảng bên dưới có đủ ${chart.totalRankedRows} hạng.|"></p>
+    </div>
+    <table>
+        <thead><tr><th th:each="column : ${table.columns}" th:text="${column}"></th></tr></thead>
+        <tbody>
+            <tr th:if="${table.rows.isEmpty()}"><td th:colspan="${table.columns.size()}">Không có dữ liệu</td></tr>
+            <th:block th:each="row : ${table.rows}">
+                <tr th:replace="~{:: cells(${row}, ${table.countLabel})}"></tr>
+            </th:block>
+        </tbody>
+        <tfoot th:unless="${table.total.isEmpty()}">
+            <tr th:replace="~{:: cells(${table.total}, ${table.countLabel})}"></tr>
+        </tfoot>
+    </table>
+</div>
+<th:block th:remove="all">
+    <tr th:fragment="cells(row, countLabel)">
+        <td th:each="cell : ${row}" th:classappend="${cell.amount != null or cell.number != null} ? 'numeric' : ''">
+            <span th:if="${cell.amount != null}" th:text="${view.money(cell.amount)}"></span>
+            <span th:if="${cell.amount == null}" th:text="${cell.number != null ? cell.number : cell.label}"></span>
+            <div class="quantity" th:if="${cell.amount != null and cell.number != null and cell.number > 0}"
+                 th:text="|${countLabel}: ${cell.number}|"></div>
+        </td>
+    </tr>
+</th:block>
+</body>
+</html>

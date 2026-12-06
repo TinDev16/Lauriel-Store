@@ -382,6 +382,83 @@ class StatisticsServiceTest {
     }
 
     @Test
+    void dashboardPrintPdfAndWorkbookUseTheSameIndependentFilters() throws Exception {
+        seed();
+        jdbc.update("UPDATE orders SET confirmed_by_user_id=101 WHERE order_id=104");
+        var request = get("/manage/statistics").with(user("admin").roles("MANAGE"))
+            .param("periodType", "CUSTOM")
+            .param("fromDate", today.minusDays(1).toString()).param("toDate", today.toString())
+            .param("custMode", "CUSTOM").param("custFromDate", today.toString())
+            .param("custToDate", today.toString()).param("custLimit", "TOP5")
+            .param("prodMode", "MONTH").param("prodYear", String.valueOf(today.getYear()))
+            .param("categoryId", "101").param("prodLimit", "ALL")
+            .param("staffMode", "QUARTER").param("staffYear", String.valueOf(today.getYear()))
+            .param("staffLimit", "TOP10");
+        var print = mvc.perform(request.param("format", "print"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("manage/statistics-dashboard-print"))
+            .andExpect(content().string(containsString("Tất cả")))
+            .andExpect(content().string(containsString("Top 5")))
+            .andExpect(content().string(containsString("Tháng 12")))
+            .andReturn();
+        var model = print.getModelAndView().getModel();
+        assertThat((String) model.get("pdfUrl")).contains(
+            "custLimit=TOP5", "prodMode=MONTH", "categoryId=101", "staffLimit=TOP10", "format=pdf"
+        );
+        var snapshot = (DashboardStatisticsExport) model.get("dashboard");
+        assertThat(snapshot.tables()).hasSize(4);
+        assertThat(snapshot.tables().get(1).rows()).singleElement()
+            .satisfies(row -> assertThat(row.getLast().amount()).isEqualByComparingTo("60"));
+        assertThat(snapshot.tables().get(3).rows()).singleElement()
+            .satisfies(row -> assertThat(row.getLast().amount()).isEqualByComparingTo("60"));
+
+        byte[] workbook = mvc.perform(get((String) model.get("excelUrl")).with(user("admin").roles("MANAGE")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var parsed = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(workbook))) {
+            assertThat(parsed.getNumberOfSheets()).isEqualTo(4);
+            for (var sheet : parsed) assertThat(sheet.getDrawingPatriarch()).isNull();
+            assertThat(parsed.getSheet("Khách hàng").getRow(4).getCell(4).getNumericCellValue()).isEqualTo(60);
+            assertThat(parsed.getSheet("Sản phẩm").getRow(3).getLastCellNum()).isGreaterThan((short) 24);
+            assertThat(parsed.getSheet("Nhân viên").getRow(4).getCell(11).getNumericCellValue()).isEqualTo(60);
+        }
+
+        byte[] pdf = mvc.perform(get((String) model.get("pdfUrl")).with(user("admin").roles("MANAGE")))
+            .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
+            .andReturn().getResponse().getContentAsByteArray();
+        try (var document = org.apache.pdfbox.pdmodel.PDDocument.load(pdf)) {
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(document).replace('\u00a0', ' ');
+            assertThat(text).contains("Top 5", "Clothing", "Nhân viên", "60");
+            int charts = 0;
+            for (var page : document.getPages()) {
+                var resources = page.getResources();
+                for (var name : resources.getXObjectNames()) {
+                    if (resources.isImageXObject(name)) charts++;
+                }
+            }
+            assertThat(charts).isEqualTo(4);
+        }
+    }
+
+    @Test
+    void sharedTabsUseOnePeriodAcrossTheDashboardAndDownloads() throws Exception {
+        seed();
+        var home = mvc.perform(get("/manage/statistics")
+                .with(user("admin").roles("MANAGE")).param("custLimit", "TOP5"))
+            .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+        var links = (java.util.Map<?, ?>) home.get("periodLinks");
+        for (String mode : java.util.List.of("MONTH", "QUARTER", "YEAR")) {
+            var model = mvc.perform(get((String) links.get(mode)).with(user("admin").roles("MANAGE")))
+                .andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+            assertThat(((StatisticsReport) model.get("report")).periodType()).isEqualTo(mode);
+            assertThat(((StatisticsService.CustomerSectionData) model.get("custData")).mode()).isEqualTo(mode);
+            assertThat(((StatisticsService.ProductSectionData) model.get("prodData")).mode()).isEqualTo(mode);
+            assertThat(((StatisticsService.StaffSectionData) model.get("staffData")).mode()).isEqualTo(mode);
+            assertThat((String) model.get("pdfUrl")).contains("sharedPeriod=true", "periodType=" + mode, "custLimit=TOP5");
+            assertThat((String) model.get("excelUrl")).contains("sharedPeriod=true", "periodType=" + mode, "custLimit=TOP5");
+        }
+    }
+
+    @Test
     void allStatisticsRoutesRenderForStaffAndAdminButRejectCustomers()
         throws Exception {
         seed();

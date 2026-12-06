@@ -20,6 +20,94 @@ public class StatisticsExcelExportService {
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    public void exportDashboard(DashboardStatisticsExport dashboard, OutputStream outputStream) throws IOException {
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Styles styles = createStyles(workbook);
+            for (var table : dashboard.tables()) {
+                Sheet sheet = workbook.createSheet(table.title());
+                sheet.createRow(0).createCell(0).setCellValue(table.title());
+                sheet.getRow(0).getCell(0).setCellStyle(styles.title);
+                sheet.createRow(1).createCell(0).setCellValue(table.filter());
+                int headerIndex = 3;
+                if (sheet == workbook.getSheetAt(0) && dashboard.lastYear() != null) {
+                    var lastYear = dashboard.lastYear();
+                    Row summary = sheet.createRow(2);
+                    summary.createCell(0).setCellValue("Một năm qua · " + DashboardStatisticsExport.date(lastYear.fromDate())
+                        + " – " + DashboardStatisticsExport.date(lastYear.toDate()));
+                    summary.createCell(1).setCellValue("Tổng thu");
+                    writeDashboardCell(summary.createCell(2), DashboardStatisticsExport.Cell.amount(lastYear.revenue()), styles);
+                    summary.createCell(3).setCellValue("Tổng chi");
+                    writeDashboardCell(summary.createCell(4), DashboardStatisticsExport.Cell.amount(lastYear.expense()), styles);
+                }
+                var headers = sheet.createRow(headerIndex);
+                int columnCount = 0;
+                for (String column : table.columns()) {
+                    var header = headers.createCell(columnCount++);
+                    header.setCellValue(column);
+                    header.setCellStyle(styles.header);
+                    if (hasCountColumn(table, column)) {
+                        var countHeader = headers.createCell(columnCount++);
+                        countHeader.setCellValue(column + " · " + table.countLabel());
+                        countHeader.setCellStyle(styles.header);
+                    }
+                }
+                int rowIndex = headerIndex + 1;
+                for (var cells : table.rows()) {
+                    writeDashboardRow(sheet.createRow(rowIndex++), table, cells, styles, false);
+                }
+                int lastDataRow = rowIndex - 1;
+                if (table.rows().isEmpty()) {
+                    Row empty = sheet.createRow(rowIndex++);
+                    for (int i = 0; i < columnCount; i++) empty.createCell(i).setCellStyle(styles.dataLeft);
+                    empty.getCell(0).setCellValue("Không có dữ liệu");
+                }
+                if (!table.total().isEmpty()) writeDashboardRow(sheet.createRow(rowIndex), table, table.total(), styles, true);
+                sheet.setAutoFilter(new CellRangeAddress(headerIndex, lastDataRow, 0, columnCount - 1));
+                sheet.createFreezePane(0, headerIndex + 1);
+                for (int i = 0; i < columnCount; i++) {
+                    sheet.autoSizeColumn(i);
+                    sheet.setColumnWidth(i, Math.min(10000, sheet.getColumnWidth(i) + 512));
+                }
+            }
+            workbook.write(outputStream);
+        }
+    }
+
+    private boolean hasCountColumn(DashboardStatisticsExport.Table table, String column) {
+        return !table.countLabel().isBlank() && !column.equals("STT")
+            && !column.startsWith("Mã ") && !column.equals(table.title()) && !column.equals("Danh mục");
+    }
+
+    private void writeDashboardRow(Row row, DashboardStatisticsExport.Table table,
+                                   List<DashboardStatisticsExport.Cell> values, Styles styles, boolean total) {
+        int columnIndex = 0;
+        for (int i = 0; i < values.size(); i++) {
+            var value = values.get(i);
+            Cell cell = row.createCell(columnIndex++);
+            writeDashboardCell(cell, value, styles);
+            if (total) cell.setCellStyle(value.amount() != null ? styles.currencyBold
+                : value.number() != null ? styles.dataNumberBold : styles.dataLeftBold);
+            if (hasCountColumn(table, table.columns().get(i)) && value.number() != null) {
+                Cell count = row.createCell(columnIndex++);
+                count.setCellValue(value.number());
+                count.setCellStyle(total ? styles.dataNumberBold : styles.dataNumber);
+            }
+        }
+    }
+
+    private void writeDashboardCell(Cell cell, DashboardStatisticsExport.Cell value, Styles styles) {
+        if (value.amount() != null) {
+            cell.setCellValue(value.amount().doubleValue());
+            cell.setCellStyle(styles.currency);
+        } else if (value.number() != null) {
+            cell.setCellValue(value.number());
+            cell.setCellStyle(styles.dataNumber);
+        } else {
+            cell.setCellValue(value.label());
+            cell.setCellStyle(styles.dataLeft);
+        }
+    }
+
     public void exportReport(StatisticsReport report, String section, OutputStream outputStream) throws IOException {
         try (Workbook workbook = new XSSFWorkbook()) {
             Styles styles = createStyles(workbook);

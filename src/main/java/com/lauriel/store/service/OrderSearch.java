@@ -91,7 +91,7 @@ final class OrderSearch {
             .replaceAll("[^a-z]", "");
         return switch (alias) {
             case "hn", "hanoi", "tphanoi", "thanhphohanoi" -> "Hà Nội";
-            case "hcm", "tphcm", "hochiminh", "tphochiminh", "thanhphohochiminh" -> "TP. Hồ Chí Minh";
+            case "hcm", "tphcm", "hochiminh", "tphochiminh", "thanhphohochiminh" -> "Thành phố Hồ Chí Minh";
             default -> value;
         };
     }

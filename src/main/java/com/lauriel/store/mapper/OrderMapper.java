@@ -32,6 +32,7 @@ public final class OrderMapper {
             order.getCreatedAt(),
             order.getUpdatedAt(),
             order.getShippingAddress(),
+            order.getShippingProvince(),
             order.getTotalAmount(),
             order.getOrderPromotionDiscount(),
             order.getOrderPromotionName(),

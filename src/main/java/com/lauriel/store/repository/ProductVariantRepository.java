@@ -179,4 +179,10 @@ public interface ProductVariantRepository
         Long colorId,
         Long variantId
     );
+
+    @EntityGraph(attributePaths = { "product", "size", "color" })
+    List<ProductVariant> findByProduct_ProductIdInAndStatusOrderByVariantIdAsc(
+        java.util.Collection<Long> productIds,
+        ActiveStatus status
+    );
 }

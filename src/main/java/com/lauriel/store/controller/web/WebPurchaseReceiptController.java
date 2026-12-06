@@ -131,24 +131,53 @@ public class WebPurchaseReceiptController {
         BindingResult errors,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "12") int size,
+        @RequestParam(required = false) java.util.List<Long> variantIds,
+        @RequestParam(required = false) java.util.List<Integer> quantities,
+        @RequestParam(required = false) java.util.List<String> unitPrices,
+        @RequestParam(defaultValue = "draft") String submitAction,
         @AuthenticationPrincipal StoreUserDetails actor,
         Model model,
         RedirectAttributes flash
     ) {
         if (errors.hasErrors()) return form(page, size, model);
+        java.util.List<PurchaseReceiptDetailRequest> itemsList = new java.util.ArrayList<>();
+        if (variantIds != null) {
+            for (int i = 0; i < variantIds.size(); i++) {
+                Long vId = variantIds.get(i);
+                if (vId == null) continue;
+                Integer qty = (quantities != null && i < quantities.size()) ? quantities.get(i) : null;
+                String rawPrice = (unitPrices != null && i < unitPrices.size()) ? unitPrices.get(i) : null;
+                java.math.BigDecimal price = parseUnitPrice(rawPrice);
+                if (qty == null || qty <= 0 || price == null || price.signum() <= 0) {
+                    errors.reject("invalidItem", "Dòng sản phẩm thứ " + (i + 1) + " phải có số lượng và đơn giá lớn hơn 0.");
+                    return form(page, size, model);
+                }
+                itemsList.add(new PurchaseReceiptDetailRequest(vId, qty, price));
+            }
+        }
         var result = new PurchaseReceiptResponse[1];
         if (
             !WebActions.save(
-                () -> result[0] = receipts.create(request, actor.getUserId()),
+                () -> result[0] = itemsList.isEmpty()
+                    ? receipts.create(request, actor.getUserId())
+                    : receipts.createWithItems(request.supplierId(), itemsList, false, actor.getUserId()),
                 errors
             )
         ) {
             return form(page, size, model);
         }
-        return WebActions.saved(
-            "/manage/purchase-receipts/" + result[0].receiptId(),
-            flash
-        );
+        flash.addFlashAttribute("successMessage", "Đã lập phiếu nhập nháp. Vui lòng kiểm tra lại thông tin và bấm Hoàn tất nhập kho để cộng tồn.");
+        return "redirect:/manage/purchase-receipts/" + result[0].receiptId();
+    }
+
+    private static java.math.BigDecimal parseUnitPrice(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String cleaned = raw.trim().replaceAll("[,\\s]", "");
+        try {
+            return new java.math.BigDecimal(cleaned);
+        } catch (NumberFormatException exception) {
+            return null;
+        }
     }
 
     @GetMapping("/{id}")
@@ -266,8 +295,7 @@ public class WebPurchaseReceiptController {
         return fallback;
     }
 
-    private String detailModel(Long id, Model model) {
-        model.addAttribute("receipt", receipts.detail(id));
+    private void loadCatalogOptions(Model model) {
         var variants = inventory.selectableVariants();
         var allProducts = products.listAll();
         var productMap = new LinkedHashMap<Long, ReceiptProductItem>();
@@ -276,11 +304,17 @@ public class WebPurchaseReceiptController {
         }
         model.addAttribute("receiptProducts", productMap);
         model.addAttribute("variants", variants);
+    }
+
+    private String detailModel(Long id, Model model) {
+        model.addAttribute("receipt", receipts.detail(id));
+        loadCatalogOptions(model);
         return "manage/purchase-receipts/detail";
     }
 
     private String form(int page, int size, Model model) {
-        model.addAttribute("page", suppliers.list(page, size));
+        model.addAttribute("page", suppliers.list(0, 100));
+        loadCatalogOptions(model);
         return "manage/purchase-receipts/form";
     }
 }

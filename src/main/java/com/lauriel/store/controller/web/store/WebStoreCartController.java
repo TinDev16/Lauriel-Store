@@ -39,6 +39,7 @@ public class WebStoreCartController {
     public String cart(HttpSession session, Model model) {
         var cartView = carts.view(session, false);
         model.addAttribute("cart", cartView);
+        model.addAttribute("variantOptions", carts.variantOptionsByProduct(cartView));
         if (cartView.totalQuantity() > 0) {
             model.addAttribute(
                 "orderPromotionSuggestion",
@@ -203,6 +204,24 @@ public class WebStoreCartController {
                     "message", exception.getMessage()
                 ));
             }
+            flash.addFlashAttribute("errorMessage", exception.getMessage());
+        }
+        return "redirect:/shop/cart";
+    }
+
+    @PostMapping("/change-variant")
+    public String changeVariant(
+        @RequestParam Long oldVariantId,
+        @RequestParam Long newVariantId,
+        @RequestParam(required = false) Integer quantity,
+        @AuthenticationPrincipal StoreUserDetails user,
+        HttpSession session,
+        RedirectAttributes flash
+    ) {
+        try {
+            carts.changeVariant(session, oldVariantId, newVariantId, quantity, userId(user));
+            flash.addFlashAttribute("successMessage", "Đã cập nhật size / màu sắc sản phẩm.");
+        } catch (BadRequestException | ResourceNotFoundException | ArithmeticException exception) {
             flash.addFlashAttribute("errorMessage", exception.getMessage());
         }
         return "redirect:/shop/cart";

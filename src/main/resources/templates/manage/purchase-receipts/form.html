@@ -1,29 +1,271 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Tạo phiếu nhập nháp','purchase-receipts')}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Tạo phiếu nhập hàng','purchase-receipts')}">
 <body>
-<section>
-<p class="text-muted">Chọn nhà cung cấp trong danh sách, sau đó thêm từng mặt hàng ở chi tiết phiếu.</p>
-<div class="card">
-<div class="card-body">
-<form method="post" th:action="@{|${basePath}/purchase-receipts|}" th:object="${form}">
-<div th:replace="~{fragments/fields :: errors}">
-</div>
-<input type="hidden" name="page" th:value="${page.page}">
-<input type="hidden" name="size" th:value="${page.size}">
-<label class="form-label" for="supplierId">Nhà cung cấp</label>
-<select class="form-select mb-2" th:field="*{supplierId}">
-<option value="">Chọn nhà cung cấp</option>
-<option th:each="s:${page.content}" th:value="${s.supplierId}" th:text="|${s.supplierName} (${@view.label(s.status)})|">
-</option>
-</select>
-<div class="text-danger small mb-3" th:errors="*{supplierId}">
-</div>
-<button class="btn btn-primary">Tạo phiếu nháp</button>
-</form>
-</div>
-</div>
-<div th:replace="~{fragments/pagination :: pagination}">
-</div>
+<section class="pb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="mb-1 fw-bold">Tạo phiếu nhập hàng mới</h4>
+      <p class="text-muted small mb-0">Chọn nhà cung cấp, thêm các mặt hàng cần nhập rồi lưu nháp hoặc hoàn tất nhập kho ngay.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" th:href="@{|${basePath}/purchase-receipts|}">
+      <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+    </a>
+  </div>
+
+  <form method="post" th:action="@{|${basePath}/purchase-receipts|}" th:object="${form}" id="quick-receipt-form">
+    <div th:replace="~{fragments/fields :: errors}"></div>
+
+    <!-- Step 1: Supplier -->
+    <div class="card border shadow-sm mb-3">
+      <div class="card-header bg-white py-2 px-3">
+        <strong class="small text-uppercase text-secondary">
+          <i class="bi bi-truck me-1"></i>1. Thông tin nhà cung cấp
+        </strong>
+      </div>
+      <div class="card-body p-3">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-7">
+            <label class="form-label fw-semibold small" for="supplierId">Nhà cung cấp <span class="text-danger">*</span></label>
+            <select class="form-select" id="supplierId" th:field="*{supplierId}" required>
+              <option value="">— Chọn nhà cung cấp —</option>
+              <option th:each="s : ${page.content}"
+                      th:if="${s.status.name() == 'ACTIVE'}"
+                      th:value="${s.supplierId}"
+                      th:text="${s.supplierName}"></option>
+            </select>
+            <div class="text-danger small mt-1" th:errors="*{supplierId}"></div>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-semibold small" for="supplierQuickFilter">Tìm nhanh nhà cung cấp</label>
+            <input type="search" id="supplierQuickFilter" class="form-control" placeholder="Gõ tên nhà cung cấp...">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Items Table -->
+    <div class="card border shadow-sm mb-3">
+      <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <strong class="small text-uppercase text-secondary">
+          <i class="bi bi-box-seam me-1"></i>2. Danh sách mặt hàng nhập
+        </strong>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btnAddReceiptRow">
+          <i class="bi bi-plus-lg me-1"></i>Thêm dòng sản phẩm
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table align-middle mb-0" id="quickReceiptTable">
+          <thead class="table-light small text-uppercase text-secondary">
+            <tr>
+              <th style="min-width: 240px;">Sản phẩm</th>
+              <th style="min-width: 120px;">Kích cỡ</th>
+              <th style="min-width: 130px;">Màu sắc</th>
+              <th style="width: 115px;">Số lượng</th>
+              <th style="width: 165px;">Đơn giá nhập (₫)</th>
+              <th style="width: 150px;" class="text-end">Thành tiền</th>
+              <th style="width: 56px;" class="text-center"></th>
+            </tr>
+          </thead>
+          <tbody id="quickReceiptRows">
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-footer bg-light px-3 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="small text-muted">
+          Tổng số lượng: <strong class="text-dark" id="quickReceiptTotalQty">0</strong> sản phẩm
+        </div>
+        <div class="d-flex align-items-baseline gap-2">
+          <span class="text-muted small">Tổng tiền phiếu nhập:</span>
+          <strong class="fs-5 text-primary" id="quickReceiptGrandTotal">0 ₫</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Actions -->
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+      <a class="btn btn-outline-secondary px-4" th:href="@{|${basePath}/purchase-receipts|}">Hủy</a>
+      <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-file-earmark-plus me-1"></i>Lập phiếu nhập
+      </button>
+    </div>
+
+    <!-- Catalog data for JS row builder -->
+    <div hidden id="quickReceiptCatalogData">
+      <span th:each="p : ${receiptProducts}"
+            data-qr-product
+            th:attr="data-product-id=${p.key},data-product-name=${p.value.productName},data-base-price=${p.value.basePrice != null ? p.value.basePrice.stripTrailingZeros().toPlainString() : ''}"></span>
+      <span th:each="v : ${variants}"
+            data-qr-variant
+            th:attr="data-variant-id=${v.variantId},data-product-id=${v.productId},data-size-id=${v.size.sizeId},data-size-name=${v.size.sizeName},data-color-id=${v.color.colorId},data-color-name=${v.color.colorName},data-sku=${v.sku},data-stock=${v.quantity}"></span>
+    </div>
+  </form>
+
+  <script>
+    (() => {
+      const catalogRoot = document.getElementById('quickReceiptCatalogData');
+      const rowsBody = document.getElementById('quickReceiptRows');
+      const addRowBtn = document.getElementById('btnAddReceiptRow');
+      const totalQtyEl = document.getElementById('quickReceiptTotalQty');
+      const grandTotalEl = document.getElementById('quickReceiptGrandTotal');
+      const supplierFilter = document.getElementById('supplierQuickFilter');
+      const supplierSelect = document.getElementById('supplierId');
+      if (!catalogRoot || !rowsBody) return;
+
+      const products = [...catalogRoot.querySelectorAll('[data-qr-product]')].map(n => ({
+        id: n.dataset.productId,
+        name: n.dataset.productName,
+        basePrice: n.dataset.basePrice
+      }));
+
+      const variants = [...catalogRoot.querySelectorAll('[data-qr-variant]')].map(n => ({
+        id: n.dataset.variantId,
+        productId: n.dataset.productId,
+        sizeId: n.dataset.sizeId,
+        sizeName: n.dataset.sizeName,
+        colorId: n.dataset.colorId,
+        colorName: n.dataset.colorName,
+        sku: n.dataset.sku,
+        stock: n.dataset.stock
+      }));
+
+      const fmtMoney = v => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v) + ' ₫';
+      const cleanIntPrice = raw => {
+        if (!raw) return '';
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n <= 0) return '';
+        return String(Math.round(n));
+      };
+      const formatGroupedPrice = raw => {
+        const digits = String(raw || '').replace(/[^\d]/g, '');
+        return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '';
+      };
+
+      // Quick filter suppliers
+      if (supplierFilter && supplierSelect) {
+        const supOpts = [...supplierSelect.options].filter(o => o.value);
+        supplierFilter.addEventListener('input', () => {
+          const q = supplierFilter.value.trim().toLowerCase();
+          supOpts.forEach(opt => {
+            const match = !q || opt.textContent.toLowerCase().includes(q);
+            opt.hidden = !match;
+            opt.disabled = !match;
+          });
+        });
+      }
+
+      const updateTotals = () => {
+        let totalQty = 0;
+        let grandTotal = 0;
+        rowsBody.querySelectorAll('tr').forEach(tr => {
+          const qty = Math.max(0, Number(tr.querySelector('.qr-qty')?.value || 0));
+          const price = Math.max(0, Number(String(tr.querySelector('.qr-price')?.value || '').replace(/[^\d]/g, '')));
+          const lineTotal = qty * price;
+          const lineEl = tr.querySelector('.qr-line-total');
+          if (lineEl) lineEl.textContent = fmtMoney(lineTotal);
+          totalQty += qty;
+          grandTotal += lineTotal;
+        });
+        if (totalQtyEl) totalQtyEl.textContent = new Intl.NumberFormat('vi-VN').format(totalQty);
+        if (grandTotalEl) grandTotalEl.textContent = fmtMoney(grandTotal);
+      };
+
+      const buildRow = () => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <select class="form-select form-select-sm qr-product" required>
+              <option value="">— Chọn sản phẩm —</option>
+              ${products.map(p => `<option value="${p.id}" data-price="${cleanIntPrice(p.basePrice)}">${p.name}</option>`).join('')}
+            </select>
+            <input type="hidden" name="variantIds" class="qr-variant-id">
+            <div class="small text-muted mt-1 qr-sku-hint"></div>
+          </td>
+          <td><select class="form-select form-select-sm qr-size" disabled required><option value="">Size</option></select></td>
+          <td><select class="form-select form-select-sm qr-color" disabled required><option value="">Màu</option></select></td>
+          <td><input type="number" name="quantities" class="form-control form-control-sm qr-qty" min="1" value="1" required></td>
+          <td><input type="text" inputmode="numeric" name="unitPrices" class="form-control form-control-sm qr-price" placeholder="VD: 250000" required></td>
+          <td class="text-end fw-semibold qr-line-total">0 ₫</td>
+          <td class="text-center">
+            <button type="button" class="btn btn-outline-danger btn-sm qr-remove" title="Xóa dòng">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </td>
+        `;
+
+        const prodSel = tr.querySelector('.qr-product');
+        const sizeSel = tr.querySelector('.qr-size');
+        const colorSel = tr.querySelector('.qr-color');
+        const variantHidden = tr.querySelector('.qr-variant-id');
+        const skuHint = tr.querySelector('.qr-sku-hint');
+        const qtyInput = tr.querySelector('.qr-qty');
+        const priceInput = tr.querySelector('.qr-price');
+        const removeBtn = tr.querySelector('.qr-remove');
+
+        const resolveVariant = () => {
+          const match = variants.find(v =>
+            v.productId === prodSel.value && v.sizeId === sizeSel.value && v.colorId === colorSel.value
+          );
+          variantHidden.value = match ? match.id : '';
+          skuHint.textContent = match ? `SKU: ${match.sku} · Tồn: ${match.stock}` : '';
+        };
+
+        const fillColors = () => {
+          const pVars = variants.filter(v => v.productId === prodSel.value && v.sizeId === sizeSel.value);
+          const uniqueColors = [...new Map(pVars.map(v => [v.colorId, v.colorName])).entries()];
+          colorSel.innerHTML = '<option value="">Màu</option>' +
+            uniqueColors.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+          colorSel.disabled = uniqueColors.length === 0;
+          if (uniqueColors.length >= 1) colorSel.value = uniqueColors[0][0];
+          resolveVariant();
+        };
+
+        const fillSizes = () => {
+          const pVars = variants.filter(v => v.productId === prodSel.value);
+          const uniqueSizes = [...new Map(pVars.map(v => [v.sizeId, v.sizeName])).entries()];
+          sizeSel.innerHTML = '<option value="">Size</option>' +
+            uniqueSizes.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+          sizeSel.disabled = uniqueSizes.length === 0;
+          if (uniqueSizes.length >= 1) sizeSel.value = uniqueSizes[0][0];
+          fillColors();
+        };
+
+        prodSel.addEventListener('change', () => {
+          const opt = prodSel.selectedOptions[0];
+          priceInput.value = formatGroupedPrice(opt?.dataset.price || '');
+          fillSizes();
+          updateTotals();
+        });
+        sizeSel.addEventListener('change', fillColors);
+        colorSel.addEventListener('change', resolveVariant);
+        qtyInput.addEventListener('input', updateTotals);
+        priceInput.addEventListener('input', () => {
+          const digits = priceInput.value.replace(/[^\d]/g, '');
+          priceInput.value = formatGroupedPrice(digits);
+          updateTotals();
+        });
+        removeBtn.addEventListener('click', () => {
+          if (rowsBody.querySelectorAll('tr').length > 1) {
+            tr.remove();
+            updateTotals();
+          } else {
+            prodSel.value = '';
+            fillSizes();
+            priceInput.value = '';
+            qtyInput.value = '1';
+            updateTotals();
+          }
+        });
+
+        rowsBody.appendChild(tr);
+      };
+
+      addRowBtn?.addEventListener('click', buildRow);
+      buildRow();
+      updateTotals();
+    })();
+  </script>
 </section>
 </body>
 </html>

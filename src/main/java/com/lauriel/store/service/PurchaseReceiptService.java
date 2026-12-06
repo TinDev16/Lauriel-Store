@@ -302,6 +302,30 @@ public class PurchaseReceiptService {
     }
 
     @Transactional
+    public PurchaseReceiptResponse createWithItems(
+        Long supplierId,
+        java.util.List<PurchaseReceiptDetailRequest> itemRequests,
+        boolean completeImmediately,
+        Long actorId
+    ) {
+        var created = create(new PurchaseReceiptCreateRequest(supplierId), actorId);
+        if (itemRequests == null || itemRequests.isEmpty()) {
+            if (completeImmediately) {
+                throw new BadRequestException("Vui lòng thêm ít nhất 1 sản phẩm trước khi hoàn tất nhập kho.");
+            }
+            return created;
+        }
+        PurchaseReceiptResponse latest = created;
+        for (PurchaseReceiptDetailRequest item : itemRequests) {
+            latest = addItem(created.receiptId(), item);
+        }
+        if (completeImmediately) {
+            latest = complete(created.receiptId(), actorId);
+        }
+        return latest;
+    }
+
+    @Transactional
     public PurchaseReceiptResponse addItem(
         Long id,
         PurchaseReceiptDetailRequest request

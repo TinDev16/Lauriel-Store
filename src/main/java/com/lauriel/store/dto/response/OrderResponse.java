@@ -12,6 +12,7 @@ public record OrderResponse(
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
     String shippingAddress,
+    String shippingProvince,
     BigDecimal totalAmount,
     BigDecimal orderPromotionDiscount,
     String orderPromotionName,

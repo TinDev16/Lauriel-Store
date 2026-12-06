@@ -54,7 +54,7 @@
 <input class="form-control form-control-sm number-input" style="width:90px" name="quantity" type="text"
        inputmode="numeric" data-number-scale="0" required th:value="${item.quantity}" aria-label="Số lượng">
 <input class="form-control form-control-sm number-input" style="width:140px" name="unitPrice" type="text"
-       inputmode="decimal" data-number-scale="2" required th:value="${item.unitPrice}" aria-label="Đơn giá">
+       inputmode="numeric" data-number-scale="0" required th:value="${item.unitPrice != null ? item.unitPrice.stripTrailingZeros().toPlainString() : ''}" aria-label="Đơn giá">
 <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check2 me-1"></i>Lưu</button>
 </form>
 <form method="post"
@@ -95,7 +95,7 @@
 <option value="">Chọn một sản phẩm</option>
 <option th:each="product:${receiptProducts}" th:value="${product.key}"
         th:text="${product.value.productName}"
-        th:attr="data-search=${#strings.toLowerCase(product.value.productName)},data-base-price=${product.value.basePrice}"></option>
+        th:attr="data-search=${#strings.toLowerCase(product.value.productName)},data-base-price=${product.value.basePrice != null ? product.value.basePrice.stripTrailingZeros().toPlainString() : ''}"></option>
 </select>
 <div class="input-group input-group-sm mt-2">
 <span class="input-group-text"><i class="bi bi-search"></i></span>

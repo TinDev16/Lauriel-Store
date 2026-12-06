@@ -2,9 +2,11 @@
   let nextId = 0;
   const key = value => value.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
-  const aliases = { hn: 'hanoi', tphn: 'hanoi', hcm: 'tphochiminh', tphcm: 'tphochiminh', hochiminh: 'tphochiminh' };
+  const aliases = { hn: 'hanoi', tphn: 'hanoi', hcm: 'thanhphohochiminh', tphcm: 'thanhphohochiminh', hochiminh: 'thanhphohochiminh', tphochiminh: 'thanhphohochiminh' };
 
   function init(root) {
+    if (!root) return null;
+    if (root._provincePickerApi) return root._provincePickerApi;
     const input = root.querySelector('[data-province-input]');
     const list = root.querySelector('[data-province-options]');
     const toggle = root.querySelector('[data-province-toggle]');
@@ -50,11 +52,19 @@
     }
 
     function setValue(value) {
-      const normalized = key(value);
+      const raw = (value || '').trim();
+      if (!raw) {
+        selected = '';
+        input.value = '';
+        input.setCustomValidity('');
+        close();
+        return;
+      }
+      const normalized = key(raw);
       const term = Object.hasOwn(aliases, normalized) ? aliases[normalized] : normalized;
       const index = keys.indexOf(term);
       // Keep an existing filter from an older URL until the user edits it.
-      selected = values[index] ?? value;
+      selected = index >= 0 ? values[index] : raw;
       input.value = selected;
       input.setCustomValidity('');
       close();
@@ -104,7 +114,9 @@
     });
 
     setValue(input.value);
-    return { input, setValue, getValue: () => selected };
+    const api = { input, setValue, getValue: () => selected };
+    root._provincePickerApi = api;
+    return api;
   }
 
   window.initProvincePicker = init;

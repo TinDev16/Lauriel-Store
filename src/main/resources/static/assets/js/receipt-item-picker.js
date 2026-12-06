@@ -69,9 +69,16 @@
     return variants.filter(variant => variant.productId === productSelect.value);
   }
 
+  function formatDefaultPrice(raw) {
+    if (!raw) return "";
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) return "";
+    return Number.isInteger(num) ? String(num) : String(parseFloat(num.toFixed(2)));
+  }
+
   function setDefaultUnitPrice() {
     const selectedProduct = productSelect.selectedOptions[0];
-    unitPrice.value = selectedProduct?.value ? selectedProduct.dataset.basePrice || "" : "";
+    unitPrice.value = selectedProduct?.value ? formatDefaultPrice(selectedProduct.dataset.basePrice) : "";
     unitPrice.dispatchEvent(new Event("input", { bubbles: true }));
   }
 

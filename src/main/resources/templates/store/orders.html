@@ -48,6 +48,7 @@
 
       <div class="store-order-meta">
         <span><i class="bi bi-calendar3" aria-hidden="true"></i><span th:text="${@view.date(o.createdAt)}"></span></span>
+        <span th:if="${o.shippingProvince != null and !#strings.isEmpty(o.shippingProvince)}"><i class="bi bi-geo-alt" aria-hidden="true"></i><span th:text="${o.shippingProvince}"></span></span>
         <span><i class="bi bi-truck" aria-hidden="true"></i>Phí giao <strong th:text="${@view.money(o.shippingFee)}"></strong></span>
       </div>
 

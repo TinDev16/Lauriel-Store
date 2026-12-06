@@ -55,7 +55,7 @@
                   <option th:each="saved : ${savedAddresses}"
                           th:value="${saved.addressId}"
                           th:selected="${form.shippingAddress != null && #strings.equals(saved.address, form.shippingAddress)}"
-                          th:attr="data-saved-address=${saved.address},data-default-address=${saved.defaultAddress}"
+                          th:attr="data-saved-address=${saved.address},data-saved-province=${saved.province},data-default-address=${saved.defaultAddress}"
                           th:text="|${saved.address}${saved.defaultAddress ? ' (Mặc định)' : ''}|"></option>
                   <option value="new" th:selected="${addressConfirmed && !addressSaved}">+ Nhập địa chỉ mới</option>
                 </select>

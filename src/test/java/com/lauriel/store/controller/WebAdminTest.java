@@ -1772,7 +1772,7 @@ class WebAdminTest {
             first.setShippingFee(new BigDecimal("600000").subtract(first.getTotalAmount()));
             first.setFinalAmount(new BigDecimal("600000"));
             var second = orders.findById(hoChiMinh).orElseThrow();
-            assertThat(second.getShippingProvince()).isEqualTo("TP. Hồ Chí Minh");
+            assertThat(second.getShippingProvince()).isEqualTo("Thành phố Hồ Chí Minh");
             second.setShippingFee(new BigDecimal("700000").subtract(second.getTotalAmount()));
             second.setFinalAmount(new BigDecimal("700000"));
             var third = orders.findById(otherProvince).orElseThrow();

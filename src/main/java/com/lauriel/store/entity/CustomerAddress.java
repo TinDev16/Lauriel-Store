@@ -33,6 +33,9 @@ public class CustomerAddress {
     @Column(name = "address_text", columnDefinition = "text", nullable = false)
     private String addressText;
 
+    @Column(name = "shipping_province", length = 100)
+    private String shippingProvince;
+
     @Column(name = "is_default", nullable = false)
     private boolean defaultAddress;
 

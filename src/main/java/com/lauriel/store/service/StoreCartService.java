@@ -122,6 +122,89 @@ public class StoreCartService {
         persist(session, userId);
     }
 
+    public record CartVariantOption(
+        Long variantId,
+        Long sizeId,
+        String sizeName,
+        Long colorId,
+        String colorName,
+        int stock
+    ) {}
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<CartVariantOption>> variantOptionsByProduct(StoreCartView cartView) {
+        if (cartView == null || cartView.items().isEmpty()) {
+            return Map.of();
+        }
+        List<Long> productIds = cartView.items().stream()
+            .map(StoreCartItemView::productId)
+            .distinct()
+            .toList();
+        Map<Long, List<CartVariantOption>> grouped = new LinkedHashMap<>();
+        for (ProductVariant v : variants.findByProduct_ProductIdInAndStatusOrderByVariantIdAsc(
+            productIds,
+            ActiveStatus.ACTIVE
+        )) {
+            grouped.computeIfAbsent(v.getProduct().getProductId(), k -> new ArrayList<>())
+                .add(new CartVariantOption(
+                    v.getVariantId(),
+                    v.getSize().getSizeId(),
+                    v.getSize().getSizeName(),
+                    v.getColor().getColorId(),
+                    v.getColor().getColorName(),
+                    v.getQuantity() != null ? v.getQuantity() : 0
+                ));
+        }
+        return grouped;
+    }
+
+    public void changeVariant(
+        HttpSession session,
+        Long oldVariantId,
+        Long newVariantId,
+        Integer requestedQuantity,
+        Long userId
+    ) {
+        prepareOwner(session, userId);
+        Map<Long, Integer> cart = cart(session, false);
+        if (!cart.containsKey(oldVariantId)) {
+            throw new ResourceNotFoundException("Sản phẩm không có trong giỏ hàng.");
+        }
+        if (oldVariantId.equals(newVariantId)) {
+            return;
+        }
+        ProductVariant oldVariant = requirePurchasable(oldVariantId);
+        ProductVariant newVariant = requirePurchasable(newVariantId);
+        if (!oldVariant.getProduct().getProductId().equals(newVariant.getProduct().getProductId())) {
+            throw new BadRequestException("Phân loại được chọn không thuộc cùng sản phẩm.");
+        }
+        int baseQty = (requestedQuantity != null && requestedQuantity > 0)
+            ? requestedQuantity
+            : cart.get(oldVariantId);
+        int targetQty = cart.containsKey(newVariantId)
+            ? Math.addExact(cart.get(newVariantId), baseQty)
+            : baseQty;
+        validateQuantity(targetQty, newVariant.getQuantity());
+
+        Map<Long, Integer> reordered = new LinkedHashMap<>();
+        for (var entry : cart.entrySet()) {
+            Long key = entry.getKey();
+            if (key.equals(oldVariantId)) {
+                if (!cart.containsKey(newVariantId)) {
+                    reordered.put(newVariantId, targetQty);
+                }
+            } else if (key.equals(newVariantId)) {
+                reordered.put(newVariantId, targetQty);
+            } else {
+                reordered.put(key, entry.getValue());
+            }
+        }
+        cart.clear();
+        cart.putAll(reordered);
+        session.removeAttribute(VOUCHER);
+        persist(session, userId);
+    }
+
     public void remove(HttpSession session, Long variantId) {
         remove(session, variantId, null);
     }

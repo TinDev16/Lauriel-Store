@@ -43,7 +43,10 @@
         <h2>Địa chỉ giao hàng</h2>
         <div class="store-address">
           <i class="bi bi-geo-alt" aria-hidden="true"></i>
-          <p th:text="${order.shippingAddress}"></p>
+          <div>
+            <p class="fw-semibold mb-1" th:if="${order.shippingProvince != null and !#strings.isEmpty(order.shippingProvince)}" th:text="|Tỉnh/thành: ${order.shippingProvince}|"></p>
+            <p th:text="${order.shippingAddress}"></p>
+          </div>
         </div>
       </section>
     </div>

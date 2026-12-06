@@ -10,6 +10,8 @@
 </p>
 <p th:text="|Số điện thoại: ${customer.phone == null ? '—' : customer.phone}|">
 </p>
+<p th:text="|Tỉnh/thành giao hàng: ${order.shippingProvince != null and !#strings.isEmpty(order.shippingProvince) ? order.shippingProvince : '—'}|">
+</p>
 <p class="preserve-lines" th:text="|Địa chỉ giao hàng: ${order.shippingAddress}|">
 </p>
 <p th:text="${@view.date(order.createdAt)}">

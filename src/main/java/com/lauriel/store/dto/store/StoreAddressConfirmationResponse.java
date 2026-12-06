@@ -4,6 +4,7 @@ import java.util.List;
 
 public record StoreAddressConfirmationResponse(
     String address,
+    String province,
     boolean saved,
     List<StoreCustomerAddress> addresses
 ) {}

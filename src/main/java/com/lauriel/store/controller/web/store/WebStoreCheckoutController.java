@@ -23,6 +23,8 @@ public class WebStoreCheckoutController {
 
     private static final String CHECKOUT_ADDRESS_SESSION_PREFIX =
         "store.checkout.address.";
+    private static final String CHECKOUT_PROVINCE_SESSION_PREFIX =
+        "store.checkout.province.";
 
     private final StoreCartService carts;
     private final VoucherService vouchers;
@@ -87,9 +89,23 @@ public class WebStoreCheckoutController {
             .map(com.lauriel.store.dto.store.StoreCustomerAddress::address)
             .findFirst()
             .orElse(profile.address());
+        String defaultProvince = savedAddresses
+            .stream()
+            .filter(
+                com.lauriel.store.dto.store.StoreCustomerAddress::defaultAddress
+            )
+            .map(com.lauriel.store.dto.store.StoreCustomerAddress::province)
+            .filter(p -> p != null && !p.isBlank())
+            .findFirst()
+            .orElse(null);
         String rememberedAddress = rememberedAddress(session, user.getUserId());
         String checkoutAddress =
             rememberedAddress != null ? rememberedAddress : defaultAddress;
+        String flashProvince = (String) model.asMap().get("checkoutProvince");
+        String rememberedProvince = rememberedProvince(session, user.getUserId());
+        String checkoutProvince = flashProvince != null && !flashProvince.isBlank()
+            ? flashProvince
+            : (rememberedProvince != null ? rememberedProvince : defaultProvince);
         boolean checkoutAddressSaved =
             checkoutAddress != null &&
             savedAddresses
@@ -121,7 +137,7 @@ public class WebStoreCheckoutController {
                 buyNow ? "buy-now" : "cart",
                 false,
                 false,
-                (String) model.asMap().get("checkoutProvince")
+                checkoutProvince
             )
         );
         return "store/checkout";
@@ -131,6 +147,7 @@ public class WebStoreCheckoutController {
     @ResponseBody
     public StoreAddressConfirmationResponse confirmAddress(
         @RequestParam String shippingAddress,
+        @RequestParam(required = false) String shippingProvince,
         @RequestParam(defaultValue = "false") boolean saveAddress,
         @RequestParam(defaultValue = "false") boolean setAsDefault,
         @AuthenticationPrincipal StoreUserDetails user,
@@ -145,16 +162,25 @@ public class WebStoreCheckoutController {
             "Địa chỉ nhận hàng không được vượt quá 10.000 ký tự."
         );
 
+        String normalizedProvince =
+            shippingProvince == null ? "" : shippingProvince.strip();
         session.setAttribute(addressSessionKey(user.getUserId()), normalized);
+        if (!normalizedProvince.isEmpty()) {
+            session.setAttribute(provinceSessionKey(user.getUserId()), normalizedProvince);
+        } else {
+            session.removeAttribute(provinceSessionKey(user.getUserId()));
+        }
         if (saveAddress || setAsDefault) {
             addresses.saveFromCheckout(
                 user.getUserId(),
                 normalized,
+                normalizedProvince,
                 setAsDefault
             );
         }
         return new StoreAddressConfirmationResponse(
             normalized,
+            normalizedProvince,
             saveAddress || setAsDefault,
             addresses.listForCheckout(user.getUserId())
         );
@@ -224,12 +250,19 @@ public class WebStoreCheckoutController {
             addressSessionKey(user.getUserId()),
             form.shippingAddress().strip()
         );
+        if (form.shippingProvince() != null && !form.shippingProvince().isBlank()) {
+            session.setAttribute(
+                provinceSessionKey(user.getUserId()),
+                form.shippingProvince().strip()
+            );
+        }
         try {
             var items = carts.checkoutItems(session, buyNow);
-            if (Boolean.TRUE.equals(form.saveAddress())) {
+            if (Boolean.TRUE.equals(form.saveAddress()) || Boolean.TRUE.equals(form.setAsDefault())) {
                 addresses.saveFromCheckout(
                     user.getUserId(),
                     form.shippingAddress(),
+                    form.shippingProvince(),
                     Boolean.TRUE.equals(form.setAsDefault())
                 );
             }
@@ -244,6 +277,7 @@ public class WebStoreCheckoutController {
                 SalesChannel.WEB
             );
             session.removeAttribute(addressSessionKey(user.getUserId()));
+            session.removeAttribute(provinceSessionKey(user.getUserId()));
             if (buyNow) carts.clearBuyNow(session);
             else carts.clear(session, user.getUserId());
             return "redirect:/shop/orders/" + order.orderId() + "/success";
@@ -267,7 +301,18 @@ public class WebStoreCheckoutController {
             : null;
     }
 
+    private static String rememberedProvince(HttpSession session, Long userId) {
+        Object value = session.getAttribute(provinceSessionKey(userId));
+        return value instanceof String province && !province.isBlank()
+            ? province
+            : null;
+    }
+
     private static String addressSessionKey(Long userId) {
         return CHECKOUT_ADDRESS_SESSION_PREFIX + userId;
+    }
+
+    private static String provinceSessionKey(Long userId) {
+        return CHECKOUT_PROVINCE_SESSION_PREFIX + userId;
     }
 }

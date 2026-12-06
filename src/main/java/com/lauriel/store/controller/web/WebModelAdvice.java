@@ -1,11 +1,13 @@
 package com.lauriel.store.controller.web;
 
+import com.lauriel.store.entity.Province;
 import com.lauriel.store.entity.enums.ActiveStatus;
 import com.lauriel.store.entity.enums.DiscountType;
 import com.lauriel.store.entity.enums.InventoryTransactionType;
 import com.lauriel.store.entity.enums.OrderStatus;
 import com.lauriel.store.entity.enums.PurchaseReceiptStatus;
 import com.lauriel.store.entity.enums.UserStatus;
+import com.lauriel.store.repository.ProvinceRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -14,6 +16,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 @ControllerAdvice(basePackages = "com.lauriel.store.controller.web")
 public class WebModelAdvice {
+
+    private final ProvinceRepository provinces;
+
+    public WebModelAdvice(ProvinceRepository provinces) {
+        this.provinces = provinces;
+    }
 
     @InitBinder
     void bind(WebDataBinder binder) {
@@ -79,7 +87,11 @@ public class WebModelAdvice {
 
     @ModelAttribute("shippingProvinces")
     java.util.List<String> shippingProvinces() {
-        return com.lauriel.store.service.VietnamProvinces.NAMES;
+        return provinces
+            .findByStatusOrderByDisplayOrderAscProvinceIdAsc(ActiveStatus.ACTIVE)
+            .stream()
+            .map(Province::getProvinceName)
+            .toList();
     }
 
     @ModelAttribute("orderStatuses")

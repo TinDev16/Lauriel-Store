@@ -74,6 +74,103 @@ document.addEventListener('DOMContentLoaded', () => {
     maxRange?.addEventListener('input', () => syncPriceRange('max'));
     syncPriceRange();
   }
+  document.querySelectorAll('[data-cart-variant-form]').forEach(form => {
+    const sizeSelect = form.querySelector('[data-cart-size-select]');
+    const colorSelect = form.querySelector('[data-cart-color-select]');
+    const newVariantInput = form.querySelector('[data-new-variant-input]');
+    const oldVariantId = form.querySelector('input[name="oldVariantId"]')?.value;
+    const options = [...form.querySelectorAll('[data-cart-variant-opt]')].map(node => ({
+      variantId: node.dataset.variantId,
+      sizeId: node.dataset.sizeId,
+      sizeName: node.dataset.sizeName,
+      colorId: node.dataset.colorId,
+      colorName: node.dataset.colorName,
+      stock: Number(node.dataset.stock || 0)
+    }));
+    if (!sizeSelect || !colorSelect || !newVariantInput || !options.length) return;
+
+    const currentSize = sizeSelect.dataset.currentSize;
+    const currentColor = colorSelect.dataset.currentColor;
+
+    const uniqueSizes = [];
+    const seenSize = new Set();
+    options.forEach(o => {
+      if (!seenSize.has(o.sizeId)) {
+        seenSize.add(o.sizeId);
+        uniqueSizes.push({ id: o.sizeId, name: o.sizeName });
+      }
+    });
+
+    const uniqueColors = [];
+    const seenColor = new Set();
+    options.forEach(o => {
+      if (!seenColor.has(o.colorId)) {
+        seenColor.add(o.colorId);
+        uniqueColors.push({ id: o.colorId, name: o.colorName });
+      }
+    });
+
+    const renderSelects = (selectedSize, selectedColor) => {
+      sizeSelect.innerHTML = '';
+      uniqueSizes.forEach(s => {
+        const hasStock = options.some(o => o.sizeId === s.id && o.stock > 0);
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = hasStock ? s.name : `${s.name} (Hết)`;
+        opt.disabled = !hasStock && s.id !== selectedSize;
+        opt.selected = s.id === selectedSize;
+        sizeSelect.appendChild(opt);
+      });
+
+      colorSelect.innerHTML = '';
+      uniqueColors.forEach(c => {
+        const matchForSize = options.some(o => o.sizeId === selectedSize && o.colorId === c.id && o.stock > 0);
+        const anyStock = options.some(o => o.colorId === c.id && o.stock > 0);
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = matchForSize ? c.name : `${c.name} (Hết)`;
+        opt.disabled = !anyStock && c.id !== selectedColor;
+        opt.selected = c.id === selectedColor;
+        colorSelect.appendChild(opt);
+      });
+
+      sizeSelect.disabled = uniqueSizes.length <= 1;
+      colorSelect.disabled = uniqueColors.length <= 1;
+    };
+
+    renderSelects(currentSize, currentColor);
+
+    const submitVariantChange = (changedBy) => {
+      let targetSize = sizeSelect.value;
+      let targetColor = colorSelect.value;
+      let match = options.find(o => o.sizeId === targetSize && o.colorId === targetColor && o.stock > 0);
+
+      if (!match) {
+        if (changedBy === 'size') {
+          match = options.find(o => o.sizeId === targetSize && o.stock > 0);
+        } else {
+          match = options.find(o => o.colorId === targetColor && o.stock > 0);
+        }
+      }
+
+      if (!match) {
+        showStoreToast('Phân loại này hiện tạm hết hàng.', 'error', 1800);
+        renderSelects(currentSize, currentColor);
+        return;
+      }
+
+      if (match.variantId === oldVariantId) {
+        renderSelects(match.sizeId, match.colorId);
+        return;
+      }
+
+      newVariantInput.value = match.variantId;
+      form.submit();
+    };
+
+    sizeSelect.addEventListener('change', () => submitVariantChange('size'));
+    colorSelect.addEventListener('change', () => submitVariantChange('color'));
+  });
   document.querySelectorAll('[data-dismiss-alert]').forEach(button => button.addEventListener('click', () => button.closest('.store-toast')?.remove()));
   document.querySelectorAll('[data-cart-auto-update]').forEach(form => {
     const input = form.querySelector('input[name="quantity"]');
@@ -196,6 +293,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const addressBook = document.querySelector('[data-checkout-addresses]');
   if (addressBook) {
     const addressInput = addressBook.querySelector('[data-shipping-address]');
+    const provincePicker = addressBook.querySelector('[data-province-picker]');
+    const provinceInput = addressBook.querySelector('[data-province-input]');
+    const provinceOptions = provincePicker ? [...provincePicker.querySelectorAll('[data-province-option]')] : [];
     const addressSelect = addressBook.querySelector('[data-address-select]');
     const addressListbox = addressBook.querySelector('[data-address-listbox]');
     let savedAddresses = addressSelect ? [...addressSelect.querySelectorAll('[data-saved-address]')] : [];
@@ -215,7 +315,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const defaultOption = addressBook.querySelector('[data-default-address-option]');
     let hasSaved = addressBook.dataset.hasSaved === 'true';
     const normalizeAddress = value => (value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
+    const setProvinceValue = value => {
+      if (!provinceInput) return;
+      const api = provincePicker?._provincePickerApi || (typeof window.initProvincePicker === 'function' ? window.initProvincePicker(provincePicker) : null);
+      if (api) {
+        api.setValue(value || '');
+      } else {
+        provinceInput.value = value || '';
+        provinceInput.setCustomValidity('');
+      }
+    };
     let confirmedValue = (addressInput?.value || '').trim();
+    let confirmedProvince = (provinceInput?.value || '').trim();
     let confirmed = addressBook.dataset.initialConfirmed === 'true' && confirmedValue.length > 0;
     let editing = !confirmed;
     let selectionBeforeEdit = addressSelect?.value || '';
@@ -284,6 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const startEditing = (clearAddress = false) => {
       if (clearAddress && addressInput) addressInput.value = '';
+      if (clearAddress && provinceInput) setProvinceValue('');
       editing = true;
       confirmed = false;
       feedbackMessage = '';
@@ -301,6 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const option = document.createElement('option');
         option.value = String(address.addressId);
         option.dataset.savedAddress = address.address;
+        option.dataset.savedProvince = address.province || '';
         option.dataset.defaultAddress = String(address.defaultAddress);
         option.textContent = address.address + (address.defaultAddress ? ' (Mặc định)' : '');
         addressSelect.insertBefore(option, newAddressOption);
@@ -319,7 +432,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const persistAddress = async (save = false, makeDefault = false) => {
       if (!addressInput || pending) return false;
       addressInput.value = addressInput.value.trim();
-      if (!addressInput.reportValidity()) return false;
+      if (!addressInput.reportValidity()) {
+        if (save) resetPreferences();
+        return false;
+      }
+      if (provinceInput) {
+        provinceInput.value = provinceInput.value.trim();
+        if (!makeDefault && !provinceInput.reportValidity()) {
+          if (save) resetPreferences();
+          return false;
+        }
+      }
       pending = true;
       feedbackMessage = '';
       feedbackError = false;
@@ -327,6 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const body = new URLSearchParams({
           shippingAddress: addressInput.value,
+          shippingProvince: provinceInput?.value || '',
           saveAddress: String(save),
           setAsDefault: String(makeDefault)
         });
@@ -340,14 +464,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok) throw new Error('Không thể lưu địa chỉ. Vui lòng thử lại.');
         const result = await response.json();
         addressInput.value = result.address;
+        if (result.province !== undefined && provinceInput) {
+          setProvinceValue(result.province);
+        }
         confirmedValue = result.address;
+        confirmedProvince = (provinceInput?.value || '').trim();
         confirmed = true;
         editing = false;
         refreshAddressOptions(result.addresses, result.address);
-        feedbackMessage = result.saved
-          ? 'Đã lưu địa chỉ vào sổ địa chỉ.'
-          : 'Đã xác nhận địa chỉ.';
+        feedbackMessage = makeDefault
+          ? 'Đã đặt làm địa chỉ mặc định.'
+          : (result.saved ? 'Đã lưu địa chỉ vào sổ địa chỉ.' : 'Đã xác nhận địa chỉ.');
         feedbackError = false;
+        if (makeDefault || result.saved) {
+          showStoreToast(feedbackMessage, 'success', 1800);
+        }
         return true;
       } catch (error) {
         confirmed = false;
@@ -370,7 +501,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (selected?.dataset.savedAddress && addressInput) {
         addressInput.value = selected.dataset.savedAddress;
+        setProvinceValue(selected.dataset.savedProvince || '');
         confirmedValue = addressInput.value.trim();
+        confirmedProvince = (provinceInput?.value || '').trim();
         confirmed = true;
         editing = false;
         lastSelected = selected.value;
@@ -387,6 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
     confirmButton?.addEventListener('click', () => persistAddress(false, false));
     cancelButton?.addEventListener('click', () => {
       if (addressInput) addressInput.value = confirmedValue;
+      if (provinceInput) setProvinceValue(confirmedProvince);
       if (addressSelect && selectionBeforeEdit) {
         addressSelect.value = selectionBeforeEdit;
         lastSelected = selectionBeforeEdit;

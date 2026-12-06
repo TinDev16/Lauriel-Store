@@ -529,7 +529,7 @@ class WebStorefrontTest {
         ).isEqualTo("WEB");
         org.assertj.core.api.Assertions.assertThat(
             jdbc.queryForObject("SELECT shipping_province FROM orders WHERE order_id=?", String.class, orderId)
-        ).isEqualTo("TP. Hồ Chí Minh");
+        ).isEqualTo("Thành phố Hồ Chí Minh");
         mvc.perform(get(location).session(session).with(user(customer)))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Đặt hàng thành công")));

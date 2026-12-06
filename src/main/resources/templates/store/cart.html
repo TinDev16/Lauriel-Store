@@ -33,7 +33,39 @@
 
         <div class="store-cart-copy">
           <a class="store-cart-title" th:href="@{/shop/products/{id}(id=${item.productId})}" th:text="${item.productName}">Tên sản phẩm</a>
-          <small class="store-cart-variant" th:text="|${item.size.sizeName} · ${item.color.colorName} · Còn ${@view.number(item.stock)} trong kho|"></small>
+          <form class="store-cart-variant-form"
+                method="post"
+                th:action="@{/shop/cart/change-variant}"
+                data-cart-variant-form>
+            <input type="hidden" name="oldVariantId" th:value="${item.variantId}">
+            <input type="hidden" name="newVariantId" th:value="${item.variantId}" data-new-variant-input>
+            <div class="store-cart-variant-selectors">
+              <label class="store-cart-select-wrap">
+                <span>Size</span>
+                <select class="form-select store-cart-select"
+                        data-cart-size-select
+                        th:attr="data-current-size=${item.size.sizeId}"
+                        aria-label="Chọn kích cỡ">
+                  <option th:value="${item.size.sizeId}" th:text="${item.size.sizeName}" selected></option>
+                </select>
+              </label>
+              <label class="store-cart-select-wrap">
+                <span>Màu</span>
+                <select class="form-select store-cart-select"
+                        data-cart-color-select
+                        th:attr="data-current-color=${item.color.colorId}"
+                        aria-label="Chọn màu sắc">
+                  <option th:value="${item.color.colorId}" th:text="${item.color.colorName}" selected></option>
+                </select>
+              </label>
+            </div>
+            <small class="store-cart-variant" th:text="|Còn ${@view.number(item.stock)} sản phẩm trong kho|"></small>
+            <div hidden data-cart-variant-options>
+              <span th:each="v : ${variantOptions[item.productId]}"
+                    data-cart-variant-opt
+                    th:attr="data-variant-id=${v.variantId},data-size-id=${v.sizeId},data-size-name=${v.sizeName},data-color-id=${v.colorId},data-color-name=${v.colorName},data-stock=${v.stock}"></span>
+            </div>
+          </form>
           <div class="store-price">
             <strong th:text="${@view.money(item.effectivePrice)}"></strong>
             <del th:if="${item.effectivePrice.compareTo(item.originalPrice) < 0}"

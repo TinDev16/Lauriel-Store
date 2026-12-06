@@ -57,8 +57,20 @@ public class CustomerAddressService {
         String addressText,
         boolean makeDefault
     ) {
+        saveFromCheckout(userId, addressText, null, makeDefault);
+    }
+
+    @Transactional
+    public void saveFromCheckout(
+        Long userId,
+        String addressText,
+        String province,
+        boolean makeDefault
+    ) {
         Customer customer = requireCustomer(userId);
         String normalized = addressText.strip();
+        String normalizedProvince =
+            province == null || province.isBlank() ? null : province.strip();
         List<CustomerAddress> saved = new ArrayList<>(
             addresses.findByCustomer_CustomerIdOrderByDefaultAddressDescAddressIdAsc(
                 customer.getCustomerId()
@@ -76,10 +88,16 @@ public class CustomerAddressService {
             selected = new CustomerAddress();
             selected.setCustomer(customer);
             selected.setAddressText(normalized);
+            selected.setShippingProvince(normalizedProvince);
             selected.setDefaultAddress(saved.isEmpty() || makeDefault);
             saved.add(selected);
-        } else if (makeDefault) {
-            selected.setDefaultAddress(true);
+        } else {
+            if (normalizedProvince != null) {
+                selected.setShippingProvince(normalizedProvince);
+            }
+            if (makeDefault) {
+                selected.setDefaultAddress(true);
+            }
         }
 
         if (selected.isDefaultAddress()) {
@@ -162,6 +180,7 @@ public class CustomerAddressService {
         return new StoreCustomerAddress(
             address.getAddressId(),
             address.getAddressText(),
+            address.getShippingProvince(),
             address.isDefaultAddress()
         );
     }

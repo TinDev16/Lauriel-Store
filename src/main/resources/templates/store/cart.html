@@ -59,7 +59,7 @@
                 </select>
               </label>
             </div>
-            <small class="store-cart-variant" th:text="|Còn ${@view.number(item.stock)} sản phẩm trong kho|"></small>
+            <small class="store-cart-variant" th:text="|Còn ${@view.number(item.stock)} sản phẩm|"></small>
             <div hidden data-cart-variant-options>
               <span th:each="v : ${variantOptions[item.productId]}"
                     data-cart-variant-opt

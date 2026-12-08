@@ -83,6 +83,7 @@ public class StoreCartService {
         Map<Long, Integer> cart = cart(session, true);
         int total;
         try {
+            // Cộng dồn SL mới vào SL cũ
             total = Math.addExact(cart.getOrDefault(variantId, 0), quantity);
         } catch (ArithmeticException exception) {
             throw new BadRequestException("Số lượng không hợp lệ.");

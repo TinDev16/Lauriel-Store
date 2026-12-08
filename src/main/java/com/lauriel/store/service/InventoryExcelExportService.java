@@ -70,7 +70,7 @@ public class InventoryExcelExportService {
         Row titleRow = sheet.createRow(0);
         titleRow.setHeightInPoints(28);
         Cell titleCell = titleRow.createCell(0);
-        titleCell.setCellValue("DANH SÁCH TỒN KHO THEO BIẾN THỂ");
+        titleCell.setCellValue("DANH SÁCH TỒN HÀNG THEO BIẾN THỂ");
         titleCell.setCellStyle(styles.title);
 
         Row subRow = sheet.createRow(1);
@@ -185,7 +185,7 @@ public class InventoryExcelExportService {
         Row titleRow = sheet.createRow(0);
         titleRow.setHeightInPoints(28);
         Cell titleCell = titleRow.createCell(0);
-        titleCell.setCellValue("LỊCH SỬ GIAO DỊCH XUẤT NHẬP KHO");
+        titleCell.setCellValue("LỊCH SỬ GIAO DỊCH XUẤT NHẬP HÀNG");
         titleCell.setCellStyle(styles.title);
 
         Row subRow = sheet.createRow(1);

@@ -37,6 +37,7 @@ public class ProductService {
     private final PricingService pricing;
     private final ProductImageRepository productImages;
     private final ProductVariantRepository productVariants;
+    private final ProductSearchCache searchCache;
 
     public ProductService(
         ProductRepository productRepository,
@@ -44,7 +45,17 @@ public class ProductService {
         PricingService pricing,
         ProductImageRepository productImages
     ) {
-        this(productRepository, categories, pricing, productImages, null);
+        this(productRepository, categories, pricing, productImages, null, null);
+    }
+
+    public ProductService(
+        ProductRepository productRepository,
+        CategoryService categories,
+        PricingService pricing,
+        ProductImageRepository productImages,
+        ProductVariantRepository productVariants
+    ) {
+        this(productRepository, categories, pricing, productImages, productVariants, null);
     }
 
     @Autowired
@@ -53,13 +64,21 @@ public class ProductService {
         CategoryService categories,
         PricingService pricing,
         ProductImageRepository productImages,
-        ProductVariantRepository productVariants
+        ProductVariantRepository productVariants,
+        ProductSearchCache searchCache
     ) {
         this.productRepository = productRepository;
         this.categories = categories;
         this.pricing = pricing;
         this.productImages = productImages;
         this.productVariants = productVariants;
+        this.searchCache = searchCache;
+    }
+
+    private void evictSearchCache() {
+        if (searchCache != null) {
+            searchCache.evictAll();
+        }
     }
 
     private Map<Long, Long> stockTotals(Collection<Long> productIds) {
@@ -138,6 +157,26 @@ public class ProductService {
         } catch (IllegalArgumentException exception) {
             throw new BadRequestException("direction chỉ hỗ trợ asc hoặc desc");
         }
+        ProductSearchCache.SearchKey cacheKey = searchCache == null
+            ? null
+            : ProductSearchCache.SearchKey.of(
+                page,
+                size,
+                keyword,
+                categoryId,
+                sizeId,
+                colorId,
+                minPrice,
+                maxPrice,
+                sortBy,
+                sortDirection.name()
+            );
+        if (cacheKey != null) {
+            var cached = searchCache.get(cacheKey);
+            if (cached != null) {
+                return cached;
+            }
+        }
         var pageable = PageRequest.of(
             page,
             size,
@@ -181,13 +220,17 @@ public class ProductService {
                 )
             )
             .toList();
-        return new PageResponse<>(
+        var response = new PageResponse<>(
             content,
             result.getNumber(),
             result.getSize(),
             result.getTotalElements(),
             result.getTotalPages()
         );
+        if (cacheKey != null) {
+            searchCache.put(cacheKey, response);
+        }
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -366,7 +409,9 @@ public class ProductService {
             request,
             categories.requireAssignable(request.categoryId())
         );
-        return CatalogMapper.product(productRepository.saveAndFlush(product));
+        var saved = CatalogMapper.product(productRepository.saveAndFlush(product));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional
@@ -381,14 +426,18 @@ public class ProductService {
             category = categories.requireAssignable(request.categoryId());
         }
         apply(product, request, category);
-        return CatalogMapper.product(productRepository.saveAndFlush(product));
+        var saved = CatalogMapper.product(productRepository.saveAndFlush(product));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional
     public ProductResponse updateStatus(Long productId, ActiveStatus status) {
         var product = requireProduct(productId);
         product.setStatus(status);
-        return CatalogMapper.product(productRepository.saveAndFlush(product));
+        var saved = CatalogMapper.product(productRepository.saveAndFlush(product));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional(readOnly = true)

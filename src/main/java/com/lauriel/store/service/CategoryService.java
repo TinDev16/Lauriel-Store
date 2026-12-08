@@ -17,9 +17,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class CategoryService {
 
     private final CategoryRepository repository;
+    private ProductSearchCache searchCache;
 
     public CategoryService(CategoryRepository repository) {
         this.repository = repository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSearchCache(ProductSearchCache searchCache) {
+        this.searchCache = searchCache;
+    }
+
+    private void evictSearchCache() {
+        if (searchCache != null) searchCache.evictAll();
     }
 
     @Transactional(readOnly = true)
@@ -88,6 +98,7 @@ public class CategoryService {
         category.setCategoryName(name);
         category.setStatus(request.status());
         Category saved = repository.saveAndFlush(category);
+        evictSearchCache();
         return response(saved, 0);
     }
 
@@ -103,6 +114,7 @@ public class CategoryService {
         category.setCategoryName(name);
         category.setStatus(request.status());
         Category saved = repository.saveAndFlush(category);
+        evictSearchCache();
         return response(saved, saved.getProducts().size());
     }
 
@@ -111,6 +123,7 @@ public class CategoryService {
         Category category = require(id);
         category.setStatus(status);
         Category saved = repository.saveAndFlush(category);
+        evictSearchCache();
         return response(saved, saved.getProducts().size());
     }
 

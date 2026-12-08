@@ -303,12 +303,12 @@ public class StatisticsExcelExportService {
     private void writeStaffActivitySheet(Workbook workbook, Styles styles, StatisticsReport report) {
         Sheet sheet = workbook.createSheet("HoatDong_NhanVien");
         sheet.setDisplayGridlines(true);
-        createSheetTitle(sheet, styles, "THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP KHO", report);
+        createSheetTitle(sheet, styles, "THỐNG KÊ NHÂN VIÊN XÁC NHẬN ĐƠN & NHẬP HÀNG", report);
         int r = 3;
         String[] headers = {
             "STT", "Tên nhân viên", "Tài khoản", "Vai trò",
             "Đơn đã xác nhận", "Giá trị đơn xác nhận",
-            "Phiếu nhập hoàn tất", "SL hàng nhập", "Giá trị nhập kho"
+            "Phiếu nhập hoàn tất", "SL hàng nhập", "Giá trị nhập hàng"
         };
         createHeaders(sheet, styles, headers, r++);
         if (report.staffActivities() != null) {
@@ -706,7 +706,7 @@ public class StatisticsExcelExportService {
             { "Đơn hàng đã hủy", sales != null ? sales.cancelled() : 0L, "Đơn hàng hủy trong kỳ", false, true },
             { "Tổng khách hàng", kpis != null ? kpis.customers() : 0L, "Tổng số khách hàng đăng ký", false, true },
             { "Tổng sản phẩm đang bán", kpis != null ? kpis.activeProducts() : 0L, "Sản phẩm ở trạng thái hoạt động", false, true },
-            { "Tổng tồn kho", kpis != null ? kpis.totalStock() : 0L, "Tổng số lượng sản phẩm trong kho", false, true }
+            { "Tổng tồn hàng", kpis != null ? kpis.totalStock() : 0L, "Tổng số lượng sản phẩm tồn", false, true }
         };
 
         int r = 4;
@@ -876,7 +876,7 @@ public class StatisticsExcelExportService {
         Sheet sheet = workbook.createSheet("Inventory");
         sheet.setDisplayGridlines(true);
 
-        createSheetTitle(sheet, styles, "CẢNH BÁO TỒN KHO THEO THUỘC TÍNH", report);
+        createSheetTitle(sheet, styles, "CẢNH BÁO TỒN HÀNG THEO THUỘC TÍNH", report);
 
         String[] headers = { "Sản phẩm", "SKU", "Size", "Color", "Số lượng tồn" };
         createHeaders(sheet, styles, headers, 3);

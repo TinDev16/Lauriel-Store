@@ -104,7 +104,7 @@ public final class CartStore {
             if (old.variantId == item.variantId) {
                 int next = Math.addExact(old.quantity, item.quantity);
                 if (next > item.knownStock) throw new IllegalArgumentException(
-                    "Số lượng vượt quá tồn kho đã biết"
+                    "Số lượng vượt quá tồn hàng đã biết"
                 );
                 old.quantity = next;
                 old.knownStock = item.knownStock;
@@ -114,7 +114,7 @@ public final class CartStore {
                 return;
             }
         if (item.quantity > item.knownStock) throw new IllegalArgumentException(
-            "Số lượng vượt quá tồn kho đã biết"
+            "Số lượng vượt quá tồn hàng đã biết"
         );
         items.add(copy(item));
         persist();
@@ -146,7 +146,7 @@ public final class CartStore {
                 if (
                     quantity > item.knownStock
                 ) throw new IllegalArgumentException(
-                    "Số lượng vượt quá tồn kho đã biết"
+                    "Số lượng vượt quá tồn hàng đã biết"
                 );
                 if (item.quantity != quantity) {
                     item.quantity = quantity;

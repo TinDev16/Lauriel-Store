@@ -28,6 +28,16 @@ public class ProductVariantService {
     private final SizeRepository sizes;
     private final ColorRepository colors;
     private final PricingService pricing;
+    private ProductSearchCache searchCache;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSearchCache(ProductSearchCache searchCache) {
+        this.searchCache = searchCache;
+    }
+
+    private void evictSearchCache() {
+        if (searchCache != null) searchCache.evictAll();
+    }
 
     public ProductVariantService(
         ProductVariantRepository variants,
@@ -68,7 +78,9 @@ public class ProductVariantService {
         // Stock starts at zero. Inventory operations will own quantity from Phase 4.
         variant.setQuantity(0);
         apply(variant, request);
-        return pricing.variantResponse(variants.saveAndFlush(variant));
+        var saved = pricing.variantResponse(variants.saveAndFlush(variant));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional
@@ -139,6 +151,7 @@ public class ProductVariantService {
             throw new DuplicateResourceException("Tất cả tổ hợp đã tồn tại.");
         }
         variants.saveAllAndFlush(created);
+        evictSearchCache();
         return new BulkCreateResult(created.size(), skipped);
     }
 

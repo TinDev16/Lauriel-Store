@@ -20,6 +20,16 @@ public class PromotionService {
     private final ProductVariantRepository variants;
     private final PromotionVariantRepository variantAssociations;
     private final PricingService pricing;
+    private ProductSearchCache searchCache;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSearchCache(ProductSearchCache searchCache) {
+        this.searchCache = searchCache;
+    }
+
+    private void evictSearchCache() {
+        if (searchCache != null) searchCache.evictAll();
+    }
 
     public PromotionService(
         PromotionRepository promotions,
@@ -163,21 +173,27 @@ public class PromotionService {
     public PromotionResponse create(PromotionRequest request) {
         var promotion = new Promotion();
         apply(promotion, request);
-        return MarketingMapper.promotion(promotions.saveAndFlush(promotion));
+        var saved = MarketingMapper.promotion(promotions.saveAndFlush(promotion));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional
     public PromotionResponse update(Long id, PromotionRequest request) {
         var promotion = lock(id);
         apply(promotion, request);
-        return MarketingMapper.promotion(promotions.saveAndFlush(promotion));
+        var saved = MarketingMapper.promotion(promotions.saveAndFlush(promotion));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional
     public PromotionResponse updateStatus(Long id, ActiveStatus status) {
         var promotion = lock(id);
         promotion.setStatus(status);
-        return MarketingMapper.promotion(promotions.saveAndFlush(promotion));
+        var saved = MarketingMapper.promotion(promotions.saveAndFlush(promotion));
+        evictSearchCache();
+        return saved;
     }
 
     @Transactional(readOnly = true)

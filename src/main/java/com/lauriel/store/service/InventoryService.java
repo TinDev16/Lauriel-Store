@@ -23,6 +23,7 @@ public class InventoryService {
 
     private final ProductVariantRepository variants;
     private final InventoryTransactionRepository transactions;
+    private ProductSearchCache searchCache;
 
     public InventoryService(
         ProductVariantRepository variants,
@@ -30,6 +31,15 @@ public class InventoryService {
     ) {
         this.variants = variants;
         this.transactions = transactions;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSearchCache(ProductSearchCache searchCache) {
+        this.searchCache = searchCache;
+    }
+
+    private void evictSearchCache() {
+        if (searchCache != null) searchCache.evictAll();
     }
 
     @Transactional(readOnly = true)
@@ -358,6 +368,7 @@ public class InventoryService {
             // Flush within the owning receipt transaction; failures roll back stock and all history.
             transactions.saveAndFlush(transaction);
         }
+        evictSearchCache();
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -431,7 +442,7 @@ public class InventoryService {
         if (transactions.existsByReferenceTypeAndReferenceIdAndTransactionType(
             "ORDER", orderId, InventoryTransactionType.RETURN
         )) {
-            throw new ResourceConflictException("Đơn hàng đã được hoàn tồn kho");
+            throw new ResourceConflictException("Đơn hàng đã được hoàn tồn hàng trước đó");
         }
         var ordered = details
             .stream()
@@ -529,5 +540,6 @@ public class InventoryService {
         transaction.setReferenceType("ORDER");
         transaction.setReferenceId(orderId);
         transactions.saveAndFlush(transaction);
+        evictSearchCache();
     }
 }

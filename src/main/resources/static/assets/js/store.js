@@ -768,7 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
         viewed = [Number(pid), ...viewed.filter(id => Number(id) !== Number(pid))].slice(0, 12);
         localStorage.setItem('lauriel_viewed', JSON.stringify(viewed));
         document.cookie = `lauriel_viewed=${viewed.join('-')}; path=/; max-age=2592000; SameSite=Lax`;
-      } catch (e) {}
+      } catch (e) { }
     }
   }
 
@@ -813,7 +813,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const card = productLink.closest('[data-product-card]');
     const pid = card?.dataset?.cardProductId ||
-                productLink.getAttribute('href').split('/shop/products/')[1]?.split('?')[0];
+      productLink.getAttribute('href').split('/shop/products/')[1]?.split('?')[0];
 
     sessionStorage.setItem('store_return_url', window.location.href);
     sessionStorage.setItem('store_return_scroll_y', String(window.scrollY));
@@ -858,7 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (targetPid) {
         window.setTimeout(() => {
           const card = document.getElementById(`product-card-${targetPid}`) ||
-                       document.querySelector(`[data-card-product-id="${targetPid}"]`);
+            document.querySelector(`[data-card-product-id="${targetPid}"]`);
           if (card) {
             card.classList.add('store-card-returned');
             window.setTimeout(() => card.classList.remove('store-card-returned'), 1600);

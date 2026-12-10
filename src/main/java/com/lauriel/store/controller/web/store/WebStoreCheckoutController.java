@@ -68,18 +68,22 @@ public class WebStoreCheckoutController {
             );
             return "redirect:/shop/cart";
         }
+        var profile = customers.me(user.getUserId());
         String selected = carts.selectedVoucher(session);
         com.lauriel.store.dto.response.VoucherValidationResponse pricing;
         try {
             pricing = vouchers.preview(
-                new OrderPreviewRequest(items, selected)
+                new OrderPreviewRequest(items, selected),
+                profile.customerId()
             );
         } catch (BadRequestException | ResourceNotFoundException exception) {
             carts.selectVoucher(session, null);
-            pricing = vouchers.preview(new OrderPreviewRequest(items, null));
+            pricing = vouchers.preview(
+                new OrderPreviewRequest(items, null),
+                profile.customerId()
+            );
             model.addAttribute("errorMessage", exception.getMessage());
         }
-        var profile = customers.me(user.getUserId());
         var savedAddresses = addresses.listForCheckout(user.getUserId());
         String defaultAddress = savedAddresses
             .stream()
@@ -188,6 +192,7 @@ public class WebStoreCheckoutController {
 
     @PostMapping("/voucher")
     public String voucher(
+        @AuthenticationPrincipal StoreUserDetails user,
         @RequestParam(required = false) String code,
         @RequestParam(defaultValue = "cart") String mode,
         HttpSession session,
@@ -195,11 +200,13 @@ public class WebStoreCheckoutController {
     ) {
         boolean buyNow = "buy-now".equals(mode);
         try {
+            Long customerId = user == null ? null : customers.me(user.getUserId()).customerId();
             var preview = vouchers.preview(
                 new OrderPreviewRequest(
                     carts.checkoutItems(session, buyNow),
                     code
-                )
+                ),
+                customerId
             );
             carts.selectVoucher(session, preview.code());
             flash.addFlashAttribute(

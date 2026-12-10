@@ -13,6 +13,28 @@ public interface OrderRepository
 {
     long countByStatus(com.lauriel.store.entity.enums.OrderStatus status);
 
+    long countByCustomer_CustomerIdAndStatus(
+        Long customerId,
+        com.lauriel.store.entity.enums.OrderStatus status
+    );
+
+    @Query(
+        "select coalesce(sum(o.finalAmount), 0) from Order o where o.customer.customerId = :customerId and o.status = :status"
+    )
+    java.math.BigDecimal sumFinalAmountByCustomerIdAndStatus(
+        @Param("customerId") Long customerId,
+        @Param("status") com.lauriel.store.entity.enums.OrderStatus status
+    );
+
+    @Query(
+        "select count(o) from Order o where o.customer.customerId = :customerId and o.voucher.voucherId = :voucherId and o.status not in :excludedStatuses"
+    )
+    long countVoucherUsageByCustomer(
+        @Param("customerId") Long customerId,
+        @Param("voucherId") Long voucherId,
+        @Param("excludedStatuses") java.util.Collection<com.lauriel.store.entity.enums.OrderStatus> excludedStatuses
+    );
+
     @Query(
         "select coalesce(sum(o.finalAmount), 0) from Order o where o.status = :status"
     )

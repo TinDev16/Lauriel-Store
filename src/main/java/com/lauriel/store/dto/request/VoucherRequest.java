@@ -26,8 +26,41 @@ public record VoucherRequest(
     @NotNull @PositiveOrZero Integer quantity,
     @NotNull LocalDateTime startDate,
     @NotNull LocalDateTime endDate,
-    @NotNull ActiveStatus status
+    @NotNull ActiveStatus status,
+    @PositiveOrZero Integer minCompletedOrders,
+    @PositiveOrZero @Digits(integer = 12, fraction = 2) BigDecimal minTotalSpent,
+    @Positive Integer maxUsagePerCustomer,
+    Boolean newCustomerOnly
 ) {
+    public VoucherRequest(
+        String code,
+        String voucherName,
+        DiscountType discountType,
+        BigDecimal discountValue,
+        BigDecimal minOrderAmount,
+        BigDecimal maxDiscountAmount,
+        Integer quantity,
+        LocalDateTime startDate,
+        LocalDateTime endDate,
+        ActiveStatus status
+    ) {
+        this(
+            code,
+            voucherName,
+            discountType,
+            discountValue,
+            minOrderAmount,
+            maxDiscountAmount,
+            quantity,
+            startDate,
+            endDate,
+            status,
+            0,
+            BigDecimal.ZERO,
+            null,
+            Boolean.FALSE
+        );
+    }
     @AssertTrue(message = "PERCENT phải không quá 100")
     @JsonIgnore
     public boolean isPercentValid() {

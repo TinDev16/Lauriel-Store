@@ -19,49 +19,6 @@ public interface ProductVariantRepository
         JpaRepository<ProductVariant, Long>,
         JpaSpecificationExecutor<ProductVariant>
 {
-    interface ProductInventorySummary {
-        Long getProductId();
-        String getProductName();
-        String getImageUrl();
-        String getRepresentativeSku();
-        long getVariantCount();
-        long getTotalQuantity();
-        long getOutOfStockCount();
-        long getLowStockCount();
-        ActiveStatus getStatus();
-    }
-
-    @Query(
-        value = """
-        select v.product.productId as productId,
-               v.product.productName as productName,
-               v.product.imgUrl as imageUrl,
-               min(v.sku) as representativeSku,
-               count(v.variantId) as variantCount,
-               sum(v.quantity) as totalQuantity,
-               sum(case when v.quantity = 0 then 1 else 0 end) as outOfStockCount,
-               sum(case when v.quantity > 0 and v.quantity <= 5 then 1 else 0 end) as lowStockCount,
-               v.product.status as status
-        from ProductVariant v
-        where (:keyword is null or lower(v.product.productName) like lower(concat('%', :keyword, '%')))
-        group by v.product.productId, v.product.productName, v.product.imgUrl, v.product.status
-        having (:threshold is null or min(v.quantity) <= :threshold)
-        """,
-        countQuery = """
-        select count(distinct v.product.productId)
-        from ProductVariant v
-        where (:keyword is null or lower(v.product.productName) like lower(concat('%', :keyword, '%')))
-          and (:threshold is null or v.product.productId in (
-                select v2.product.productId from ProductVariant v2
-                where v2.quantity <= :threshold))
-        """
-    )
-    Page<ProductInventorySummary> findInventoryProducts(
-        String keyword,
-        Integer threshold,
-        Pageable pageable
-    );
-
     @Query("select count(distinct v.product.productId) from ProductVariant v where v.quantity <= :quantity")
     long countDistinctProductByQuantityLessThanEqual(int quantity);
 

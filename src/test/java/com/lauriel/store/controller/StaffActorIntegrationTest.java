@@ -140,8 +140,6 @@ class StaffActorIntegrationTest {
         String[] allowedStaffUrls = {
             "/staff/orders",
             "/staff/products",
-            "/staff/inventory",
-            "/staff/inventory?view=variant&threshold=5",
             "/staff/inventory/transactions",
             "/staff/purchase-receipts",
             "/staff/purchase-receipts/new",
@@ -175,7 +173,6 @@ class StaffActorIntegrationTest {
         String[] manageSharedUrls = {
             "/manage/orders",
             "/manage/products",
-            "/manage/inventory",
             "/manage/inventory/transactions",
             "/manage/purchase-receipts",
             "/manage/purchase-receipts/new",

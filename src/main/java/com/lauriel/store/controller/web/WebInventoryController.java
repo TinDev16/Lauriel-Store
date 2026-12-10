@@ -48,30 +48,6 @@ public class WebInventoryController {
         response.flushBuffer();
     }
 
-    @GetMapping
-    public String list(
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "12") int size,
-        @RequestParam(required = false) String keyword,
-        @RequestParam(required = false) Integer threshold,
-        @RequestParam(defaultValue = "product") String view,
-        Model model
-    ) {
-        if ("variant".equalsIgnoreCase(view)) {
-            int th = threshold != null ? threshold : 5;
-            model.addAttribute("page", inventory.list(page, size, keyword, th));
-        } else {
-            model.addAttribute(
-                "page",
-                inventory.listProducts(page, size, keyword, threshold)
-            );
-        }
-        model.addAttribute("keyword", keyword);
-        model.addAttribute("threshold", threshold);
-        model.addAttribute("viewMode", view);
-        return "manage/inventory/list";
-    }
-
     @GetMapping("/{productId}")
     public String detail(@PathVariable Long productId, Model model) {
         var detail = inventory.productDetail(productId);

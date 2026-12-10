@@ -58,19 +58,29 @@ public final class ProductSpecifications {
                     .replace("%", "!%")
                     .replace("_", "!_");
                 String pattern = "%" + literal + "%";
-                predicates.add(
-                    builder.or(
-                        builder.like(
-                            builder.lower(root.get("productName")),
-                            pattern,
-                            '!'
+                var nameMatch = builder.like(
+                    builder.lower(root.get("productName")),
+                    pattern,
+                    '!'
+                );
+                var categoryMatch = builder.like(
+                    builder.lower(root.get("category").get("categoryName")),
+                    pattern,
+                    '!'
+                );
+                var descriptionExpr = builder.lower(root.get("description"));
+                var descriptionMatch = literal.length() <= 3
+                    ? builder.like(
+                        builder.concat(
+                            builder.literal(" "),
+                            builder.concat(descriptionExpr, builder.literal(" "))
                         ),
-                        builder.like(
-                            builder.lower(root.get("description")),
-                            pattern,
-                            '!'
-                        )
+                        "% " + literal + "%",
+                        '!'
                     )
+                    : builder.like(descriptionExpr, pattern, '!');
+                predicates.add(
+                    builder.or(nameMatch, categoryMatch, descriptionMatch)
                 );
             }
             if (minPrice != null) {

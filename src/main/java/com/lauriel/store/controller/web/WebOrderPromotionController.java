@@ -42,6 +42,7 @@ public class WebOrderPromotionController {
 
     @GetMapping("/new")
     public String create(@RequestParam(required = false) Long campaignId, Model m) {
+        var campaign = campaignService.findOptional(campaignId);
         m.addAttribute(
             "form",
             new OrderPromotionRequest(
@@ -50,8 +51,8 @@ public class WebOrderPromotionController {
                 null,
                 null,
                 null,
-                null,
-                null,
+                campaign != null ? campaign.getCreatedDate() : null,
+                campaign != null ? campaign.getEndDate() : null,
                 ActiveStatus.ACTIVE
             )
         );

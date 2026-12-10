@@ -24,17 +24,20 @@ public class VoucherService {
     private final ProductVariantRepository variants;
     private final PricingService pricing;
     private final StoreCommerceProperties commerce;
+    private final OrderRepository orders;
 
     public VoucherService(
         VoucherRepository vouchers,
         ProductVariantRepository variants,
         PricingService pricing,
-        StoreCommerceProperties commerce
+        StoreCommerceProperties commerce,
+        OrderRepository orders
     ) {
         this.vouchers = vouchers;
         this.variants = variants;
         this.pricing = pricing;
         this.commerce = commerce;
+        this.orders = orders;
     }
 
     public static String normalizeCode(String code) {
@@ -207,17 +210,34 @@ public class VoucherService {
 
     @Transactional(readOnly = true)
     public VoucherValidationResponse preview(VoucherValidationRequest request) {
-        return previewAmounts(request.items(), request.code());
+        return previewAmounts(request.items(), request.code(), null);
+    }
+
+    @Transactional(readOnly = true)
+    public VoucherValidationResponse preview(
+        VoucherValidationRequest request,
+        Long customerId
+    ) {
+        return previewAmounts(request.items(), request.code(), customerId);
     }
 
     @Transactional(readOnly = true)
     public VoucherValidationResponse preview(OrderPreviewRequest request) {
-        return previewAmounts(request.items(), request.voucherCode());
+        return previewAmounts(request.items(), request.voucherCode(), null);
+    }
+
+    @Transactional(readOnly = true)
+    public VoucherValidationResponse preview(
+        OrderPreviewRequest request,
+        Long customerId
+    ) {
+        return previewAmounts(request.items(), request.voucherCode(), customerId);
     }
 
     private VoucherValidationResponse previewAmounts(
         List<CheckoutItemRequest> requestedItems,
-        String requestedCode
+        String requestedCode,
+        Long customerId
     ) {
         var quantities = CheckoutItems.normalize(requestedItems);
         var found = variants.findByVariantIdIn(quantities.keySet());
@@ -270,6 +290,7 @@ public class VoucherService {
                 amountAfterOrderPromotion,
                 now
             );
+            validateCustomerEligibility(voucher, customerId);
         }
         var shipping = pricing.checkedAmount(commerce.getShippingFee());
         var suggestion = pricing.nextOrderPromotionSuggestion(amount, now);
@@ -305,6 +326,16 @@ public class VoucherService {
         BigDecimal amount,
         LocalDateTime now
     ) {
+        return consume(requestedCode, amount, now, null);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public AppliedVoucher consume(
+        String requestedCode,
+        BigDecimal amount,
+        LocalDateTime now,
+        Long customerId
+    ) {
         if (
             requestedCode == null || requestedCode.isBlank()
         ) return new AppliedVoucher(null, BigDecimal.ZERO);
@@ -316,9 +347,60 @@ public class VoucherService {
                 )
             );
         var discount = pricing.voucherDiscount(voucher, amount, now);
+        validateCustomerEligibility(voucher, customerId);
         voucher.setQuantity(voucher.getQuantity() - 1);
         vouchers.saveAndFlush(voucher);
         return new AppliedVoucher(voucher, discount);
+    }
+
+    private void validateCustomerEligibility(Voucher voucher, Long customerId) {
+        if (customerId == null) {
+            return;
+        }
+        long completedOrders = orders.countByCustomer_CustomerIdAndStatus(
+            customerId,
+            com.lauriel.store.entity.enums.OrderStatus.DELIVERED
+        );
+        if (Boolean.TRUE.equals(voucher.getNewCustomerOnly()) && completedOrders > 0) {
+            throw new BadRequestException(
+                "Voucher chỉ áp dụng cho khách hàng mới (chưa có đơn giao thành công)"
+            );
+        }
+        int minOrders = voucher.getMinCompletedOrders() == null ? 0 : voucher.getMinCompletedOrders();
+        if (minOrders > 0 && completedOrders < minOrders) {
+            throw new BadRequestException(
+                "Voucher yêu cầu tối thiểu " + minOrders + " đơn giao thành công (bạn hiện có " + completedOrders + " đơn)"
+            );
+        }
+        BigDecimal minSpent = voucher.getMinTotalSpent();
+        if (minSpent != null && minSpent.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal totalSpent = orders.sumFinalAmountByCustomerIdAndStatus(
+                customerId,
+                com.lauriel.store.entity.enums.OrderStatus.DELIVERED
+            );
+            if (totalSpent.compareTo(minSpent) < 0) {
+                throw new BadRequestException(
+                    "Voucher yêu cầu tổng chi tiêu tích lũy từ " +
+                    java.text.NumberFormat.getInstance(java.util.Locale.forLanguageTag("vi-VN")).format(minSpent) + " đ"
+                );
+            }
+        }
+        Integer maxUsage = voucher.getMaxUsagePerCustomer();
+        if (maxUsage != null && maxUsage > 0) {
+            long usedCount = orders.countVoucherUsageByCustomer(
+                customerId,
+                voucher.getVoucherId(),
+                java.util.List.of(
+                    com.lauriel.store.entity.enums.OrderStatus.CANCELLED,
+                    com.lauriel.store.entity.enums.OrderStatus.RETURNED
+                )
+            );
+            if (usedCount >= maxUsage) {
+                throw new BadRequestException(
+                    "Bạn đã dùng hết số lượt cho phép (" + maxUsage + " lần) của voucher này"
+                );
+            }
+        }
     }
 
     // Called only after the order and all restocked variants have been locked.
@@ -364,5 +446,13 @@ public class VoucherService {
         voucher.setStartDate(request.startDate());
         voucher.setEndDate(request.endDate());
         voucher.setStatus(request.status());
+        voucher.setMinCompletedOrders(
+            request.minCompletedOrders() == null ? 0 : request.minCompletedOrders()
+        );
+        voucher.setMinTotalSpent(
+            request.minTotalSpent() == null ? BigDecimal.ZERO : request.minTotalSpent()
+        );
+        voucher.setMaxUsagePerCustomer(request.maxUsagePerCustomer());
+        voucher.setNewCustomerOnly(Boolean.TRUE.equals(request.newCustomerOnly()));
     }
 }

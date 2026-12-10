@@ -146,8 +146,8 @@
 
             <!-- 7. Tồn hàng thấp (≤ 5) -->
             <div class="col-sm-6 col-xl-3">
-                <a class="card h-100 text-decoration-none text-body shadow-sm hover-shadow border-0"
-                    style="border-left: 4px solid #ef4444 !important;" th:href="@{/manage/inventory(threshold=5)}">
+                <div class="card h-100 shadow-sm border-0"
+                    style="border-left: 4px solid #ef4444 !important;">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <span class="text-muted small fw-semibold text-uppercase">Sản phẩm tồn thấp (≤ 5)</span>
@@ -161,18 +161,14 @@
                                 th:text="|${summary.lowStockVariants} thuộc tính|"></span>
                         </div>
                         <small class="text-muted d-block">Sản phẩm có biến thể cần nhập kho</small>
-                        <div class="mt-2 text-primary small fw-semibold d-flex align-items-center gap-1">
-                            <span>Xem chi tiết</span> <i class="bi bi-arrow-right"></i>
-                        </div>
                     </div>
-                </a>
+                </div>
             </div>
         </div>
 
         <div class="mt-4 d-flex flex-wrap gap-2">
             <a class="btn btn-outline-primary btn-sm" th:href="@{/manage/orders}">Xem đơn hàng</a>
             <a class="btn btn-outline-primary btn-sm" th:href="@{/manage/products}">Mở danh sách sản phẩm</a>
-            <a class="btn btn-outline-primary btn-sm" th:href="@{/manage/inventory}">Quản lý tồn hàng</a>
             <a class="btn btn-outline-primary btn-sm" th:href="@{/manage/purchase-receipts/new}">Tạo phiếu nhập</a>
             <a class="btn btn-outline-primary btn-sm" th:href="@{/manage/statistics}">Thống kê kinh doanh</a>
         </div>

@@ -72,21 +72,12 @@
                 max-height: none;
                 overflow-y: visible;
                 overflow-x: auto;
-                border: 1px solid #e2e8f0;
-                border-radius: 8px;
-            }
-
-            .stats-table-scroll .stats-table th,
-            .stats-table-scroll .stats-table td {
-                padding: 0.48rem 0.65rem;
             }
 
             .stats-table-scroll thead th {
                 position: sticky;
                 top: 0;
-                background: #f8fafc;
                 z-index: 2;
-                border-bottom: 1px solid #cbd5e1;
             }
 
             /* Micro Elements */
@@ -523,25 +514,40 @@
                             <h3 class="h6 mb-0 fw-bold text-dark"><i class="bi bi-bar-chart-line me-1"></i>Biểu đồ so
                                 sánh Thu - Chi - Lợi nhuận</h3>
                         </div>
-                        <div class="d-flex flex-wrap gap-2 mb-3 pb-2 border-bottom small" th:with="totRev=${report.periodType == 'CUSTOM' ? report.sales.revenue : (!#lists.isEmpty(report.periodFinancials) ? report.periodFinancials[report.periodFinancials.size()-1].revenue : T(java.math.BigDecimal).ZERO)},
+                        <div class="row g-2 mb-3 pb-3 border-bottom" th:with="totRev=${report.periodType == 'CUSTOM' ? report.sales.revenue : (!#lists.isEmpty(report.periodFinancials) ? report.periodFinancials[report.periodFinancials.size()-1].revenue : T(java.math.BigDecimal).ZERO)},
                                       totExp=${report.periodType == 'CUSTOM' ? report.purchases.amount : (!#lists.isEmpty(report.periodFinancials) ? report.periodFinancials[report.periodFinancials.size()-1].expense : T(java.math.BigDecimal).ZERO)},
                                       totProf=${totRev.subtract(totExp)}">
-                            <span class="badge bg-light text-dark border fw-semibold px-2 py-1">
-                                <span class="d-inline-block rounded-circle me-1"
-                                    style="width:8px;height:8px;background:#3b82f6;"></span>Thu: <strong
-                                    th:text="${@view.money(totRev)}">0 ₫</strong>
-                            </span>
-                            <span class="badge bg-light text-dark border fw-semibold px-2 py-1">
-                                <span class="d-inline-block rounded-circle me-1"
-                                    style="width:8px;height:8px;background:#ef4444;"></span>Chi: <strong
-                                    th:text="${@view.money(totExp)}">0 ₫</strong>
-                            </span>
-                            <span class="badge bg-light text-dark border fw-semibold px-2 py-1">
-                                <span class="d-inline-block rounded-circle me-1"
-                                    style="width:8px;height:8px;background:#10b981;"></span>Lợi nhuận: <strong
-                                    th:classappend="${totProf.signum() < 0 ? 'text-danger' : 'text-success'}"
-                                    th:text="${@view.money(totProf)}">0 ₫</strong>
-                            </span>
+                            <div class="col-4">
+                                <div class="p-2 px-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center gap-1 text-muted fw-semibold" style="font-size: 0.78rem;">
+                                        <span class="d-inline-block rounded-circle" style="width:9px;height:9px;background:#3b82f6;"></span>
+                                        <span>Thu</span>
+                                    </div>
+                                    <strong class="d-block mt-1 text-primary fw-bold" style="font-size: 1.08rem; font-variant-numeric: tabular-nums;"
+                                            th:text="${@view.money(totRev)}">0 ₫</strong>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 px-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center gap-1 text-muted fw-semibold" style="font-size: 0.78rem;">
+                                        <span class="d-inline-block rounded-circle" style="width:9px;height:9px;background:#ef4444;"></span>
+                                        <span>Chi</span>
+                                    </div>
+                                    <strong class="d-block mt-1 text-danger fw-bold" style="font-size: 1.08rem; font-variant-numeric: tabular-nums;"
+                                            th:text="${@view.money(totExp)}">0 ₫</strong>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 px-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center gap-1 text-muted fw-semibold" style="font-size: 0.78rem;">
+                                        <span class="d-inline-block rounded-circle" style="width:9px;height:9px;background:#10b981;"></span>
+                                        <span>Lợi nhuận</span>
+                                    </div>
+                                    <strong class="d-block mt-1 fw-bold" style="font-size: 1.08rem; font-variant-numeric: tabular-nums;"
+                                            th:classappend="${totProf.signum() < 0 ? 'text-danger' : 'text-success'}"
+                                            th:text="${@view.money(totProf)}">0 ₫</strong>
+                                </div>
+                            </div>
                         </div>
                         <div class="flex-grow-1 position-relative" style="min-height: 330px;">
                             <canvas id="sec1ComparisonChart"></canvas>
@@ -1125,7 +1131,6 @@
                                     <th style="width: 45px;" class="text-center">STT</th>
                                     <th style="width: 70px;">Mã SP</th>
                                     <th style="min-width: 220px;">Tên sản phẩm</th>
-                                    <th style="width: 95px; max-width: 105px;">Danh mục</th>
                                     <th class="text-end" style="width: 125px;">Quý 1 (Q1)</th>
                                     <th class="text-end" style="width: 125px;">Quý 2 (Q2)</th>
                                     <th class="text-end" style="width: 125px;">Quý 3 (Q3)</th>
@@ -1140,10 +1145,6 @@
                                     <td class="text-center text-muted" th:text="${iter.count}">1</td>
                                     <td><code class="fw-bold text-dark" th:text="|#${p.productId}|">#1</code></td>
                                     <td><strong class="text-dark" th:text="${p.productName}">Tên sản phẩm</strong></td>
-                                    <td style="width: 95px; max-width: 105px;"><span
-                                            class="badge bg-light text-secondary border fw-normal text-truncate d-inline-block"
-                                            style="max-width: 92px;" th:title="${p.categoryName}"
-                                            th:text="${p.categoryName}">Danh mục</span></td>
                                     <td class="text-end"><span class="fw-semibold text-dark"
                                             th:text="${@view.money(p.q1Revenue)}">0 ₫</span><small
                                             class="text-muted d-block" th:if="${p.q1Quantity > 0}"
@@ -1174,7 +1175,7 @@
                                 </tr>
                                 <tr
                                     th:if="${#lists.isEmpty(prodData != null ? prodData.matrix : report.productQuarterMatrix)}">
-                                    <td colspan="10" class="text-center py-4 text-muted">
+                                    <td colspan="9" class="text-center py-4 text-muted">
                                         <i class="bi bi-box-seam fs-4 d-block mb-1"></i>Chưa có dữ liệu bán hàng của sản
                                         phẩm trong khoảng thời gian này.
                                     </td>
@@ -1184,7 +1185,7 @@
                                 th:if="${!#lists.isEmpty(prodData != null ? prodData.matrix : report.productQuarterMatrix)}"
                                 th:with="tot=${prodData != null ? prodData.matrixTotals : report.productQuarterTotals}">
                                 <tr>
-                                    <td colspan="4" class="text-uppercase text-dark"><i
+                                    <td colspan="3" class="text-uppercase text-dark"><i
                                             class="bi bi-calculator me-1"></i>TỔNG CỘNG TẤT CẢ SẢN PHẨM</td>
                                     <td class="text-end"><span class="text-dark"
                                             th:text="${@view.money(tot.q1Revenue)}">0 ₫</span><small
@@ -1216,7 +1217,6 @@
                                     <th style="width: 45px;" class="text-center">STT</th>
                                     <th style="width: 70px;">Mã SP</th>
                                     <th style="min-width: 220px;">Tên sản phẩm</th>
-                                    <th style="width: 95px; max-width: 105px;">Danh mục</th>
                                     <th class="text-end" style="min-width: 110px;"
                                         th:each="m : ${#numbers.sequence(1, prodData.monthCount)}" th:text="|T${m}|">T1</th>
                                     <th class="text-end quarter-total-col" style="min-width: 145px;"
@@ -1229,10 +1229,6 @@
                                     <td class="text-center text-muted" th:text="${iter.count}">1</td>
                                     <td><code class="fw-bold text-dark" th:text="|#${p.productId}|">#1</code></td>
                                     <td><strong class="text-dark" th:text="${p.productName}">Tên sản phẩm</strong></td>
-                                    <td style="width: 95px; max-width: 105px;"><span
-                                            class="badge bg-light text-secondary border fw-normal text-truncate d-inline-block"
-                                            style="max-width: 92px;" th:title="${p.categoryName}"
-                                            th:text="${p.categoryName}">Danh mục</span></td>
                                     <td class="text-end" th:each="idx : ${#numbers.sequence(0, prodData.monthCount - 1)}">
                                         <span class="fw-semibold text-dark"
                                             th:text="${@view.money(p.monthRevenues[idx])}">0 ₫</span>
@@ -1254,7 +1250,7 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(prodData.monthMatrix)}">
-                                    <td th:colspan="${prodData.monthCount + 6}" class="text-center py-4 text-muted">
+                                    <td th:colspan="${prodData.monthCount + 5}" class="text-center py-4 text-muted">
                                         <i class="bi bi-box-seam fs-4 d-block mb-1"></i>Chưa có dữ liệu bán hàng của sản
                                         phẩm trong năm <span th:text="${prodData.year}">2026</span>.
                                     </td>
@@ -1263,7 +1259,7 @@
                             <tfoot class="table-group-divider fw-bold bg-light-subtle"
                                 th:if="${!#lists.isEmpty(prodData.monthMatrix)}" th:with="tot=${prodData.monthTotals}">
                                 <tr>
-                                    <td colspan="4" class="text-uppercase text-dark"><i
+                                    <td colspan="3" class="text-uppercase text-dark"><i
                                             class="bi bi-calculator me-1"></i><span th:text="|TỔNG CỘNG ${prodData.monthCount} THÁNG|">TỔNG CỘNG 12 THÁNG</span></td>
                                     <td class="text-end" th:each="idx : ${#numbers.sequence(0, prodData.monthCount - 1)}">
                                         <span class="text-dark" th:text="${@view.money(tot.monthRevenues[idx])}">0
@@ -1291,7 +1287,6 @@
                                     <th style="width: 45px;" class="text-center">STT</th>
                                     <th style="width: 70px;">Mã SP</th>
                                     <th style="min-width: 220px;">Tên sản phẩm</th>
-                                    <th style="width: 95px; max-width: 105px;">Danh mục</th>
                                     <th class="text-end" style="width: 130px;">Số lượng bán</th>
                                     <th class="text-end quarter-total-col" style="width: 165px;">Doanh thu</th>
                                     <th class="text-center" style="width: 75px;">Chi tiết</th>
@@ -1302,10 +1297,6 @@
                                     <td class="text-center text-muted" th:text="${iter.count}">1</td>
                                     <td><code class="fw-bold text-dark" th:text="|#${p.productId}|">#1</code></td>
                                     <td><strong class="text-dark" th:text="${p.productName}">Tên sản phẩm</strong></td>
-                                    <td style="width: 95px; max-width: 105px;"><span
-                                            class="badge bg-light text-secondary border fw-normal text-truncate d-inline-block"
-                                            style="max-width: 92px;" th:title="${p.categoryName}"
-                                            th:text="${p.categoryName}">Danh mục</span></td>
                                     <td class="text-end fw-semibold text-dark" th:text="|SL: ${p.totalQuantity}|">SL: 0
                                     </td>
                                     <td class="text-end quarter-total-col">
@@ -1321,7 +1312,7 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(prodData.periodRows)}">
-                                    <td colspan="7" class="text-center py-4 text-muted">
+                                    <td colspan="6" class="text-center py-4 text-muted">
                                         <i class="bi bi-box-seam fs-4 d-block mb-1"></i>Chưa có dữ liệu bán hàng của sản
                                         phẩm trong <span th:text="${prodData.label}">kỳ này</span>.
                                     </td>
@@ -1330,7 +1321,7 @@
                             <tfoot class="table-group-divider fw-bold bg-light-subtle"
                                 th:if="${!#lists.isEmpty(prodData.periodRows)}">
                                 <tr>
-                                    <td colspan="4" class="text-uppercase text-dark"><i
+                                    <td colspan="3" class="text-uppercase text-dark"><i
                                             class="bi bi-calculator me-1"></i>TỔNG CỘNG TẤT CẢ SẢN PHẨM</td>
                                     <td class="text-end text-dark" th:text="|Tổng SL: ${prodData.totalQuantity}|">Tổng
                                         SL: 0</td>

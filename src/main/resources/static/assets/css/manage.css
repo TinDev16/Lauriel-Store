@@ -745,3 +745,102 @@ tr.promotion-row-active td {
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* ==========================================================================
+   Executive Navy Table Theme for Statistics Pages
+   ========================================================================== */
+.stats-table-scroll,
+.stats-card .table-responsive {
+  border: 1px solid #d5e0ef !important;
+  border-radius: 10px !important;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 39, 77, 0.04);
+  overflow-x: auto;
+}
+
+.stats-table {
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.stats-table thead th {
+  background: #174489 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+  padding: 0.78rem 0.9rem !important;
+  border-top: none !important;
+  border-bottom: 1px solid #12366e !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
+  vertical-align: middle;
+}
+
+.stats-table thead th:last-child {
+  border-right: none !important;
+}
+
+.stats-table thead tr:first-child th {
+  background: #153e7d !important;
+}
+
+.stats-table thead tr:nth-child(2) th {
+  background: #1b4d98 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.stats-table tbody td {
+  padding: 0.72rem 0.9rem !important;
+  color: #1e293b;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e7edf5;
+  border-right: 1px solid #f0f4f9;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-table tbody td:last-child {
+  border-right: none;
+}
+
+.stats-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.stats-table tbody tr:hover td {
+  background-color: #f4f8fd !important;
+}
+
+.stats-table td.quarter-total-col,
+.stats-table .quarter-total-col {
+  background-color: #f8fafd;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.stats-table tfoot td,
+.stats-table tfoot th,
+.stats-table tbody tr.table-light td,
+.stats-table tbody tr.stats-total-row td {
+  background: #eef4fc !important;
+  color: #174489 !important;
+  font-weight: 700 !important;
+  border-top: 1.5px solid #c6d7ee !important;
+  border-bottom: none !important;
+  padding: 0.8rem 0.9rem !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-table td > a {
+  color: #174489;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.stats-table td > a:hover {
+  text-decoration: underline;
+}
+
+

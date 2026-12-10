@@ -618,6 +618,12 @@
                                         <div class="small">
                                             <span class="text-muted">Từ:</span> <strong class="text-dark" th:text="${@view.money(r.minOrderAmount)}"></strong>
                                             <div class="text-muted" th:if="${r.maxDiscountAmount != null}" th:text="|Tối đa: ${@view.money(r.maxDiscountAmount)}|"></div>
+                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                                <span class="badge bg-info-subtle text-info-emphasis border" th:if="${r.newCustomerOnly != null and r.newCustomerOnly}">Khách mới</span>
+                                                <span class="badge bg-primary-subtle text-primary-emphasis border" th:if="${r.minCompletedOrders != null and r.minCompletedOrders > 0}" th:text="|≥ ${r.minCompletedOrders} đơn|"></span>
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border" th:if="${r.minTotalSpent != null and r.minTotalSpent.compareTo(T(java.math.BigDecimal).ZERO) > 0}" th:text="|Chi ≥ ${@view.money(r.minTotalSpent)}|"></span>
+                                                <span class="badge bg-secondary-subtle text-secondary-emphasis border" th:if="${r.maxUsagePerCustomer != null and r.maxUsagePerCustomer > 0}" th:text="|${r.maxUsagePerCustomer} lượt/KH|"></span>
+                                            </div>
                                         </div>
                                     </td>
                                     <td class="text-center">

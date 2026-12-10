@@ -110,30 +110,6 @@ public class InventoryService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductInventorySummaryResponse> listProducts(
-        int page,
-        int size,
-        String keyword,
-        Integer threshold
-    ) {
-        if (threshold != null && threshold < 0) {
-            throw new BadRequestException("Ngưỡng tồn hàng phải không âm");
-        }
-        String normalizedKeyword =
-            keyword == null || keyword.isBlank() ? null : keyword.strip();
-        var result = variants.findInventoryProducts(
-            normalizedKeyword,
-            threshold,
-            InventoryPagination.page(
-                page,
-                size,
-                Sort.by(Sort.Order.asc("status"), Sort.Order.asc("productName"))
-            )
-        );
-        return InventoryPagination.response(result, this::productSummary);
-    }
-
-    @Transactional(readOnly = true)
     public ProductInventoryDetailResponse productDetail(Long productId) {
         var items =
             variants.findByProduct_ProductIdOrderByColor_ColorNameAscSize_SizeNameAscVariantIdAsc(
@@ -171,22 +147,6 @@ public class InventoryService {
         return new ProductInventoryDetailResponse(
             summary,
             items.stream().map(InventoryMapper::inventory).toList()
-        );
-    }
-
-    private ProductInventorySummaryResponse productSummary(
-        ProductVariantRepository.ProductInventorySummary item
-    ) {
-        return new ProductInventorySummaryResponse(
-            item.getProductId(),
-            item.getProductName(),
-            item.getImageUrl(),
-            item.getRepresentativeSku(),
-            item.getVariantCount(),
-            item.getTotalQuantity(),
-            item.getOutOfStockCount(),
-            item.getLowStockCount(),
-            item.getStatus()
         );
     }
 

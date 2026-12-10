@@ -108,7 +108,8 @@ public class OrderService {
         var applied = vouchers.consume(
             request.voucherCode(),
             amountAfterOrderPromotion,
-            now
+            now,
+            customer.getCustomerId()
         );
         order.setVoucher(applied.voucher());
         order.setOrderPromotion(threshold.promotion());

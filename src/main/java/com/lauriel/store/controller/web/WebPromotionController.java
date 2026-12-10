@@ -172,14 +172,15 @@ public class WebPromotionController {
 
     @GetMapping("/new")
     public String createForm(@RequestParam(required = false) Long campaignId, Model m) {
+        var campaign = campaignService.findOptional(campaignId);
         m.addAttribute(
             "form",
             new PromotionRequest(
                 "",
                 null,
                 null,
-                null,
-                null,
+                campaign != null ? campaign.getCreatedDate() : null,
+                campaign != null ? campaign.getEndDate() : null,
                 ActiveStatus.ACTIVE
             )
         );

@@ -51,6 +51,23 @@ public class Voucher {
     @Column(name = "quantity", nullable = false)
     private Integer quantity = 0;
 
+    @Column(name = "min_completed_orders", nullable = false)
+    private Integer minCompletedOrders = 0;
+
+    @Column(
+        name = "min_total_spent",
+        precision = 14,
+        scale = 2,
+        nullable = false
+    )
+    private BigDecimal minTotalSpent = BigDecimal.ZERO;
+
+    @Column(name = "max_usage_per_customer")
+    private Integer maxUsagePerCustomer;
+
+    @Column(name = "new_customer_only", nullable = false)
+    private Boolean newCustomerOnly = Boolean.FALSE;
+
     @Column(
         name = "start_date",
         columnDefinition = "datetime",

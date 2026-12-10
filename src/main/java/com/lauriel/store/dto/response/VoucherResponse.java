@@ -16,5 +16,9 @@ public record VoucherResponse(
     Integer quantity,
     LocalDateTime startDate,
     LocalDateTime endDate,
-    ActiveStatus status
+    ActiveStatus status,
+    Integer minCompletedOrders,
+    BigDecimal minTotalSpent,
+    Integer maxUsagePerCustomer,
+    Boolean newCustomerOnly
 ) {}

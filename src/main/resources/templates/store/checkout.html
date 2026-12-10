@@ -163,6 +163,12 @@
             <div>
               <strong th:text="${v.code}"></strong>
               <span th:text="|${v.voucherName} · Đơn từ ${@view.money(v.minOrderAmount)}|"></span>
+              <small class="d-block text-muted" th:if="${(v.newCustomerOnly != null and v.newCustomerOnly) or (v.minCompletedOrders != null and v.minCompletedOrders > 0) or (v.minTotalSpent != null and v.minTotalSpent.compareTo(T(java.math.BigDecimal).ZERO) > 0) or (v.maxUsagePerCustomer != null and v.maxUsagePerCustomer > 0)}">
+                <span th:if="${v.newCustomerOnly != null and v.newCustomerOnly}">Khách hàng mới</span>
+                <span th:if="${v.minCompletedOrders != null and v.minCompletedOrders > 0}" th:text="|· Tối thiểu ${v.minCompletedOrders} đơn đã giao|"></span>
+                <span th:if="${v.minTotalSpent != null and v.minTotalSpent.compareTo(T(java.math.BigDecimal).ZERO) > 0}" th:text="|· Chi tiêu từ ${@view.money(v.minTotalSpent)}|"></span>
+                <span th:if="${v.maxUsagePerCustomer != null and v.maxUsagePerCustomer > 0}" th:text="|· Tối đa ${v.maxUsagePerCustomer} lần/KH|"></span>
+              </small>
             </div>
             <form method="post" th:action="@{/shop/checkout/voucher}">
               <input type="hidden" name="mode" th:value="${mode}">

@@ -28,6 +28,32 @@
 </div>
 <div th:replace="~{fragments/fields :: input('quantity','Số lượt còn lại','number')}">
 </div>
+<div class="border rounded p-3 mb-3 bg-body-tertiary">
+<h6 class="fw-semibold mb-3">Điều kiện theo khách hàng (tùy chọn)</h6>
+<div class="row g-3">
+<div class="col-md-4">
+<label class="form-label" for="minCompletedOrders">Số đơn đã giao tối thiểu</label>
+<input id="minCompletedOrders" class="form-control" type="number" min="0" th:field="*{minCompletedOrders}" placeholder="0 = không yêu cầu">
+<div class="text-danger small" th:errors="*{minCompletedOrders}"></div>
+</div>
+<div class="col-md-4">
+<label class="form-label" for="minTotalSpent">Tổng chi tiêu tích lũy tối thiểu</label>
+<input id="minTotalSpent" class="form-control" type="number" min="0" step="1000" th:field="*{minTotalSpent}" placeholder="0 = không yêu cầu">
+<div class="text-danger small" th:errors="*{minTotalSpent}"></div>
+</div>
+<div class="col-md-4">
+<label class="form-label" for="maxUsagePerCustomer">Số lần tối đa / khách hàng</label>
+<input id="maxUsagePerCustomer" class="form-control" type="number" min="1" th:field="*{maxUsagePerCustomer}" placeholder="Để trống = không giới hạn">
+<div class="text-danger small" th:errors="*{maxUsagePerCustomer}"></div>
+</div>
+<div class="col-12">
+<div class="form-check">
+<input id="newCustomerOnly" class="form-check-input" type="checkbox" th:field="*{newCustomerOnly}">
+<label class="form-check-label" for="newCustomerOnly">Chỉ áp dụng cho khách hàng mới (chưa có đơn giao thành công)</label>
+</div>
+</div>
+</div>
+</div>
 <div th:replace="~{fragments/fields :: input('startDate','Bắt đầu','datetime-local')}">
 </div>
 <div th:replace="~{fragments/fields :: input('endDate','Kết thúc','datetime-local')}">

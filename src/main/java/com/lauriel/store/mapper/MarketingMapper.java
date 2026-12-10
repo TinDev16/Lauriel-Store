@@ -19,7 +19,11 @@ public final class MarketingMapper {
             voucher.getQuantity(),
             voucher.getStartDate(),
             voucher.getEndDate(),
-            voucher.getStatus()
+            voucher.getStatus(),
+            voucher.getMinCompletedOrders(),
+            voucher.getMinTotalSpent(),
+            voucher.getMaxUsagePerCustomer(),
+            voucher.getNewCustomerOnly()
         );
     }
 

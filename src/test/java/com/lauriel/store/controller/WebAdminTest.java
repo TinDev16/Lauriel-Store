@@ -546,7 +546,6 @@ class WebAdminTest {
         strings = {
             "/manage",
             "/manage/products",
-            "/manage/inventory",
             "/manage/purchase-receipts",
             "/manage/orders",
             "/manage/customers",
@@ -674,8 +673,6 @@ class WebAdminTest {
             "/manage/colors/new",
             "/manage/suppliers",
             "/manage/suppliers/new",
-            "/manage/inventory",
-            "/manage/inventory?threshold=5",
             "/manage/inventory/transactions",
             "/manage/purchase-receipts",
             "/manage/purchase-receipts/new",
@@ -1085,20 +1082,6 @@ class WebAdminTest {
         )
             .andExpect(status().isNotFound())
             .andExpect(view().name("error/404"));
-    }
-
-    @Test
-    void inventoryShowsReadOnlyQuantityAndInactiveVariant() throws Exception {
-        mvc.perform(staff(get("/manage/inventory")))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString("WEB-SKU")))
-            .andExpect(
-                content().string(
-                    org.hamcrest.Matchers.not(
-                        containsString("name=\"quantity\"")
-                    )
-                )
-            );
     }
 
     @Test

@@ -44,6 +44,7 @@ public class WebVoucherController {
 
     @GetMapping("/new")
     public String createForm(@RequestParam(required = false) Long campaignId, Model m) {
+        var campaign = campaignService.findOptional(campaignId);
         m.addAttribute(
             "form",
             new VoucherRequest(
@@ -54,9 +55,13 @@ public class WebVoucherController {
                 java.math.BigDecimal.ZERO,
                 null,
                 0,
-                null,
-                null,
-                ActiveStatus.ACTIVE
+                campaign != null ? campaign.getCreatedDate() : null,
+                campaign != null ? campaign.getEndDate() : null,
+                ActiveStatus.ACTIVE,
+                0,
+                java.math.BigDecimal.ZERO,
+                1,
+                Boolean.FALSE
             )
         );
         m.addAttribute("selectedCampaignId", campaignId);
@@ -78,7 +83,11 @@ public class WebVoucherController {
                 v.quantity(),
                 v.startDate(),
                 v.endDate(),
-                v.status()
+                v.status(),
+                v.minCompletedOrders(),
+                v.minTotalSpent(),
+                v.maxUsagePerCustomer(),
+                v.newCustomerOnly()
             )
         );
         m.addAttribute("selectedCampaignId", campaignService.getVoucherCampaignId(id));

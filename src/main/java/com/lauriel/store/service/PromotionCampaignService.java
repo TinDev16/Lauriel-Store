@@ -45,6 +45,11 @@ public class PromotionCampaignService {
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chương trình khuyến mãi"));
     }
 
+    @Transactional(readOnly = true)
+    public PromotionCampaign findOptional(Long id) {
+        return id == null ? null : campaigns.findById(id).orElse(null);
+    }
+
     @Transactional
     public PromotionCampaign save(
         Long campaignId,

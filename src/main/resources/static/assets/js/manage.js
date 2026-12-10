@@ -500,12 +500,32 @@ document.addEventListener('DOMContentLoaded', () => {
     || document.getElementById('promotionQuickviewClose');
 
   let currentQuickviewUrl = null;
+  let quickviewDragged = false;
   const dashboardLowStock = document.getElementById('dashboard-low-stock');
+  const isMarketingOverviewPage = () => Boolean(document.querySelector('.marketing-overview-page'));
+
+  const resetQuickviewPosition = () => {
+    if (!quickviewPanel) return;
+    quickviewDragged = false;
+    quickviewPanel.classList.remove('is-dragging');
+    quickviewPanel.style.left = '';
+    quickviewPanel.style.right = '';
+    quickviewPanel.style.top = '';
+    quickviewPanel.style.bottom = '';
+    quickviewPanel.style.height = '';
+  };
 
   const syncQuickviewTop = (force = false) => {
     if (!quickviewPanel) return;
+    if (quickviewDragged) return;
     const isForce = force === true;
     if (!isForce && !quickviewPanel.classList.contains('is-open')) return;
+    if (isMarketingOverviewPage()) {
+      quickviewPanel.style.top = '0px';
+      quickviewPanel.style.bottom = '0px';
+      quickviewPanel.style.height = '100vh';
+      return;
+    }
     if (window.innerWidth >= 992) {
       const listForm = dashboardLowStock
         || document.querySelector('.order-filter-card')
@@ -541,7 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentQuickviewUrl = null;
     setTimeout(() => {
       if (!quickviewPanel.classList.contains('is-open')) {
-        quickviewPanel.style.top = '';
+        resetQuickviewPosition();
       }
     }, 320);
   };
@@ -620,6 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
       targetRow.classList.add('quickview-row-active');
     }
 
+    resetQuickviewPosition();
     syncQuickviewTop(true);
     quickviewPanel.classList.add('is-open');
     quickviewBackdrop?.classList.add('show');
@@ -745,6 +766,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('scroll', syncQuickviewTop, { passive: true });
     window.addEventListener('resize', syncQuickviewTop, { passive: true });
+
+    // Allow click-and-hold drag to move quickview panel on marketing overview page
+    const quickviewHeader = quickviewPanel.querySelector('.app-quickview-header, .promotion-quickview-header');
+    if (quickviewHeader && isMarketingOverviewPage()) {
+      let dragState = null;
+      quickviewHeader.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || window.innerWidth < 992) return;
+        if (event.target.closest('a, button, input, select, textarea')) return;
+        const rect = quickviewPanel.getBoundingClientRect();
+        dragState = {
+          offsetX: event.clientX - rect.left,
+          offsetY: event.clientY - rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+        quickviewDragged = true;
+        quickviewPanel.classList.add('is-dragging');
+        quickviewPanel.style.left = `${rect.left}px`;
+        quickviewPanel.style.top = `${rect.top}px`;
+        quickviewPanel.style.right = 'auto';
+        quickviewPanel.style.bottom = 'auto';
+        quickviewPanel.style.height = `${rect.height}px`;
+        quickviewHeader.setPointerCapture?.(event.pointerId);
+        event.preventDefault();
+      });
+
+      window.addEventListener('pointermove', event => {
+        if (!dragState) return;
+        const maxLeft = Math.max(0, window.innerWidth - dragState.width);
+        const maxTop = Math.max(0, window.innerHeight - 64);
+        const nextLeft = Math.min(maxLeft, Math.max(0, event.clientX - dragState.offsetX));
+        const nextTop = Math.min(maxTop, Math.max(0, event.clientY - dragState.offsetY));
+        quickviewPanel.style.left = `${Math.round(nextLeft)}px`;
+        quickviewPanel.style.top = `${Math.round(nextTop)}px`;
+      });
+
+      const endDrag = () => {
+        if (!dragState) return;
+        dragState = null;
+        quickviewPanel.classList.remove('is-dragging');
+      };
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    }
   }
 
 });

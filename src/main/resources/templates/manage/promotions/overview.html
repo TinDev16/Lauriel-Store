@@ -217,38 +217,6 @@
         }
     </style>
 
-    <!-- Top Header + Compact KPI Strip -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
-        <div>
-            <div class="text-uppercase text-muted fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em;">Trung tâm Tiếp thị</div>
-            <h2 class="h4 mb-1 fw-bold text-dark">Khuyến mãi &amp; Tiếp thị</h2>
-            <p class="text-muted small mb-0">Điều phối chiến dịch khuyến mãi, chiết khấu sản phẩm, mã giảm giá và ưu đãi đơn hàng.</p>
-        </div>
-        <div class="mkt-kpi-strip">
-            <div class="mkt-kpi-pill">
-                <span class="mkt-kpi-icon bg-success-subtle text-success"><i class="bi bi-megaphone"></i></span>
-                <div>
-                    <div class="text-muted" style="font-size: 0.7rem;">KM sản phẩm</div>
-                    <strong class="text-dark" style="font-size: 0.92rem;" th:text="${overview.activeProductPromotionsCount}">0</strong>
-                </div>
-            </div>
-            <div class="mkt-kpi-pill">
-                <span class="mkt-kpi-icon bg-primary-subtle text-primary"><i class="bi bi-ticket-perforated"></i></span>
-                <div>
-                    <div class="text-muted" style="font-size: 0.7rem;">Voucher khả dụng</div>
-                    <strong class="text-dark" style="font-size: 0.92rem;" th:text="${overview.activeVouchersCount}">0</strong>
-                </div>
-            </div>
-            <div class="mkt-kpi-pill">
-                <span class="mkt-kpi-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-cash-coin"></i></span>
-                <div>
-                    <div class="text-muted" style="font-size: 0.7rem;">KM đơn hàng</div>
-                    <strong class="text-dark" style="font-size: 0.92rem;" th:text="${overview.activeOrderPromotionsCount}">0</strong>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <div class="row g-3 align-items-start">
         <!-- ================================================================= -->
         <!-- PHẦN 1 (TRÁI): DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI                 -->

@@ -253,7 +253,19 @@
     top: 0;
     bottom: 0;
     right: 0;
+    height: 100vh;
     border-radius: 18px 0 0 18px;
+  }
+  body:has(.marketing-overview-page) .app-quickview-panel.is-dragging {
+    transition: none;
+    border-radius: 18px;
+  }
+  body:has(.marketing-overview-page) .app-quickview-header {
+    cursor: grab;
+    user-select: none;
+  }
+  body:has(.marketing-overview-page) .app-quickview-panel.is-dragging .app-quickview-header {
+    cursor: grabbing;
   }
   body.has-quickview-open #ordersTable th,
   body.has-quickview-open #ordersTable td {

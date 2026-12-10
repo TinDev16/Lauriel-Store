@@ -107,6 +107,13 @@ public final class Models {
         public long promotionId;
         public String promotionName, description, startDate, endDate, status;
         public BigDecimal discountPercent;
+        public List<CategoryPromotionRate> categoryRates;
+    }
+
+    public static final class CategoryPromotionRate {
+
+        public long categoryId;
+        public BigDecimal discountPercent;
     }
 
     public static final class PromotionInfo {
@@ -120,6 +127,12 @@ public final class Models {
 
         public long orderPromotionId;
         public String promotionName, description, startDate, endDate, status;
+        public BigDecimal minOrderAmount, discountPercent, maxDiscountAmount;
+        public List<OrderPromotionTier> additionalTiers;
+    }
+
+    public static final class OrderPromotionTier {
+
         public BigDecimal minOrderAmount, discountPercent, maxDiscountAmount;
     }
 

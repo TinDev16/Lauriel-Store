@@ -13,6 +13,7 @@
 </div>
 <div th:replace="~{fragments/fields :: input('discountPercent','Phần trăm giảm','number')}">
 </div>
+<div th:replace="~{manage/promotions/discount-options :: categoryRates(${form?.categoryRates})}"></div>
 <div th:replace="~{fragments/fields :: input('startDate','Bắt đầu','datetime-local')}">
 </div>
 <div th:replace="~{fragments/fields :: input('endDate','Kết thúc','datetime-local')}">

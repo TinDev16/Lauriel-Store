@@ -307,7 +307,9 @@ public class HomeFragment extends Fragment {
                                 PromotionOfferAdapter.Type.PRODUCT,
                                 "GIẢM GIÁ SẢN PHẨM",
                                 best.promotionName,
-                                "Giảm " + plain(best.discountPercent) + "%",
+                                best.categoryRates == null || best.categoryRates.isEmpty()
+                                    ? "Giảm " + plain(best.discountPercent) + "%"
+                                    : "Giảm theo danh mục",
                                 best.description == null ||
                                     best.description.isBlank()
                                     ? "Áp dụng cho sản phẩm trong chương trình"
@@ -363,10 +365,9 @@ public class HomeFragment extends Fragment {
                                     PromotionOfferAdapter.Type.ORDER,
                                     "KHUYẾN MÃI ĐƠN HÀNG",
                                     value.promotionName,
-                                    "Giảm " +
-                                        plain(value.discountPercent) +
-                                        "%" +
-                                        maximum,
+                                    value.additionalTiers == null || value.additionalTiers.isEmpty()
+                                        ? "Giảm " + plain(value.discountPercent) + "%" + maximum
+                                        : "Giảm theo bậc giá trị đơn",
                                     "Đơn từ " +
                                         Formatters.money(
                                             number(value.minOrderAmount)

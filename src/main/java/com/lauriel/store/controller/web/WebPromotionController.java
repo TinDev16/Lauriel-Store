@@ -181,7 +181,8 @@ public class WebPromotionController {
                 null,
                 campaign != null ? campaign.getCreatedDate() : null,
                 campaign != null ? campaign.getEndDate() : null,
-                ActiveStatus.ACTIVE
+                ActiveStatus.ACTIVE,
+                java.util.List.of()
             )
         );
         m.addAttribute("selectedCampaignId", campaignId);
@@ -199,7 +200,8 @@ public class WebPromotionController {
                 v.discountPercent(),
                 v.startDate(),
                 v.endDate(),
-                v.status()
+                v.status(),
+                v.categoryRates()
             )
         );
         m.addAttribute("selectedCampaignId", campaignService.getPromotionCampaignId(id));
@@ -264,6 +266,7 @@ public class WebPromotionController {
 
     private String form(Model m, Long id) {
         m.addAttribute("id", id);
+        m.addAttribute("categories", categories.listAdmin());
         m.addAttribute(
             "action",
             "/manage/promotions" + (id == null ? "" : "/" + id)

@@ -2,6 +2,8 @@ package com.lauriel.store.mapper;
 
 import com.lauriel.store.dto.response.*;
 import com.lauriel.store.entity.*;
+import java.math.BigDecimal;
+import java.util.List;
 
 public final class MarketingMapper {
 
@@ -35,15 +37,16 @@ public final class MarketingMapper {
             promotion.getDiscountPercent(),
             promotion.getStartDate(),
             promotion.getEndDate(),
-            promotion.getStatus()
+            promotion.getStatus(),
+            List.copyOf(promotion.getCategoryRates())
         );
     }
 
-    public static PromotionInfoResponse info(Promotion promotion) {
+    public static PromotionInfoResponse info(Promotion promotion, BigDecimal discountPercent) {
         return new PromotionInfoResponse(
             promotion.getPromotionId(),
             promotion.getPromotionName(),
-            promotion.getDiscountPercent(),
+            discountPercent,
             promotion.getStartDate(),
             promotion.getEndDate()
         );
@@ -59,7 +62,8 @@ public final class MarketingMapper {
             p.getMaxDiscountAmount(),
             p.getStartDate(),
             p.getEndDate(),
-            p.getStatus()
+            p.getStatus(),
+            List.copyOf(p.getAdditionalTiers())
         );
     }
 }

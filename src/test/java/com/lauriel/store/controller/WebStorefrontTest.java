@@ -419,6 +419,39 @@ class WebStorefrontTest {
     }
 
     @Test
+    void storefrontShowsCategoryRatesAndOrderTiersOnOfferPages() throws Exception {
+        var now = LocalDateTime.now();
+        jdbc.update(
+            "INSERT INTO promotions(promotion_id,promotion_name,discount_percent,start_date,end_date,status,category_rates) VALUES(301,'Giảm sản phẩm',15,?,?,'ACTIVE',? FORMAT JSON)",
+            now.minusDays(1),
+            now.plusDays(1),
+            """
+            [{"categoryId":101,"discountPercent":10}]
+            """
+        );
+        jdbc.update(
+            "INSERT INTO order_promotions(order_promotion_id,promotion_name,min_order_amount,discount_percent,start_date,end_date,status,additional_tiers) VALUES(401,'Giảm đơn',0,5,?,?,'ACTIVE',? FORMAT JSON)",
+            now.minusDays(1),
+            now.plusDays(1),
+            """
+            [{"minOrderAmount":200000,"discountPercent":10,"maxDiscountAmount":50000}]
+            """
+        );
+
+        mvc.perform(get("/shop"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Giảm theo danh mục")))
+            .andExpect(content().string(containsString("Giảm theo bậc giá trị đơn")));
+        mvc.perform(get("/shop/offers/products/301"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Theo danh mục")));
+        mvc.perform(get("/shop/offers/orders/401"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Các bậc giảm giá")))
+            .andExpect(content().string(containsString("200.000")));
+    }
+
+    @Test
     void checkoutUsesSharedPricingAndCreatesOwnedOrderThatCanBeCancelled()
         throws Exception {
         LocalDateTime now = LocalDateTime.now();

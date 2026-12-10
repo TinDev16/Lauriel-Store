@@ -48,6 +48,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initNumberInputs(document);
 
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-add-promotion-row], [data-remove-promotion-row]');
+    if (!button) return;
+
+    const options = button.closest('[data-promotion-rows]');
+    const list = options.querySelector('[data-promotion-row-list]');
+    const addButton = options.querySelector('[data-add-promotion-row]');
+    if (button === addButton) {
+      list.append(options.querySelector('template').content.cloneNode(true));
+      initNumberInputs(list);
+    } else {
+      button.closest('[data-promotion-row]').remove();
+    }
+
+    const rows = list.querySelectorAll('[data-promotion-row]');
+    rows.forEach((row, index) => {
+      row.querySelectorAll('[data-row-field]').forEach(field => {
+        field.name = options.dataset.promotionRows + '[' + index + '].' + field.dataset.rowField;
+      });
+    });
+    options.querySelector('[data-empty-rows]').disabled = rows.length > 0;
+    if (button === addButton) {
+      rows[rows.length - 1].querySelector('[data-row-field]').focus();
+    } else {
+      addButton.focus();
+    }
+  });
+
   document.addEventListener('submit', event => {
     const form = event.target.closest('form');
     if (form && !event.defaultPrevented) {

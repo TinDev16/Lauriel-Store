@@ -118,11 +118,7 @@ public class OrderService {
                 ? null
                 : threshold.promotion().getPromotionName()
         );
-        order.setOrderPromotionPercent(
-            threshold.promotion() == null
-                ? null
-                : threshold.promotion().getDiscountPercent()
-        );
+        order.setOrderPromotionPercent(threshold.discountPercent());
         order.setOrderPromotionDiscount(threshold.discount());
         order.setTotalAmount(total);
         order.setDiscountAmount(applied.discount());

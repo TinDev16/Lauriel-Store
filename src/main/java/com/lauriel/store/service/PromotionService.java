@@ -7,6 +7,9 @@ import com.lauriel.store.entity.enums.ActiveStatus;
 import com.lauriel.store.exception.*;
 import com.lauriel.store.mapper.*;
 import com.lauriel.store.repository.*;
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +22,7 @@ public class PromotionService {
     private final ProductRepository products;
     private final ProductVariantRepository variants;
     private final PromotionVariantRepository variantAssociations;
+    private final CategoryRepository categories;
     private final PricingService pricing;
     private ProductSearchCache searchCache;
 
@@ -37,6 +41,7 @@ public class PromotionService {
         ProductRepository products,
         ProductVariantRepository variants,
         PromotionVariantRepository variantAssociations,
+        CategoryRepository categories,
         PricingService pricing
     ) {
         this.promotions = promotions;
@@ -44,6 +49,7 @@ public class PromotionService {
         this.products = products;
         this.variants = variants;
         this.variantAssociations = variantAssociations;
+        this.categories = categories;
         this.pricing = pricing;
     }
 
@@ -384,7 +390,8 @@ public class PromotionService {
         java.util.List<ProductVariantResponse> variants,
         java.util.List<SizeResponse> sizes,
         java.util.List<ColorResponse> colors,
-        java.util.Set<Long> selectedVariantIds
+        java.util.Set<Long> selectedVariantIds,
+        BigDecimal discountPercent
     ) {
         public boolean allVariants() {
             return selectedVariantIds.isEmpty();
@@ -457,7 +464,8 @@ public class PromotionService {
             scopeColors,
             new java.util.LinkedHashSet<>(
                 variantAssociations.findSelectedVariantIds(id, productId)
-            )
+            ),
+            association.getPromotion().discountPercentFor(association.getProduct().getCategory())
         );
     }
 
@@ -551,6 +559,19 @@ public class PromotionService {
     }
 
     private void apply(Promotion promotion, PromotionRequest request) {
+        var rates = request.categoryRates();
+        if (rates != null) {
+            var ids = new HashSet<Long>();
+            for (var rate : rates) {
+                if (!ids.add(rate.categoryId())) {
+                    throw new BadRequestException("Mỗi danh mục chỉ được đặt một mức giảm.");
+                }
+            }
+            if (!ids.isEmpty() && categories.findAllById(ids).size() != ids.size()) {
+                throw new BadRequestException("Có danh mục đã chọn không còn tồn tại.");
+            }
+            promotion.setCategoryRates(rates.isEmpty() ? null : List.copyOf(rates));
+        }
         promotion.setPromotionName(request.promotionName().strip());
         promotion.setDescription(request.description());
         promotion.setDiscountPercent(request.discountPercent());

@@ -5,7 +5,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
  <div><div class="text-muted small" th:text="${scope.promotion.promotionName}"></div>
  <h2 class="h5 mb-1" th:text="${scope.product.productName}"></h2>
- <p class="text-muted mb-0">Ch&#7885;n c&#225;c t&#7893; h&#7907;p k&#237;ch c&#7905; v&#224; m&#224;u &#273;&#432;&#7907;c gi&#7843;m <strong th:text="|${scope.promotion.discountPercent}%|"></strong>.</p></div>
+ <p class="text-muted mb-0">Ch&#7885;n c&#225;c t&#7893; h&#7907;p k&#237;ch c&#7905; v&#224; m&#224;u &#273;&#432;&#7907;c gi&#7843;m <strong th:text="|${scope.discountPercent}%|"></strong>.</p></div>
  <a class="btn btn-outline-secondary" th:href="@{/manage/promotions/{id}/products(id=${scope.promotion.promotionId})}">Quay l&#7841;i s&#7843;n ph&#7849;m</a>
 </div>
 <form class="card card-body" method="post" data-variant-scope

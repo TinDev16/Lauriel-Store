@@ -1,11 +1,14 @@
 package com.lauriel.store.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.lauriel.store.entity.OrderPromotionTier;
 import com.lauriel.store.entity.enums.ActiveStatus;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record OrderPromotionRequest(
     @NotBlank @Size(max = 200) String promotionName,
@@ -22,7 +25,8 @@ public record OrderPromotionRequest(
     @Positive @Digits(integer = 12, fraction = 2) BigDecimal maxDiscountAmount,
     @NotNull LocalDateTime startDate,
     @NotNull LocalDateTime endDate,
-    @NotNull ActiveStatus status
+    @NotNull ActiveStatus status,
+    List<@NotNull @Valid OrderPromotionTier> additionalTiers
 ) {
     @AssertTrue(message = "Thời gian bắt đầu phải trước thời gian kết thúc")
     @JsonIgnore

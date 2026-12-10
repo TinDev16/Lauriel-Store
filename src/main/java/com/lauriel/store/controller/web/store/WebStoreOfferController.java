@@ -56,6 +56,7 @@ public class WebStoreOfferController {
             offer.startDate(),
             offer.endDate()
         );
+        model.addAttribute("hasCategoryRates", !offer.categoryRates().isEmpty());
         model.addAttribute(
             "products",
             promotions.products(id, 0, 24, null, ActiveStatus.ACTIVE).content()
@@ -82,6 +83,7 @@ public class WebStoreOfferController {
             offer.startDate(),
             offer.endDate()
         );
+        model.addAttribute("additionalTiers", offer.additionalTiers());
         return "store/offer-detail";
     }
 

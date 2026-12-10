@@ -307,9 +307,7 @@ public class VoucherService {
             threshold.promotion() == null
                 ? null
                 : threshold.promotion().getPromotionName(),
-            threshold.promotion() == null
-                ? null
-                : threshold.promotion().getDiscountPercent(),
+            threshold.discountPercent(),
             threshold.discount(),
             discount,
             shipping,

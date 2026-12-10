@@ -12,6 +12,7 @@ public interface PromotionProductRepository
 {
     @Query(
         "select pp from PromotionProduct pp join fetch pp.promotion p " +
+            "join fetch pp.product product left join fetch product.category " +
             "where pp.id.productId in :productIds and p.status = :status " +
             "and p.startDate <= :now and p.endDate >= :now order by p.promotionId"
     )

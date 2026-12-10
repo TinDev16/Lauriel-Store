@@ -65,6 +65,12 @@ thành phần cuối địa chỉ khớp danh mục. Khi đặt trạng thái **
 xác nhận sau khi đã nhận lại hàng có thể nhập kho. Đơn có lịch sử xuất kho
 thiếu cần đối soát trước khi có thể hoàn tồn.
 
+## Mức giảm theo danh mục và bậc đơn hàng
+
+Với database đã có dữ liệu, chạy `SOURCE database/migrations/V14__add_promotion_rates_and_tiers.sql;`
+trong MySQL client sau khi chọn đúng schema. Database tạo mới từ `database/lauriel.sql`
+đã có hai cột này.
+
 ## Migration Product Category
 
 Giữ nguyên dump lịch sử `database/lauriel.sql`. Với database `lauriel` đã có dữ liệu, hãy sao lưu rồi chạy một lần file:

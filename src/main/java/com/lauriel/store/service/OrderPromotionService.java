@@ -3,8 +3,11 @@ package com.lauriel.store.service;
 import com.lauriel.store.dto.request.OrderPromotionRequest;
 import com.lauriel.store.dto.response.*;
 import com.lauriel.store.entity.OrderPromotion;
+import com.lauriel.store.entity.OrderPromotionTier;
 import com.lauriel.store.entity.enums.ActiveStatus;
+import com.lauriel.store.exception.BadRequestException;
 import com.lauriel.store.exception.ResourceNotFoundException;
+import com.lauriel.store.mapper.MarketingMapper;
 import com.lauriel.store.repository.OrderPromotionRepository;
 import java.time.Clock;
 import java.util.*;
@@ -114,13 +117,13 @@ public class OrderPromotionService {
                     )
                 )
             ),
-            this::response
+            MarketingMapper::orderPromotion
         );
     }
 
     @Transactional(readOnly = true)
     public OrderPromotionResponse detail(Long id) {
-        return response(find(id));
+        return MarketingMapper.orderPromotion(find(id));
     }
 
     @Transactional(readOnly = true)
@@ -138,7 +141,7 @@ public class OrderPromotionService {
                     )
                 )
             ),
-            this::response
+            MarketingMapper::orderPromotion
         );
     }
 
@@ -146,7 +149,7 @@ public class OrderPromotionService {
     public OrderPromotionResponse create(OrderPromotionRequest request) {
         var p = new OrderPromotion();
         apply(p, request);
-        return response(repository.saveAndFlush(p));
+        return MarketingMapper.orderPromotion(repository.saveAndFlush(p));
     }
 
     @Transactional
@@ -156,14 +159,14 @@ public class OrderPromotionService {
     ) {
         var p = repository.findByIdForUpdate(id).orElseThrow(() -> missing());
         apply(p, request);
-        return response(repository.saveAndFlush(p));
+        return MarketingMapper.orderPromotion(repository.saveAndFlush(p));
     }
 
     @Transactional
     public OrderPromotionResponse updateStatus(Long id, ActiveStatus status) {
         var p = repository.findByIdForUpdate(id).orElseThrow(() -> missing());
         p.setStatus(status);
-        return response(repository.saveAndFlush(p));
+        return MarketingMapper.orderPromotion(repository.saveAndFlush(p));
     }
 
     private OrderPromotion find(Long id) {
@@ -177,6 +180,21 @@ public class OrderPromotionService {
     }
 
     private void apply(OrderPromotion p, OrderPromotionRequest r) {
+        var tiers = r.additionalTiers() == null
+            ? p.getAdditionalTiers()
+            : r.additionalTiers().stream()
+                .sorted(Comparator.comparing(OrderPromotionTier::minOrderAmount))
+                .toList();
+        var previousAmount = r.minOrderAmount();
+        for (var tier : tiers) {
+            if (tier.minOrderAmount().compareTo(previousAmount) <= 0) {
+                throw new BadRequestException(
+                    "Mỗi bậc phải có giá trị đơn tối thiểu khác nhau và lớn hơn mức đầu tiên."
+                );
+            }
+            previousAmount = tier.minOrderAmount();
+        }
+        p.setAdditionalTiers(tiers.isEmpty() ? null : tiers);
         p.setPromotionName(r.promotionName().strip());
         p.setDescription(
             r.description() == null ? null : r.description().strip()
@@ -187,19 +205,5 @@ public class OrderPromotionService {
         p.setStartDate(r.startDate());
         p.setEndDate(r.endDate());
         p.setStatus(r.status());
-    }
-
-    private OrderPromotionResponse response(OrderPromotion p) {
-        return new OrderPromotionResponse(
-            p.getOrderPromotionId(),
-            p.getPromotionName(),
-            p.getDescription(),
-            p.getMinOrderAmount(),
-            p.getDiscountPercent(),
-            p.getMaxDiscountAmount(),
-            p.getStartDate(),
-            p.getEndDate(),
-            p.getStatus()
-        );
     }
 }

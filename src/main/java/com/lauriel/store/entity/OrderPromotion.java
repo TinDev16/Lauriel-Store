@@ -4,8 +4,11 @@ import com.lauriel.store.entity.enums.ActiveStatus;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "order_promotions")
@@ -43,6 +46,10 @@ public class OrderPromotion {
     @Column(name = "max_discount_amount", precision = 14, scale = 2)
     private BigDecimal maxDiscountAmount;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "additional_tiers")
+    private List<OrderPromotionTier> additionalTiers;
+
     @Column(
         name = "start_date",
         columnDefinition = "datetime",
@@ -60,4 +67,20 @@ public class OrderPromotion {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "campaign_id")
     private PromotionCampaign campaign;
+
+    public List<OrderPromotionTier> getAdditionalTiers() {
+        return additionalTiers == null ? List.of() : additionalTiers;
+    }
+
+    public OrderPromotionTier baseTier() {
+        return new OrderPromotionTier(minOrderAmount, discountPercent, maxDiscountAmount);
+    }
+
+    public OrderPromotionTier nextTier(BigDecimal subtotal) {
+        if (minOrderAmount.compareTo(subtotal) > 0) return baseTier();
+        for (var tier : getAdditionalTiers()) {
+            if (tier.minOrderAmount().compareTo(subtotal) > 0) return tier;
+        }
+        return null;
+    }
 }

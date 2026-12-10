@@ -21,7 +21,7 @@ SET @@SESSION.SQL_LOG_BIN= 0;
 -- GTID state at the beginning of the backup 
 --
 
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '3b6d01a6-4b56-11f1-bebb-d03957e471cc:1-4413';
+-- SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '3b6d01a6-4b56-11f1-bebb-d03957e471cc:1-4413';
 
 --
 -- Table structure for table `categories`
@@ -281,6 +281,7 @@ CREATE TABLE `order_promotions` (
   `end_date` datetime NOT NULL,
   `status` enum('ACTIVE','INACTIVE') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVE',
   `campaign_id` bigint DEFAULT NULL,
+  `additional_tiers` json DEFAULT NULL,
   PRIMARY KEY (`order_promotion_id`),
   KEY `idx_order_promotions_eligibility` (`status`,`start_date`,`end_date`,`min_order_amount`),
   KEY `fk_order_promotions_campaign` (`campaign_id`),
@@ -298,7 +299,7 @@ CREATE TABLE `order_promotions` (
 
 LOCK TABLES `order_promotions` WRITE;
 /*!40000 ALTER TABLE `order_promotions` DISABLE KEYS */;
-INSERT INTO `order_promotions` VALUES (1,'Voucher 10% cho đơn từ 1tr đồng','Giảm giá 10% cho đơn hàng từ 1.000.000đ tối đa 50k',1000000.00,10.00,50000.00,'2026-10-03 11:43:00','2027-11-11 11:44:00','INACTIVE',NULL),(2,'Premium','',1000000.00,10.00,50000.00,'2026-11-28 17:43:00','2027-11-25 17:43:00','ACTIVE',NULL),(3,'MUA NHIỀU GIẢM SÂU','',1000000.00,20.00,NULL,'2026-12-01 17:32:00','2027-01-31 17:32:00','ACTIVE',3);
+INSERT INTO `order_promotions` (`order_promotion_id`,`promotion_name`,`description`,`min_order_amount`,`discount_percent`,`max_discount_amount`,`start_date`,`end_date`,`status`,`campaign_id`) VALUES (1,'Voucher 10% cho đơn từ 1tr đồng','Giảm giá 10% cho đơn hàng từ 1.000.000đ tối đa 50k',1000000.00,10.00,50000.00,'2026-10-03 11:43:00','2027-11-11 11:44:00','INACTIVE',NULL),(2,'Premium','',1000000.00,10.00,50000.00,'2026-11-28 17:43:00','2027-11-25 17:43:00','ACTIVE',NULL),(3,'MUA NHIỀU GIẢM SÂU','',1000000.00,20.00,NULL,'2026-12-01 17:32:00','2027-01-31 17:32:00','ACTIVE',3);
 /*!40000 ALTER TABLE `order_promotions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -597,6 +598,7 @@ CREATE TABLE `promotions` (
   `end_date` datetime NOT NULL,
   `status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   `campaign_id` bigint DEFAULT NULL,
+  `category_rates` json DEFAULT NULL,
   PRIMARY KEY (`promotion_id`),
   KEY `fk_promotions_campaign` (`campaign_id`),
   CONSTRAINT `fk_promotions_campaign` FOREIGN KEY (`campaign_id`) REFERENCES `promotion_campaigns` (`campaign_id`) ON DELETE SET NULL,
@@ -611,7 +613,7 @@ CREATE TABLE `promotions` (
 
 LOCK TABLES `promotions` WRITE;
 /*!40000 ALTER TABLE `promotions` DISABLE KEYS */;
-INSERT INTO `promotions` VALUES (1,'Black Fridays','',10.00,'2026-09-24 11:40:00','2026-12-01 23:59:59','INACTIVE',NULL),(2,'Black Fridays','',10.00,'2026-11-28 17:37:00','2026-12-31 17:37:00','ACTIVE',NULL),(3,'Black Fridays','',10.00,'2026-11-28 17:44:00','2026-11-29 17:44:00','ACTIVE',NULL),(4,'SALE GIÀY','',10.00,'2026-12-03 22:33:00','2026-12-31 22:33:00','INACTIVE',NULL),(5,'Black Friday','',10.00,'2026-12-01 17:33:00','2026-12-31 17:33:00','ACTIVE',3);
+INSERT INTO `promotions` (`promotion_id`,`promotion_name`,`description`,`discount_percent`,`start_date`,`end_date`,`status`,`campaign_id`) VALUES (1,'Black Fridays','',10.00,'2026-09-24 11:40:00','2026-12-01 23:59:59','INACTIVE',NULL),(2,'Black Fridays','',10.00,'2026-11-28 17:37:00','2026-12-31 17:37:00','ACTIVE',NULL),(3,'Black Fridays','',10.00,'2026-11-28 17:44:00','2026-11-29 17:44:00','ACTIVE',NULL),(4,'SALE GIÀY','',10.00,'2026-12-03 22:33:00','2026-12-31 22:33:00','INACTIVE',NULL),(5,'Black Friday','',10.00,'2026-12-01 17:33:00','2026-12-31 17:33:00','ACTIVE',3);
 /*!40000 ALTER TABLE `promotions` ENABLE KEYS */;
 UNLOCK TABLES;
 

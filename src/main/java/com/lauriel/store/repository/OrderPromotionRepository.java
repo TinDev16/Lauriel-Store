@@ -25,7 +25,8 @@ public interface OrderPromotionRepository
     );
 
     @Query(
-        "select p from OrderPromotion p where p.status=:status and p.startDate<=:now and p.endDate>=:now and p.minOrderAmount>:amount order by p.minOrderAmount asc, p.discountPercent desc, p.orderPromotionId asc"
+        "select p from OrderPromotion p where p.status=:status and p.startDate<=:now and p.endDate>=:now " +
+            "and (p.minOrderAmount>:amount or p.additionalTiers is not null)"
     )
     List<OrderPromotion> findNextTiers(
         ActiveStatus status,

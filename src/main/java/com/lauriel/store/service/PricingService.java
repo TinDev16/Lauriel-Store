@@ -20,6 +20,10 @@ public class PricingService {
     private static final BigDecimal MAX_AMOUNT = new BigDecimal(
         "999999999999.99"
     );
+    private static final Comparator<OrderPromotionSuggestion> NEXT_ORDER_TIER =
+        Comparator.comparing(OrderPromotionSuggestion::minOrderAmount)
+            .thenComparing(OrderPromotionSuggestion::discountPercent, Comparator.reverseOrder())
+            .thenComparing(OrderPromotionSuggestion::orderPromotionId);
     private final PromotionProductRepository associations;
     private final PromotionVariantRepository variantAssociations;
     private final ProductVariantRepository variants;
@@ -42,7 +46,8 @@ public class PricingService {
 
     public record OrderPromotionCalculation(
         OrderPromotion promotion,
-        BigDecimal discount
+        BigDecimal discount,
+        BigDecimal discountPercent
     ) {
         public BigDecimal amountAfter(BigDecimal subtotal) {
             return subtotal.subtract(discount);
@@ -55,6 +60,7 @@ public class PricingService {
         LocalDateTime now
     ) {
         OrderPromotion best = null;
+        OrderPromotionTier bestTier = null;
         BigDecimal bestDiscount = BigDecimal.ZERO.setScale(2);
         for (var promotion : orderPromotions.findEligible(
             ActiveStatus.ACTIVE,
@@ -70,34 +76,33 @@ public class PricingService {
                 ) ||
                 promotion.getMinOrderAmount().compareTo(subtotal) > 0
             ) continue;
-            BigDecimal discount = percent(
-                subtotal,
-                promotion.getDiscountPercent()
-            ).min(subtotal);
-            if (promotion.getMaxDiscountAmount() != null) discount =
-                discount.min(promotion.getMaxDiscountAmount());
+            var tier = promotion.baseTier();
+            for (var additional : promotion.getAdditionalTiers()) {
+                if (additional.minOrderAmount().compareTo(subtotal) > 0) break;
+                tier = additional;
+            }
+            BigDecimal discount = percent(subtotal, tier.discountPercent()).min(subtotal);
+            if (tier.maxDiscountAmount() != null) discount =
+                discount.min(tier.maxDiscountAmount());
             discount = discount
                 .max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
             int byDiscount = discount.compareTo(bestDiscount);
-            boolean betterTie =
-                byDiscount == 0 &&
-                discount.signum() > 0 &&
-                (best == null ||
-                    promotion
-                        .getMinOrderAmount()
-                        .compareTo(best.getMinOrderAmount()) > 0 ||
-                    (promotion
-                        .getMinOrderAmount()
-                        .compareTo(best.getMinOrderAmount()) == 0 &&
-                        promotion.getOrderPromotionId() <
-                            best.getOrderPromotionId()));
+            int byThreshold = bestTier == null
+                ? 0
+                : tier.minOrderAmount().compareTo(bestTier.minOrderAmount());
+            boolean betterTie = byDiscount == 0 && best != null &&
+                (byThreshold > 0 || (byThreshold == 0 &&
+                    promotion.getOrderPromotionId() < best.getOrderPromotionId()));
             if (byDiscount > 0 || betterTie) {
                 best = promotion;
+                bestTier = tier;
                 bestDiscount = discount;
             }
         }
-        return new OrderPromotionCalculation(best, bestDiscount);
+        return new OrderPromotionCalculation(
+            best, bestDiscount, bestTier == null ? null : bestTier.discountPercent()
+        );
     }
 
     @Transactional(readOnly = true)
@@ -108,42 +113,39 @@ public class PricingService {
         if (subtotal == null || subtotal.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
         }
-        var nextTiers = orderPromotions.findNextTiers(
+        var candidates = orderPromotions.findNextTiers(
             ActiveStatus.ACTIVE,
             now,
             subtotal
         );
-        for (var promo : nextTiers) {
-            if (
-                !active(
-                    promo.getStatus(),
-                    promo.getStartDate(),
-                    promo.getEndDate(),
-                    now
-                ) ||
-                promo.getMinOrderAmount().compareTo(subtotal) <= 0
-            ) {
-                continue;
-            }
-            BigDecimal remaining = promo.getMinOrderAmount().subtract(subtotal);
+        OrderPromotionSuggestion next = null;
+        for (var promo : candidates) {
+            if (!active(promo.getStatus(), promo.getStartDate(), promo.getEndDate(), now)) continue;
+
+            var tier = promo.nextTier(subtotal);
+            if (tier == null) continue;
+            BigDecimal remaining = tier.minOrderAmount().subtract(subtotal);
             int progress = subtotal
                 .multiply(HUNDRED)
-                .divide(promo.getMinOrderAmount(), 0, RoundingMode.DOWN)
+                .divide(tier.minOrderAmount(), 0, RoundingMode.DOWN)
                 .intValue();
             progress = Math.max(0, Math.min(99, progress));
-            return new OrderPromotionSuggestion(
+            var suggestion = new OrderPromotionSuggestion(
                 promo.getOrderPromotionId(),
                 promo.getPromotionName(),
                 promo.getDescription(),
-                promo.getMinOrderAmount(),
-                promo.getDiscountPercent(),
-                promo.getMaxDiscountAmount(),
+                tier.minOrderAmount(),
+                tier.discountPercent(),
+                tier.maxDiscountAmount(),
                 subtotal,
                 remaining,
                 progress
             );
+            if (next == null || NEXT_ORDER_TIER.compare(suggestion, next) < 0) {
+                next = suggestion;
+            }
         }
-        return null;
+        return next;
     }
 
     public OrderPromotionSuggestion nextOrderPromotionSuggestion(BigDecimal subtotal) {
@@ -222,7 +224,7 @@ public class PricingService {
             );
             prices.put(
                 variant.getVariantId(),
-                bestPrice(variant.getPrice(), candidates, now)
+                bestPrice(variant.getPrice(), candidates, now, variant.getProduct().getCategory())
             );
         }
         return prices;
@@ -234,15 +236,18 @@ public class PricingService {
         LocalDateTime now
     ) {
         Map<Long, List<Promotion>> byProduct = new HashMap<>();
+        Map<Long, Category> categories = new HashMap<>();
         if (!basePrices.isEmpty()) {
             for (var association : associations.findActiveCandidates(
                 basePrices.keySet(),
                 ActiveStatus.ACTIVE,
                 now
             )) {
+                Long productId = association.getId().getProductId();
+                categories.put(productId, association.getProduct().getCategory());
                 byProduct
                     .computeIfAbsent(
-                        association.getId().getProductId(),
+                        productId,
                         ignored -> new ArrayList<>()
                     )
                     .add(association.getPromotion());
@@ -255,7 +260,8 @@ public class PricingService {
                 bestPrice(
                     basePrice,
                     byProduct.getOrDefault(productId, List.of()),
-                    now
+                    now,
+                    categories.get(productId)
                 )
             )
         );
@@ -302,7 +308,8 @@ public class PricingService {
                             variant.getVariantId(),
                             List.of()
                         ),
-                        now
+                        now,
+                        variant.getProduct().getCategory()
                     )
                 )
             )
@@ -322,9 +329,20 @@ public class PricingService {
         Collection<Promotion> promotions,
         LocalDateTime now
     ) {
+        return bestPrice(base, promotions, now, null);
+    }
+
+    private PriceCalculation bestPrice(
+        BigDecimal base,
+        Collection<Promotion> promotions,
+        LocalDateTime now,
+        Category category
+    ) {
         BigDecimal bestDiscount = BigDecimal.ZERO.setScale(2);
+        BigDecimal bestPercent = null;
         Promotion best = null;
         for (var promotion : promotions) {
+            BigDecimal discountPercent = promotion.discountPercentFor(category);
             if (
                 !active(
                     promotion.getStatus(),
@@ -332,12 +350,12 @@ public class PricingService {
                     promotion.getEndDate(),
                     now
                 ) ||
-                promotion.getDiscountPercent().signum() <= 0 ||
-                promotion.getDiscountPercent().compareTo(HUNDRED) > 0
+                discountPercent.signum() <= 0 ||
+                discountPercent.compareTo(HUNDRED) > 0
             ) continue;
             BigDecimal discount = percent(
                 base,
-                promotion.getDiscountPercent()
+                discountPercent
             ).min(base);
             int comparison = discount.compareTo(bestDiscount);
             if (
@@ -349,6 +367,7 @@ public class PricingService {
                                 best.getPromotionId())))
             ) {
                 bestDiscount = discount;
+                bestPercent = discountPercent;
                 best = promotion;
             }
         }
@@ -356,7 +375,7 @@ public class PricingService {
             base,
             base.subtract(bestDiscount),
             bestDiscount,
-            best == null ? null : MarketingMapper.info(best)
+            best == null ? null : MarketingMapper.info(best, bestPercent)
         );
     }
 

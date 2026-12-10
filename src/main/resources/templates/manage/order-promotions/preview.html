@@ -53,7 +53,7 @@
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-secondary mb-1">Mức giảm (%) <span class="text-danger">*</span></label>
                         <div class="input-group input-group-sm">
-                            <input type="number" step="0.1" min="0.1" max="100" name="discountPercent"
+                            <input type="number" step="0.01" min="0.01" max="100" name="discountPercent"
                                    class="form-control form-control-sm text-end fw-bold text-danger"
                                    th:value="${@view.plainNumber(orderPromotion.discountPercent)}" required>
                             <span class="input-group-text bg-light text-muted">%</span>
@@ -72,7 +72,7 @@
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-secondary mb-1">Đơn tối thiểu <span class="text-danger">*</span></label>
                         <div class="input-group input-group-sm">
-                            <input type="text" inputmode="decimal" data-number-scale="0" name="minOrderAmount"
+                            <input type="text" inputmode="decimal" data-number-scale="2" name="minOrderAmount"
                                    class="form-control form-control-sm text-end number-input"
                                    th:value="${@view.formatNumberInput(orderPromotion.minOrderAmount)}" required>
                             <span class="input-group-text bg-light text-muted">₫</span>
@@ -81,7 +81,7 @@
                     <div class="col-6">
                         <label class="form-label small fw-semibold text-secondary mb-1">Giảm tối đa</label>
                         <div class="input-group input-group-sm">
-                            <input type="text" inputmode="decimal" data-number-scale="0" name="maxDiscountAmount"
+                            <input type="text" inputmode="decimal" data-number-scale="2" name="maxDiscountAmount"
                                    class="form-control form-control-sm text-end number-input"
                                    th:value="${@view.formatNumberInput(orderPromotion.maxDiscountAmount)}" placeholder="Không giới hạn">
                             <span class="input-group-text bg-light text-muted">₫</span>
@@ -90,6 +90,8 @@
                 </div>
             </div>
         </div>
+
+        <div th:replace="~{manage/promotions/discount-options :: orderTiers(${orderPromotion.additionalTiers})}"></div>
 
         <!-- Nhóm 3: Thời gian áp dụng -->
         <div class="card mb-3 border shadow-sm">
@@ -114,6 +116,7 @@
             </div>
         </div>
 
+        <input type="hidden" name="campaignId" th:value="${selectedCampaignId}">
         <!-- Action buttons -->
         <div class="d-flex flex-column gap-2 mb-2 promotion-preview-actions">
             <button type="submit" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 shadow-sm">

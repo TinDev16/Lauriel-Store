@@ -85,6 +85,10 @@ public final class TestSchema {
             definitions.put("customer_addresses", addresses);
         }
 
+        definitions.computeIfPresent("vouchers", (name, definition) ->
+            definition.replace("`new_customer_only` tinyint(1)", "`new_customer_only` boolean")
+        );
+
         definitions.put(
             "product_images",
             """

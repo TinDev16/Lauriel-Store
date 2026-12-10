@@ -446,6 +446,60 @@ class MarketingApiTest {
     }
 
     @Test
+    void categoryRateIsUsedInCatalogAndCheckout() throws Exception {
+        var campaign = promotion("Category prices", "20", true);
+        campaign.setCategoryRates(List.of(
+            new CategoryPromotionRate(product.getCategory().getCategoryId(), new BigDecimal("5"))
+        ));
+        promotions.saveAndFlush(campaign);
+
+        mvc.perform(get("/api/products/" + product.getProductId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.variants[0].promotion.discountPercent").value(5))
+            .andExpect(jsonPath("$.variants[0].effectivePrice").value(285));
+        checkout(checkoutRequest(null, first, 1))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.items[0].unitPrice").value(285));
+    }
+
+    @Test
+    void orderPromotionUsesAndSnapshotsTierReachedAtItsThreshold() throws Exception {
+        var promotion = new OrderPromotion();
+        promotion.setPromotionName("Tiered offer");
+        promotion.setMinOrderAmount(new BigDecimal("300"));
+        promotion.setDiscountPercent(new BigDecimal("5"));
+        promotion.setAdditionalTiers(List.of(
+            new OrderPromotionTier(new BigDecimal("600"), new BigDecimal("10"), new BigDecimal("45"))
+        ));
+        promotion.setStartDate(NOW.minusDays(1));
+        promotion.setEndDate(NOW.plusDays(1));
+        orderPromotions.saveAndFlush(promotion);
+
+        mvc.perform(get("/api/order-promotions/suggestion").param("amount", "599"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.minOrderAmount").value(600))
+            .andExpect(jsonPath("$.discountPercent").value(10));
+
+        mvc.perform(
+            post("/api/orders/preview")
+                .header("Authorization", token("A"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(new OrderPreviewRequest(
+                    List.of(new CheckoutItemRequest(first.getVariantId(), 1)), null
+                )))
+        )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orderPromotionPercent").value(5))
+            .andExpect(jsonPath("$.orderPromotionDiscount").value(15));
+
+        checkout(checkoutRequest(null, first, 2))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.orderPromotionId").value(promotion.getOrderPromotionId()))
+            .andExpect(jsonPath("$.orderPromotionPercent").value(10))
+            .andExpect(jsonPath("$.orderPromotionDiscount").value(45));
+    }
+
+    @Test
     void publicOrderPromotionEndpointReturnsOnlyCurrentlyActiveCampaigns()
         throws Exception {
         tx.executeWithoutResult(status -> {

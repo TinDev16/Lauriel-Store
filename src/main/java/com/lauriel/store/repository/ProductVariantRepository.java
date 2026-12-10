@@ -94,7 +94,8 @@ public interface ProductVariantRepository
 
     @Query(
         "select v as variant, productPromotion as productPromotion, variantPromotion as variantPromotion " +
-            "from ProductVariant v join fetch v.product join fetch v.size join fetch v.color " +
+            "from ProductVariant v join fetch v.product product left join fetch product.category " +
+            "join fetch v.size join fetch v.color " +
             "left join PromotionProduct pp on pp.product = v.product " +
             "left join pp.promotion productPromotion on productPromotion.status=:status " +
             "and productPromotion.startDate<=:now and productPromotion.endDate>=:now " +

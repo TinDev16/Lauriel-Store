@@ -32,9 +32,12 @@
 
     <div class="store-offer-detail-value">
       <small>MỨC ƯU ĐÃI</small>
-      <strong th:if="${discountPercent != null}" th:text="|${@view.number(discountPercent)}%|"></strong>
+      <strong th:if="${hasCategoryRates == true}">Theo danh mục</strong>
+      <strong th:if="${discountPercent != null and hasCategoryRates != true and #lists.isEmpty(additionalTiers)}"
+              th:text="|${@view.number(discountPercent)}%|"></strong>
+      <strong th:unless="${#lists.isEmpty(additionalTiers)}">Theo giá trị đơn</strong>
       <strong th:if="${discountValue != null}" th:text="${@view.money(discountValue)}"></strong>
-      <span th:if="${maxDiscountAmount != null}" th:text="|Tối đa ${@view.money(maxDiscountAmount)}|"></span>
+      <span th:if="${maxDiscountAmount != null and #lists.isEmpty(additionalTiers)}" th:text="|Tối đa ${@view.money(maxDiscountAmount)}|"></span>
     </div>
   </section>
 
@@ -67,6 +70,28 @@
         <strong th:text="|${remainingQuantity} lượt|"></strong>
       </div>
     </article>
+  </section>
+
+  <section class="store-section" th:unless="${#lists.isEmpty(additionalTiers)}">
+    <div class="store-section-heading"><h2>Các bậc giảm giá</h2></div>
+    <div class="store-offer-conditions">
+      <article>
+        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <div>
+          <span th:text="|Đơn từ ${@view.money(minOrderAmount)}|"></span>
+          <strong th:text="|Giảm ${@view.number(discountPercent)}%|"></strong>
+          <span th:if="${maxDiscountAmount != null}" th:text="|Tối đa ${@view.money(maxDiscountAmount)}|"></span>
+        </div>
+      </article>
+      <article th:each="tier : ${additionalTiers}">
+        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <div>
+          <span th:text="|Đơn từ ${@view.money(tier.minOrderAmount)}|"></span>
+          <strong th:text="|Giảm ${@view.number(tier.discountPercent)}%|"></strong>
+          <span th:if="${tier.maxDiscountAmount != null}" th:text="|Tối đa ${@view.money(tier.maxDiscountAmount)}|"></span>
+        </div>
+      </article>
+    </div>
   </section>
 
   <section class="store-section store-offer-products" th:if="${offerType == 'PRODUCT'}">

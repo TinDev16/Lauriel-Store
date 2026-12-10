@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "promotions")
@@ -34,6 +36,10 @@ public class Promotion {
     )
     private BigDecimal discountPercent;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "category_rates")
+    private List<CategoryPromotionRate> categoryRates;
+
     @Column(
         name = "start_date",
         columnDefinition = "datetime",
@@ -54,4 +60,18 @@ public class Promotion {
 
     @OneToMany(mappedBy = "promotion", fetch = FetchType.LAZY)
     private List<PromotionProduct> promotionProducts = new ArrayList<>();
+
+    public List<CategoryPromotionRate> getCategoryRates() {
+        return categoryRates == null ? List.of() : categoryRates;
+    }
+
+    public BigDecimal discountPercentFor(Category category) {
+        if (category != null && categoryRates != null) {
+            Long categoryId = category.getCategoryId();
+            for (var rate : categoryRates) {
+                if (rate.categoryId().equals(categoryId)) return rate.discountPercent();
+            }
+        }
+        return discountPercent;
+    }
 }

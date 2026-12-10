@@ -93,6 +93,9 @@ class WebAdminTest {
     PromotionRepository promotions;
 
     @Autowired
+    OrderPromotionRepository orderPromotions;
+
+    @Autowired
     PromotionProductRepository associations;
 
     @Autowired
@@ -157,6 +160,7 @@ class WebAdminTest {
             variantPromotions.deleteAllInBatch();
             associations.deleteAllInBatch();
             promotions.deleteAllInBatch();
+            orderPromotions.deleteAllInBatch();
             vouchers.deleteAllInBatch();
             variants.deleteAllInBatch();
             products.deleteAllInBatch();
@@ -1377,6 +1381,77 @@ class WebAdminTest {
         )
             .andExpect(status().isOk())
             .andExpect(model().attributeHasErrors("form"));
+    }
+
+    @Test
+    void promotionFormSavesAndClearsCategoryRates() throws Exception {
+        String path = promotionPath();
+        var shoes = new Category();
+        shoes.setCategoryName("Giày");
+        shoes = categories.saveAndFlush(shoes);
+        mvc.perform(admin(get(path + "/edit")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-promotion-rows=\"categoryRates\"")));
+
+        mvc.perform(
+            promotionForm(path, "Category discount")
+                .param("categoryRates[0].categoryId", category.getCategoryId().toString())
+                .param("categoryRates[0].discountPercent", "5.50")
+                .param("categoryRates[1].categoryId", shoes.getCategoryId().toString())
+                .param("categoryRates[1].discountPercent", "10")
+        ).andExpect(redirectedUrl("/manage/promotions/overview?tab=promotions"));
+
+        assertThat(promotions.findById(promotion.getPromotionId()).orElseThrow().getCategoryRates())
+            .containsExactly(
+                new CategoryPromotionRate(category.getCategoryId(), new BigDecimal("5.50")),
+                new CategoryPromotionRate(shoes.getCategoryId(), BigDecimal.TEN)
+            );
+        mvc.perform(admin(get(path + "/edit")))
+            .andExpect(content().string(containsString("name=\"categoryRates[1].discountPercent\"")));
+
+        mvc.perform(
+            promotionForm(path, "Category discount")
+                .param("_categoryRates", "on")
+        ).andExpect(redirectedUrl("/manage/promotions/overview?tab=promotions"));
+        assertThat(promotions.findById(promotion.getPromotionId()).orElseThrow().getCategoryRates())
+            .isEmpty();
+    }
+
+    @Test
+    void orderPromotionFormSavesTiersInThresholdOrderAndRejectsDuplicates() throws Exception {
+        String path = "/manage/order-promotions";
+        mvc.perform(admin(get(path + "/new")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-promotion-rows=\"additionalTiers\"")));
+
+        mvc.perform(
+            promotionForm(path, "Tiered discount")
+                .param("minOrderAmount", "2000000")
+                .param("additionalTiers[0].minOrderAmount", "10000000")
+                .param("additionalTiers[0].discountPercent", "35")
+                .param("additionalTiers[1].minOrderAmount", "5000000")
+                .param("additionalTiers[1].discountPercent", "30")
+        ).andExpect(redirectedUrl("/manage/promotions/overview?tab=order-promotions"));
+
+        var saved = orderPromotions.findAll().getFirst();
+        assertThat(saved.getAdditionalTiers()).extracting(OrderPromotionTier::minOrderAmount)
+            .containsExactly(new BigDecimal("5000000"), new BigDecimal("10000000"));
+        mvc.perform(admin(get(path + "/" + saved.getOrderPromotionId() + "/preview")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("name=\"additionalTiers[1].minOrderAmount\"")));
+
+        mvc.perform(
+            promotionForm(path + "/" + saved.getOrderPromotionId(), "Tiered discount")
+                .param("minOrderAmount", "2000000")
+                .param("additionalTiers[0].minOrderAmount", "5000000")
+                .param("additionalTiers[0].discountPercent", "30")
+                .param("additionalTiers[1].minOrderAmount", "5000000.00")
+                .param("additionalTiers[1].discountPercent", "35")
+        )
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Mỗi bậc phải có giá trị đơn tối thiểu khác nhau")));
+        assertThat(orderPromotions.findById(saved.getOrderPromotionId()).orElseThrow().getAdditionalTiers())
+            .hasSize(2);
     }
 
     @Test

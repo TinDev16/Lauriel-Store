@@ -53,7 +53,8 @@ public class WebOrderPromotionController {
                 null,
                 campaign != null ? campaign.getCreatedDate() : null,
                 campaign != null ? campaign.getEndDate() : null,
-                ActiveStatus.ACTIVE
+                ActiveStatus.ACTIVE,
+                java.util.List.of()
             )
         );
         m.addAttribute("selectedCampaignId", campaignId);
@@ -73,7 +74,8 @@ public class WebOrderPromotionController {
                 v.maxDiscountAmount(),
                 v.startDate(),
                 v.endDate(),
-                v.status()
+                v.status(),
+                v.additionalTiers()
             )
         );
         m.addAttribute("selectedCampaignId", campaignService.getOrderPromotionCampaignId(id));
@@ -135,6 +137,7 @@ public class WebOrderPromotionController {
     public String preview(@PathVariable Long id, Model m) {
         var orderPromotion = service.detail(id);
         m.addAttribute("orderPromotion", orderPromotion);
+        m.addAttribute("selectedCampaignId", campaignService.getOrderPromotionCampaignId(id));
         m.addAttribute("statuses", ActiveStatus.values());
         return "manage/order-promotions/preview";
     }

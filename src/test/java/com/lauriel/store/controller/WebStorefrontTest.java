@@ -444,7 +444,8 @@ class WebStorefrontTest {
             .andExpect(content().string(containsString("Giảm theo bậc giá trị đơn")));
         mvc.perform(get("/shop/offers/products/301"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Theo danh mục")));
+            .andExpect(content().string(containsString("Theo danh mục")))
+            .andExpect(content().string(containsString("Áo Lauriel")));
         mvc.perform(get("/shop/offers/orders/401"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Các bậc giảm giá")))

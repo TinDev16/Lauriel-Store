@@ -2,7 +2,7 @@
   <details th:fragment="categoryRates(rates)" class="border rounded p-3 mb-3"
            data-promotion-rows="categoryRates" th:open="${!#lists.isEmpty(rates)}">
     <summary class="fw-semibold">Giảm theo danh mục (tuỳ chọn)</summary>
-    <p class="small text-muted mt-2 mb-3">Áp dụng cho sản phẩm đã thêm vào khuyến mãi. Danh mục chưa đặt mức riêng dùng phần trăm giảm ở trên.</p>
+    <p class="small text-muted mt-2 mb-3">Tự áp dụng cho sản phẩm thuộc danh mục đã chọn. Có thể để trống phần trăm giảm chung. Nếu nhập mức chung, mức đó áp dụng cho sản phẩm được thêm thủ công ngoài các danh mục đã chọn.</p>
     <input type="hidden" name="_categoryRates" value="on" data-empty-rows th:disabled="${!#lists.isEmpty(rates)}">
     <div class="d-grid gap-2" data-promotion-row-list>
       <th:block th:each="rate, entry : ${rates}">

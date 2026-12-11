@@ -7,4 +7,5 @@ public interface VariantPromotionView {
     ProductVariant getVariant();
     Promotion getProductPromotion();
     Promotion getVariantPromotion();
+    Promotion getCategoryPromotion();
 }

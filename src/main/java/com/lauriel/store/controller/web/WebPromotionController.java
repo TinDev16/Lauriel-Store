@@ -197,7 +197,7 @@ public class WebPromotionController {
             new PromotionRequest(
                 v.promotionName(),
                 v.description(),
-                v.discountPercent(),
+                v.discountPercent().signum() == 0 ? null : v.discountPercent(),
                 v.startDate(),
                 v.endDate(),
                 v.status(),

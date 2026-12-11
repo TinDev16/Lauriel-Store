@@ -59,7 +59,9 @@ public class WebStoreOfferController {
         model.addAttribute("hasCategoryRates", !offer.categoryRates().isEmpty());
         model.addAttribute(
             "products",
-            promotions.products(id, 0, 24, null, ActiveStatus.ACTIVE).content()
+            promotions.applicableProducts(id, ActiveStatus.ACTIVE,
+                org.springframework.data.domain.PageRequest.of(0, 24,
+                    org.springframework.data.domain.Sort.by("productId")))
         );
         return "store/offer-detail";
     }

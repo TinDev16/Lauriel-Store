@@ -17,6 +17,9 @@
 </div>
 <div class="alert alert-warning" th:if="${promotionPending}">Chương trình chưa bắt đầu; giá giảm sẽ tự áp dụng từ <strong th:text="${@view.date(promotion.startDate)}"></strong>.</div>
 <div class="alert alert-warning" th:if="${promotion.status.name() == 'INACTIVE'}">Chương trình đang ngừng hoạt động; hãy bật trạng thái để áp dụng giá giảm.</div>
+<div class="alert alert-info" th:unless="${#lists.isEmpty(promotion.categoryRates)}">
+  Sản phẩm thuộc danh mục đã cấu hình được áp dụng tự động. Danh sách bên dưới quản lý các sản phẩm được thêm thủ công.
+</div>
 <div class="alert alert-success" th:if="${promotionActive}">Khuyến mãi đang áp dụng. App sẽ dùng giá ở cột <strong>Giá đang bán</strong>.</div>
 
 <div class="card mb-4 shadow-sm border overflow-hidden">

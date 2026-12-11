@@ -93,7 +93,8 @@ public interface ProductVariantRepository
     List<ProductVariant> findAllForSelection();
 
     @Query(
-        "select v as variant, productPromotion as productPromotion, variantPromotion as variantPromotion " +
+        "select v as variant, productPromotion as productPromotion, variantPromotion as variantPromotion, " +
+            "categoryPromotion as categoryPromotion " +
             "from ProductVariant v join fetch v.product product left join fetch product.category " +
             "join fetch v.size join fetch v.color " +
             "left join PromotionProduct pp on pp.product = v.product " +
@@ -104,6 +105,11 @@ public interface ProductVariantRepository
             "left join PromotionVariant pv on pv.variant=v " +
             "left join pv.promotion variantPromotion on variantPromotion.status=:status " +
             "and variantPromotion.startDate<=:now and variantPromotion.endDate>=:now " +
+            "left join Promotion categoryPromotion on categoryPromotion.categoryRates is not null " +
+            "and categoryPromotion.status=:status and categoryPromotion.startDate<=:now " +
+            "and categoryPromotion.endDate>=:now " +
+            "and not exists (select scoped.id.variantId from PromotionVariant scoped " +
+            "where scoped.promotion=categoryPromotion and scoped.variant.product=v.product) " +
             "where v.product.productId=:productId and v.status=:status " +
             "order by v.variantId, productPromotion.promotionId, variantPromotion.promotionId"
     )

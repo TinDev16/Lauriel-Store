@@ -28,6 +28,8 @@ public class PricingService {
     private final PromotionVariantRepository variantAssociations;
     private final ProductVariantRepository variants;
     private final OrderPromotionRepository orderPromotions;
+    private final PromotionRepository promotions;
+    private final ProductRepository products;
     private final Clock clock;
 
     public PricingService(
@@ -35,12 +37,16 @@ public class PricingService {
         PromotionVariantRepository variantAssociations,
         ProductVariantRepository variants,
         OrderPromotionRepository orderPromotions,
+        PromotionRepository promotions,
+        ProductRepository products,
         @Qualifier("pricingClock") Clock clock
     ) {
         this.associations = associations;
         this.variantAssociations = variantAssociations;
         this.variants = variants;
         this.orderPromotions = orderPromotions;
+        this.promotions = promotions;
+        this.products = products;
         this.clock = clock;
     }
 
@@ -161,6 +167,8 @@ public class PricingService {
         Collection<ProductVariant> variants,
         LocalDateTime now
     ) {
+        var categoryPromotions = variants.isEmpty()
+            ? List.<Promotion>of() : categoryPromotions(now);
         Map<Long, List<Promotion>> wholeProduct = new HashMap<>();
         Map<Long, List<Promotion>> selectedVariant = new HashMap<>();
         var productIds = variants
@@ -222,12 +230,24 @@ public class PricingService {
             candidates.addAll(
                 selectedVariant.getOrDefault(variant.getVariantId(), List.of())
             );
+            var product = variant.getProduct();
+            for (var promotion : categoryPromotions) {
+                if (!scoped.contains(promotion.getPromotionId() + ":" + product.getProductId()) &&
+                    promotion.categoryDiscount(product.getCategory()) != null &&
+                    !candidates.contains(promotion)) {
+                    candidates.add(promotion);
+                }
+            }
             prices.put(
                 variant.getVariantId(),
                 bestPrice(variant.getPrice(), candidates, now, variant.getProduct().getCategory())
             );
         }
         return prices;
+    }
+
+    private List<Promotion> categoryPromotions(LocalDateTime now) {
+        return promotions.findActiveCategoryPromotions(ActiveStatus.ACTIVE, now);
     }
 
     @Transactional(readOnly = true)
@@ -251,6 +271,18 @@ public class PricingService {
                         ignored -> new ArrayList<>()
                     )
                     .add(association.getPromotion());
+            }
+            var categoryPromotions = categoryPromotions(now);
+            if (!categoryPromotions.isEmpty()) {
+                for (var product : products.findByProductIdIn(basePrices.keySet())) {
+                    var category = product.getCategory();
+                    for (var promotion : categoryPromotions) {
+                        if (promotion.categoryDiscount(category) == null) continue;
+                        var candidates = byProduct.computeIfAbsent(product.getProductId(), ignored -> new ArrayList<>());
+                        if (!candidates.contains(promotion)) candidates.add(promotion);
+                        categories.put(product.getProductId(), category);
+                    }
+                }
             }
         }
         Map<Long, PriceCalculation> prices = new LinkedHashMap<>();
@@ -294,6 +326,12 @@ public class PricingService {
                         new ArrayList<>()
                     )
                     .add(row.getVariantPromotion());
+            }
+            var categoryPromotion = row.getCategoryPromotion();
+            if (categoryPromotion != null &&
+                categoryPromotion.categoryDiscount(variant.getProduct().getCategory()) != null) {
+                candidates.computeIfAbsent(variant.getVariantId(), ignored -> new ArrayList<>())
+                    .add(categoryPromotion);
             }
         }
         return found

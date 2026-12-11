@@ -432,7 +432,7 @@
                                         <div class="small text-muted text-truncate" style="max-width: 340px;" th:if="${r.description}" th:text="${r.description}"></div>
                                     </td>
                                     <td class="text-center">
-                                        <span class="mkt-discount-pill" th:text="|-${@view.number(r.discountPercent)}%|">-10%</span>
+                                        <span class="mkt-discount-pill" th:text="${r.discountPercent.signum() == 0 and !#lists.isEmpty(r.categoryRates)} ? 'Theo danh mục' : |-${@view.number(r.discountPercent)}%|">-10%</span>
                                     </td>
                                     <td>
                                         <div class="small text-muted" style="font-variant-numeric: tabular-nums;">

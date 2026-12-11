@@ -33,6 +33,8 @@ class PricingServiceTest {
         mock(PromotionVariantRepository.class),
         mock(ProductVariantRepository.class),
         orderPromotions,
+        mock(PromotionRepository.class),
+        mock(ProductRepository.class),
         Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
     );
 

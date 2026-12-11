@@ -1395,13 +1395,19 @@ class WebAdminTest {
 
         mvc.perform(
             promotionForm(path, "Category discount")
+                .with(request -> {
+                    request.setParameter("discountPercent", "");
+                    return request;
+                })
                 .param("categoryRates[0].categoryId", category.getCategoryId().toString())
                 .param("categoryRates[0].discountPercent", "5.50")
                 .param("categoryRates[1].categoryId", shoes.getCategoryId().toString())
                 .param("categoryRates[1].discountPercent", "10")
         ).andExpect(redirectedUrl("/manage/promotions/overview?tab=promotions"));
 
-        assertThat(promotions.findById(promotion.getPromotionId()).orElseThrow().getCategoryRates())
+        var saved = promotions.findById(promotion.getPromotionId()).orElseThrow();
+        assertThat(saved.getDiscountPercent()).isZero();
+        assertThat(saved.getCategoryRates())
             .containsExactly(
                 new CategoryPromotionRate(category.getCategoryId(), new BigDecimal("5.50")),
                 new CategoryPromotionRate(shoes.getCategoryId(), BigDecimal.TEN)

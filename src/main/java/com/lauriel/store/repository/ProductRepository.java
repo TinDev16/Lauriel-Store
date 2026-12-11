@@ -15,6 +15,9 @@ import org.springframework.data.jpa.repository.Query;
 public interface ProductRepository
     extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product>
 {
+    @EntityGraph(attributePaths = "category")
+    List<Product> findByProductIdIn(java.util.Collection<Long> ids);
+
     @Override
     @EntityGraph(attributePaths = "category")
     List<Product> findAll(

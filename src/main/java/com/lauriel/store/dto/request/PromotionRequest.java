@@ -14,8 +14,7 @@ import java.util.List;
 public record PromotionRequest(
     @NotBlank @Size(max = 200) String promotionName,
     String description,
-    @NotNull
-    @Positive
+    @PositiveOrZero
     @DecimalMax("100")
     @Digits(integer = 3, fraction = 2)
     BigDecimal discountPercent,

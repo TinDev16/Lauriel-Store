@@ -13,6 +13,10 @@ public interface PromotionRepository
         JpaRepository<Promotion, Long>,
         org.springframework.data.jpa.repository.JpaSpecificationExecutor<Promotion>
 {
+    @Query("select p from Promotion p where p.categoryRates is not null and p.status = :status " +
+        "and p.startDate <= :now and p.endDate >= :now")
+    java.util.List<Promotion> findActiveCategoryPromotions(ActiveStatus status, LocalDateTime now);
+
     Page<Promotion> findByStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
         ActiveStatus status,
         LocalDateTime start,

@@ -447,7 +447,7 @@ class MarketingApiTest {
 
     @Test
     void categoryRateIsUsedInCatalogAndCheckout() throws Exception {
-        var campaign = promotion("Category prices", "20", true);
+        var campaign = promotion("Category prices", "0", false);
         campaign.setCategoryRates(List.of(
             new CategoryPromotionRate(product.getCategory().getCategoryId(), new BigDecimal("5"))
         ));

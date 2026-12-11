@@ -66,12 +66,17 @@ public class Promotion {
     }
 
     public BigDecimal discountPercentFor(Category category) {
+        var rate = categoryDiscount(category);
+        return rate == null ? discountPercent : rate;
+    }
+
+    public BigDecimal categoryDiscount(Category category) {
         if (category != null && categoryRates != null) {
             Long categoryId = category.getCategoryId();
             for (var rate : categoryRates) {
                 if (rate.categoryId().equals(categoryId)) return rate.discountPercent();
             }
         }
-        return discountPercent;
+        return null;
     }
 }

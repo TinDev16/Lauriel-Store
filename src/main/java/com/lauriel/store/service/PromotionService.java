@@ -213,23 +213,38 @@ public class PromotionService {
 
     @Transactional(readOnly = true)
     public java.util.List<ProductSummaryResponse> allProducts(Long id) {
-        if (!promotions.existsById(id)) throw new ResourceNotFoundException(
-            "Không tìm thấy Promotion"
-        );
-        var linkedProducts = associations.findAllByPromotionId(id);
-        var basePrices = linkedProducts
-            .stream()
-            .collect(
-                java.util.stream.Collectors.toMap(
-                    association -> association.getProduct().getProductId(),
-                    association -> association.getProduct().getPrice(),
-                    (first, ignored) -> first,
-                    java.util.LinkedHashMap::new
-                )
+        return applicableProducts(id, null, org.springframework.data.domain.Pageable.unpaged());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductSummaryResponse> applicableProducts(
+        Long id, ActiveStatus status, org.springframework.data.domain.Pageable pageable
+    ) {
+        var promotion = promotions.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Promotion"));
+        var categoryIds = promotion.getCategoryRates().stream()
+            .map(CategoryPromotionRate::categoryId).toList();
+        org.springframework.data.jpa.domain.Specification<Product> scope = (root, query, builder) -> {
+            var linked = query.subquery(Long.class);
+            var association = linked.from(PromotionProduct.class);
+            linked.select(association.get("id").get("productId")).where(
+                builder.equal(association.get("id").get("promotionId"), id),
+                builder.equal(association.get("id").get("productId"), root.get("productId"))
             );
+            var eligible = promotion.getDiscountPercent().signum() > 0
+                ? builder.exists(linked) : builder.disjunction();
+            if (!categoryIds.isEmpty()) {
+                eligible = builder.or(eligible, root.get("category").get("categoryId").in(categoryIds));
+            }
+            return status == null ? eligible : builder.and(eligible, builder.equal(root.get("status"), status));
+        };
+        var applicable = pageable.isPaged() ? products.findAll(scope, pageable).getContent()
+            : products.findAll(scope, Sort.by("productId"));
+        var basePrices = applicable.stream().collect(
+            java.util.stream.Collectors.toMap(Product::getProductId, Product::getPrice)
+        );
         var effectivePrices = pricing.priceProducts(basePrices, pricing.now());
-        return linkedProducts.stream().map(association -> {
-            var product = association.getProduct();
+        return applicable.stream().map(product -> {
             var price = effectivePrices.get(product.getProductId());
             return new ProductSummaryResponse(
                 product.getProductId(),
@@ -572,9 +587,13 @@ public class PromotionService {
             }
             promotion.setCategoryRates(rates.isEmpty() ? null : List.copyOf(rates));
         }
+        var percent = request.discountPercent();
+        if ((percent == null || percent.signum() == 0) && promotion.getCategoryRates().isEmpty()) {
+            throw new BadRequestException("Nhập phần trăm giảm chung hoặc thêm mức giảm theo danh mục.");
+        }
         promotion.setPromotionName(request.promotionName().strip());
         promotion.setDescription(request.description());
-        promotion.setDiscountPercent(request.discountPercent());
+        promotion.setDiscountPercent(percent == null ? BigDecimal.ZERO : percent);
         promotion.setStartDate(request.startDate());
         promotion.setEndDate(request.endDate());
         promotion.setStatus(request.status());

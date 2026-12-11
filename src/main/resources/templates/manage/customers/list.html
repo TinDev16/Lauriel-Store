@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},'Khách hàng (chỉ xem)','customers')}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::section},${isStaff} ? 'Khách hàng (chỉ xem)' : 'Khách hàng','customers')}">
 <body>
 <section>
 <div th:if="${!isStaff}" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary btn-sm fw-semibold shadow-sm" th:href="@{/manage/customers/new}">
+            <i class="bi bi-plus-lg me-1"></i>Thêm khách hàng
+        </a>
+    </div>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary btn-sm" th:href="@{/manage/customers/export.xlsx(keyword=${keyword},status=${effectiveStatus})}" title="Xuất dữ liệu Excel">
             <i class="bi bi-file-earmark-excel text-success me-1"></i>Xuất Excel
@@ -72,7 +76,7 @@
 <th>Số điện thoại</th>
 <th>Trạng thái tài khoản</th>
 <th>Ngày tạo</th>
-<th class="text-center">Đơn hàng</th>
+<th class="text-center">Thao tác</th>
 </tr>
 </thead>
 <tbody>
@@ -92,7 +96,7 @@
     </span>
 </td>
 <td th:text="${@view.date(r.createdAt)}"></td>
-<td class="text-center">
+<td class="text-center text-nowrap">
     <div class="table-actions justify-content-center">
         <a th:if="${isStaff}" class="btn btn-soft-secondary" th:href="@{/staff/customers/{id}(id=${r.customerId})}" title="Xem thông tin khách hàng">
             <i class="bi bi-eye"></i>Chi tiết
@@ -100,6 +104,20 @@
         <a class="btn btn-soft-primary" th:href="@{|${basePath}/orders|(customerId=${r.customerId})}" title="Xem danh sách đơn hàng">
             <i class="bi bi-receipt"></i>Đơn hàng
         </a>
+        <a th:if="${!isStaff}" class="btn btn-soft-primary" th:href="@{/manage/customers/{id}/edit(id=${r.customerId})}" title="Sửa thông tin khách hàng">
+            <i class="bi bi-pencil"></i>Sửa
+        </a>
+        <form th:if="${!isStaff}" class="d-inline" method="post" th:action="@{/manage/customers/{id}/status(id=${r.customerId})}"
+              th:attr="data-confirm=${r.status == null || r.status.name() == 'ACTIVE'} ? 'Ngừng hoạt động khách hàng này?' : 'Kích hoạt lại khách hàng này?'">
+            <input type="hidden" name="status" th:value="${(r.status == null || r.status.name() == 'ACTIVE') ? 'INACTIVE' : 'ACTIVE'}">
+            <input type="hidden" name="returnUrl" th:value="${effectiveStatus.name() != 'ACTIVE' ? '/manage/customers?status=INACTIVE' : '/manage/customers'}">
+            <button class="btn"
+                    th:classappend="${r.status == null || r.status.name() == 'ACTIVE'} ? 'btn-soft-danger' : 'btn-soft-success'"
+                    th:title="${r.status == null || r.status.name() == 'ACTIVE' ? 'Ngừng hoạt động' : 'Kích hoạt lại'}">
+                <i class="bi" th:classappend="${r.status == null || r.status.name() == 'ACTIVE'} ? 'bi-pause-circle' : 'bi-play-circle'"></i>
+                <span th:text="${r.status == null || r.status.name() == 'ACTIVE' ? 'Ngừng' : 'Kích hoạt'}"></span>
+            </button>
+        </form>
     </div>
 </td>
 </tr>

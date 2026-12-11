@@ -1687,6 +1687,73 @@ class WebAdminTest {
     }
 
     @Test
+    void customerFormsAndStatusReuseServices() throws Exception {
+        mvc.perform(staff(get("/manage/customers/new")))
+            .andExpect(status().isForbidden());
+
+        mvc.perform(admin(get("/manage/customers/new")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Họ tên khách hàng")));
+
+        mvc.perform(
+            admin(
+                post("/manage/customers")
+                    .with(csrf())
+                    .param("customerName", "Nguyen Van A")
+                    .param("phone", "0912345678")
+                    .param("email", "newcustomer@example.com")
+                    .param("address", "123 Le Loi")
+                    .param("status", "ACTIVE")
+            )
+        ).andExpect(redirectedUrl("/manage/customers"));
+
+        Customer created = customers
+            .findAll()
+            .stream()
+            .filter(c -> "Nguyen Van A".equals(c.getCustomerName()))
+            .findFirst()
+            .orElseThrow();
+        Customer createdWithUser = customers
+            .findById(created.getCustomerId())
+            .orElseThrow();
+        assertThat(createdWithUser.getUser()).isNotNull();
+        assertThat(createdWithUser.getUser().getStatus()).isEqualTo(UserStatus.ACTIVE);
+
+        mvc.perform(
+            admin(get("/manage/customers/" + created.getCustomerId() + "/edit"))
+        )
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nguyen Van A")));
+
+        mvc.perform(
+            admin(
+                post("/manage/customers/" + created.getCustomerId())
+                    .with(csrf())
+                    .param("customerName", "Nguyen Van B")
+                    .param("phone", "0987654321")
+                    .param("email", "updatedcustomer@example.com")
+                    .param("address", "456 Nguyen Hue")
+                    .param("status", "ACTIVE")
+            )
+        ).andExpect(redirectedUrl("/manage/customers"));
+
+        Customer updated = customers.findById(created.getCustomerId()).orElseThrow();
+        assertThat(updated.getCustomerName()).isEqualTo("Nguyen Van B");
+        assertThat(updated.getUser().getEmail()).isEqualTo("updatedcustomer@example.com");
+
+        mvc.perform(
+            admin(
+                post("/manage/customers/" + created.getCustomerId() + "/status")
+                    .with(csrf())
+                    .param("status", "INACTIVE")
+            )
+        ).andExpect(redirectedUrl("/manage/customers"));
+
+        Customer inactivated = customers.findById(created.getCustomerId()).orElseThrow();
+        assertThat(inactivated.getUser().getStatus()).isEqualTo(UserStatus.INACTIVE);
+    }
+
+    @Test
     void errorsAreHtmlAndNotRestJson() throws Exception {
         mvc.perform(admin(get("/manage/products/999999/edit")))
             .andExpect(status().isNotFound())

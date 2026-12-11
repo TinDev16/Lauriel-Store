@@ -1,15 +1,21 @@
 package com.lauriel.store.controller.web;
 
+import com.lauriel.store.dto.request.AccountStatusRequest;
+import com.lauriel.store.dto.request.CustomerRequest;
+import com.lauriel.store.entity.enums.UserStatus;
 import com.lauriel.store.service.CustomerExcelExportService;
 import com.lauriel.store.service.CustomerService;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class WebCustomerController {
@@ -74,6 +80,91 @@ public class WebCustomerController {
         @RequestParam(required = false) String keyword,
         Model m
     ) {
-        return list(page, size, keyword, com.lauriel.store.entity.enums.UserStatus.INACTIVE, m);
+        return list(page, size, keyword, UserStatus.INACTIVE, m);
+    }
+
+    @GetMapping("/manage/customers/new")
+    public String createForm(Model m) {
+        m.addAttribute(
+            "form",
+            new CustomerRequest("", null, null, null, UserStatus.ACTIVE)
+        );
+        return form(m, null);
+    }
+
+    @GetMapping("/manage/customers/{id}/edit")
+    public String edit(@PathVariable Long id, Model m) {
+        var c = customers.detail(id);
+        m.addAttribute(
+            "form",
+            new CustomerRequest(
+                c.fullName(),
+                c.phone(),
+                c.email(),
+                c.address(),
+                c.status() != null ? c.status() : UserStatus.ACTIVE
+            )
+        );
+        return form(m, id);
+    }
+
+    @PostMapping("/manage/customers")
+    public String create(
+        @Valid @ModelAttribute("form") CustomerRequest f,
+        BindingResult e,
+        Model m,
+        RedirectAttributes flash
+    ) {
+        if (!WebActions.save(() -> customers.create(f), e)) return form(
+            m,
+            null
+        );
+        return WebActions.saved("/manage/customers", flash);
+    }
+
+    @PostMapping("/manage/customers/{id}")
+    public String update(
+        @PathVariable Long id,
+        @Valid @ModelAttribute("form") CustomerRequest f,
+        BindingResult e,
+        Model m,
+        RedirectAttributes flash
+    ) {
+        if (!WebActions.save(() -> customers.update(id, f), e)) return form(
+            m,
+            id
+        );
+        return WebActions.saved("/manage/customers", flash);
+    }
+
+    @PostMapping("/manage/customers/{id}/status")
+    public String status(
+        @PathVariable Long id,
+        @Valid @ModelAttribute AccountStatusRequest f,
+        BindingResult e,
+        @RequestParam(required = false) String returnUrl,
+        RedirectAttributes flash
+    ) {
+        if (e.hasErrors()) {
+            flash.addFlashAttribute("errorMessage", "Trạng thái không hợp lệ.");
+            return "redirect:/manage/customers";
+        }
+        String redirect = (returnUrl != null && returnUrl.startsWith("/manage/customers"))
+            ? returnUrl
+            : "/manage/customers";
+        return WebActions.action(
+            () -> customers.updateStatus(id, f.status()),
+            redirect,
+            flash
+        );
+    }
+
+    private String form(Model m, Long id) {
+        m.addAttribute("id", id);
+        m.addAttribute(
+            "action",
+            "/manage/customers" + (id == null ? "" : "/" + id)
+        );
+        return "manage/customers/form";
     }
 }
